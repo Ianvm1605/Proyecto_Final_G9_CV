@@ -1,0 +1,20 @@
+{
+  "method": "Revisión mediante control de ventana de Windows y registro de estado",
+  "passed": [
+    "Botón de pausa con detención de la simulación",
+    "Selección de rueda panorámica en el panel",
+    "Botón subir y cámara desde cabina",
+    "Arrastre de mirada a bordo",
+    "Navegación al editor mediante botón",
+    "Arrastre real de punto de control con reconstrucción de curva",
+    "Botón para cambiar a rasterización",
+    "Botón de recorte con visualización de ventana y segmento",
+    "Botón restaurar con retorno a valores iniciales",
+    "Clic en zona libre añade un punto de envolvente",
+    "Maximización real de ventana con actualización de tamaño"
+  ],
+  "undetermined": [
+    "Atajos c Tab F11 mediante la herramienta de control de escritorio: no se observaron eventos KEYDOWN; las rutas del controlador sí aprobaron las pruebas automatizadas"
+  ],
+  "visual_observation": "Las etiquetas de la demo de rasterización quedan próximas o superpuestas a los píxeles de otras muestras. Conviene separar las áreas de comparación."
+}

@@ -1,0 +1,36 @@
+{
+  "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]",
+  "pygame": "2.6.1",
+  "opengl": "4.6.0",
+  "gpu": "Intel(R) Iris(R) Xe Graphics",
+  "size": [
+    1360,
+    820
+  ],
+  "captures": [
+    "01_parque_dia",
+    "02_parque_noche",
+    "03_ortografica",
+    "04_camara_vagon",
+    "05_editor_plano",
+    "06_rasterizacion",
+    "07_curvas",
+    "08_matrices2d",
+    "09_matrices3d",
+    "10_color",
+    "11_recorte",
+    "12_malla",
+    "13_temario",
+    "14_diagnostico",
+    "15_raster_recorte",
+    "16_superficie",
+    "17_csg",
+    "18_boveda",
+    "19_toldo"
+  ],
+  "track_length": 104.53278339605664,
+  "controls": 25,
+  "samples": 501,
+  "stencil": true,
+  "revision": "Módulos divididos, superficies Bézier y CSG"
+}

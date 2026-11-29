@@ -5,7 +5,7 @@ Los recursos del proyecto se guardan bajo `assets/` para que las rutas no depend
 ## Texturas
 
 - `textures/brick_sample.png`: bitmap de ladrillo usado en la bóveda peatonal como ejemplo de textura procedente de archivo.
-- Césped y pavimentos: materiales de mosaico generados de forma procedural por `park3d/scenery/landscape.py`.
+- Césped y pavimentos: materiales de mosaico generados de forma procedural por `park3d/scenery/materials.py`. Si el bitmap de ladrillo falta o está dañado, la bóveda usa el ladrillo procedural.
 
 La app carga el bitmap de ladrillo con `park3d.assets.load_texture`. Si se reemplaza el archivo, conserva un formato de imagen que Pygame pueda leer y coordenadas UV repetibles. Evita cargar imágenes fuera de `assets/` mediante rutas absolutas.
 

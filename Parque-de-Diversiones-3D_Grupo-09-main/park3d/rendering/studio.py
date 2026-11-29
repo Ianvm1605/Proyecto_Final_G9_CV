@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from math import ceil, cos, sin, tau
 from typing import TYPE_CHECKING
 
@@ -14,6 +15,8 @@ from park3d.geometry.algorithms import (
 )
 from park3d.geometry.transforms import identity3, rotate2, scale2, shear2, transform2, translate2
 from park3d.geometry.color_models import hsv_to_rgb, rgb_to_hsv
+from park3d.geometry.csg import Box, Circle, polygonize
+from park3d.geometry.surfaces import bezier_patch_point
 from park3d.geometry.transforms3d import multiply4, rotation_y, scale3, transform_point, translation3
 
 if TYPE_CHECKING:
@@ -31,7 +34,8 @@ CORAL = (0.98, 0.54, 0.43, 1.0)
 SAND = (0.95, 0.8, 0.52, 1.0)
 LILAC = (0.76, 0.67, 0.91, 1.0)
 
-LAYERS = ("Plano", "Rasterización", "Curvas", "Matrices 2D", "Matrices 3D", "Color RGB / HSV")
+LAYERS = ("Plano", "Rasterización", "Curvas", "Matrices 2D", "Matrices 3D", "Color RGB / HSV",
+          "Superficie Bézier", "Sólidos CSG")
 TRANSFORMS = (
     ("Identidad", identity3()),
     ("Traslación", translate2(3, 2)),
@@ -47,6 +51,41 @@ TRANSFORMS_3D = (
     ("Composición T·R·S", multiply4(translation3(0.8, 0.4, 0),
                                     multiply4(rotation_y(28), scale3(1.2, 0.8, 1.0)))),
 )
+# Alturas de los 16 controles de un parche bicúbico; x y z forman una rejilla regular.
+PATCH_PRESETS = (
+    ("Colina", ((0, 1, 1, 0), (1, 3.4, 3.4, 1), (1, 3.4, 3.4, 1), (0, 1, 1, 0))),
+    ("Silla de montar", ((3, 1, 1, -1), (1, 0.5, 0.5, 1), (1, 0.5, 0.5, 1), (-1, 1, 1, 3))),
+    ("Lona", ((2.6, 2.6, 2.6, 2.6), (2.2, 1.6, 1.6, 2.2), (1.4, 0.6, 0.6, 1.4), (0.8, 0.8, 0.8, 0.8))),
+)
+# Regiones del plano combinadas con CSG: plaza (A), glorieta (B) y fuente (C).
+CSG_A = Box(-1.5, 0.5, 4.5, 3.0)
+CSG_B = Circle(3.0, 1.5, 3.4)
+CSG_C = Circle(-1.8, 0.2, 1.9)
+CSG_OPERATIONS = (
+    ("A unión B", CSG_A | CSG_B),
+    ("A intersección B", CSG_A & CSG_B),
+    ("A menos B", CSG_A - CSG_B),
+    ("(A unión B) menos C", (CSG_A | CSG_B) - CSG_C),
+)
+CSG_CELL = 0.5
+
+
+def patch_net(preset: int):
+    _, heights = PATCH_PRESETS[preset]
+    return [[(-4.5 + 3 * i, heights[i][j], -4.5 + 3 * j) for j in range(4)] for i in range(4)]
+
+
+@lru_cache(maxsize=None)
+def csg_layer(operation: int):
+    """Celdas interiores (por el centro) y frontera extraída de una operación CSG."""
+    _, shape = CSG_OPERATIONS[operation]
+    count = round(20 / CSG_CELL)
+    centers = [(-10 + CSG_CELL * (i + 0.5), -10 + CSG_CELL * (j + 0.5)) for i in range(count) for j in range(count)]
+    inside = [point for point in centers if shape.contains(point)]
+    segments, _ = polygonize(shape, (-10, -10, 10, 10), 0.25)
+    return inside, segments, len(centers)
+
+
 BEZIER_PATH = sample_bezier([(-8, -6), (-2, -2), (3, -9), (8, -4)])
 KOCH_PATH = koch_curve((-7, 1), (7, 1), 3)
 
@@ -57,6 +96,8 @@ class EditorMixin:
     editor_layer = 0
     editor_transform = 0
     editor_transform3d = 0
+    editor_patch = 0
+    editor_csg = 3
     editor_selected_control: int | None = None
 
     @property
@@ -101,11 +142,16 @@ class EditorMixin:
             self.editor_transform = (self.editor_transform + 1) % len(TRANSFORMS)
         elif self.editor_layer == 4:
             self.editor_transform3d = (self.editor_transform3d + 1) % len(TRANSFORMS_3D)
+        elif self.editor_layer == 6:
+            self.editor_patch = (self.editor_patch + 1) % len(PATCH_PRESETS)
+        elif self.editor_layer == 7:
+            self.editor_csg = (self.editor_csg + 1) % len(CSG_OPERATIONS)
         else:
             self.editor_layer = 3
 
     def reset_editor_demos(self) -> None:
-        self.editor_layer = self.editor_transform = self.editor_transform3d = 0
+        self.editor_layer = self.editor_transform = self.editor_transform3d = self.editor_patch = 0
+        self.editor_csg = 3
         self.editor_selected_control = None
 
     def adjust_editor_height(self, park: ParkModel, change: float) -> None:
@@ -149,7 +195,7 @@ class EditorMixin:
                 self.text(label, x - label_width / 2, bottom + 3, 11, SAGE)
                 self.text(label, left - label_width - 6, y - 8, 11, SAGE)
         self.text("X", right + 16, bottom - 10, 12, JADE)
-        self.text("Z", left - 17, top - 22, 12, JADE)
+        self.text("Z", left - 34, top + 8, 12, JADE)
 
     def _studio_park(self, park: ParkModel) -> None:
         hull = [self.world_to_editor(point) for point in park.hull]
@@ -193,27 +239,28 @@ class EditorMixin:
         self._map_mark((x, z), CREAM, 7)
 
     def _studio_raster(self) -> None:
+        # Títulos por encima de las muestras, con espacio propio entre algoritmos.
         samples = (
-            (basic_line((-8, 7), (-1, 4)), SAND, "Ecuación directa"),
-            (dda_line((-8, 3), (-1, 0)), JADE, "DDA"),
-            (bresenham_line((-8, -1), (-1, -4)), CORAL, "Bresenham · recta"),
-            (bresenham_circle((5, 4), 2), LILAC, "Bresenham · círculo"),
-            (midpoint_circle((5, -4), 2), SAND, "Punto medio"),
+            (basic_line((-8, 7), (-2, 5)), SAND, "Ecuación directa", (-8.5, 9)),
+            (dda_line((-8, 2), (-2, 0)), JADE, "DDA", (-8.5, 4)),
+            (bresenham_line((-8, -3), (-2, -5)), CORAL, "Bresenham · recta", (-8.5, -1)),
+            (bresenham_circle((5, 6), 2), LILAC, "Bresenham · círculo", (1.5, 9)),
+            (midpoint_circle((5, -1), 2), SAND, "Punto medio", (1.5, 2)),
         )
-        for pixels, color, label in samples:
+        for pixels, color, label, anchor in samples:
             for point in pixels:
                 self._map_mark(point, color, 11)
-            x, y = self.world_to_editor((min(p[0] for p in pixels), min(p[1] for p in pixels)))
-            self.text(label, x - 6, y + 9, 11, color)
-        start, end = (-8, -6), (-1, -8)
+            x, y = self.world_to_editor(anchor)
+            self.text(label, x, y, 12, color)
+        start, end = (-8, -8), (8, -7)
         if self.antialias:
             for x, y, coverage in coverage_line(start, end):
                 self._map_mark((x, y), (*CREAM[:3], coverage), 11)
         else:
             for point in bresenham_line(start, end):
                 self._map_mark(point, CREAM, 11)
-        x, y = self.world_to_editor((-8, -8))
-        self.text("Cobertura activada" if self.antialias else "Cobertura desactivada", x - 6, y + 9, 11, CREAM)
+        x, y = self.world_to_editor((-8.5, -6))
+        self.text("Cobertura activada" if self.antialias else "Cobertura desactivada", x, y, 12, CREAM)
 
     def _studio_curves(self, park: ParkModel) -> None:
         self._studio_track(park)
@@ -262,6 +309,48 @@ class EditorMixin:
             self.text(f"{round(converted[0])}°", label_x, label_y, 11, CREAM)
         self.text("Mismo color: RGB ↔ HSV", *self.world_to_editor((-8.4, -1.2)), 14, CREAM)
 
+    @staticmethod
+    def _oblique(point, scale=1.0, lift=-1.5):
+        """Proyección oblicua: x' = x − 0,58 z, y' = y + 0,38 z (las caras paralelas a XY no se deforman)."""
+        x, y, z = point
+        return (x - z * 0.58) * scale, (y + z * 0.38) * scale + lift
+
+    def _studio_surface(self) -> None:
+        net = patch_net(self.editor_patch)
+        for row in net:
+            self._map_line([self._oblique(point) for point in row], SAGE, 1.2)
+        for j in range(4):
+            self._map_line([self._oblique(net[i][j]) for i in range(4)], SAGE, 1.2)
+        steps = 16
+        for k in range(9):
+            t = k / 8
+            self._map_line([self._oblique(bezier_patch_point(net, t, s / steps)) for s in range(steps + 1)], JADE, 2)
+            self._map_line([self._oblique(bezier_patch_point(net, s / steps, t)) for s in range(steps + 1)], JADE, 2)
+        for row in net:
+            for point in row:
+                self._map_mark(self._oblique(point), SAND, 6)
+
+    def _studio_csg(self) -> None:
+        inside, segments, _ = csg_layer(self.editor_csg)
+        left, _, right, _ = self.editor_bounds
+        size = max(2.0, CSG_CELL * (right - left) / (2 * self.editor_extent) - 2)
+        for point in inside:
+            self._map_mark(point, (*JADE[:3], 0.55), size)
+        for shape in (CSG_A, CSG_B, CSG_C):
+            if isinstance(shape, Circle):
+                outline = [(shape.cx + shape.radius * cos(tau * i / 48), shape.cy + shape.radius * sin(tau * i / 48))
+                           for i in range(48)]
+            else:
+                x0, x1 = shape.cx - shape.half_width, shape.cx + shape.half_width
+                y0, y1 = shape.cy - shape.half_height, shape.cy + shape.half_height
+                outline = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            self._map_line(outline, SAGE, 1.2, True)
+        for start, end in segments:
+            self._map_line([start, end], CORAL, 2.4)
+        for name, (x, y) in (("A", (-5.6, 2.4)), ("B", (5.6, 4.6)), ("C", (-1.95, -0.25))):
+            px, py = self.world_to_editor((x, y))
+            self.text(name, px, py, 14, CREAM)
+
     def _studio_clip(self) -> None:
         scale = self.editor_extent / 10
         bounds = tuple(value * scale for value in (-4, -9, 4, -4))
@@ -279,8 +368,10 @@ class EditorMixin:
             ((SAND, "Cada cuadrado representa un píxel calculado"),),
             ((CORAL, "B-spline cúbica"), (LILAC, "Bézier"), (JADE, "Fractal de Koch")),
             ((SAGE, "Antes"), (JADE, "Transformado")),
-            ((SAGE, "Cubo original"), (JADE, "Transformado · proyección isométrica")),
+            ((SAGE, "Cubo original"), (JADE, "Transformado · proyección oblicua")),
             ((CORAL, "RGB generado desde HSV"), (CREAM, "Tono en grados")),
+            ((SAGE, "Red de control"), (JADE, "Curvas isoparamétricas"), (SAND, "Controles")),
+            ((JADE, "Celdas interiores"), (CORAL, "Frontera extraída"), (SAGE, "Primitivas A, B y C")),
         )
         for color, label in legends[self.editor_layer]:
             self.rect(x, y + 6, 7, 7, color)
@@ -338,9 +429,13 @@ class EditorMixin:
         name, matrix = TRANSFORMS[self.editor_transform]
         if self.editor_layer == 4:
             name, _ = TRANSFORMS_3D[self.editor_transform3d]
+        elif self.editor_layer == 6:
+            name = "Forma · " + PATCH_PRESETS[self.editor_patch][0]
+        elif self.editor_layer == 7:
+            name = "Operación · " + CSG_OPERATIONS[self.editor_csg][0]
         buttons = {
             "layer": ("B", LAYERS[self.editor_layer]),
-            "transform": ("X", name if self.editor_layer in (3, 4) else "Transformaciones 2D / 3D"),
+            "transform": ("X", name if self.editor_layer in (3, 4, 6, 7) else "Transformaciones 2D / 3D"),
             "clip": ("V", "Recorte activo" if clip_demo else "Recorte de líneas"),
             "aa": ("F", "Suavizado activado" if self.antialias else "Suavizado desactivado"),
             "reset": ("R", "Restaurar plano"),
@@ -364,6 +459,15 @@ class EditorMixin:
                 for column, value in enumerate(values):
                     self.text(f"{0 if abs(value) < .005 else value:.2f}", left + 24 + column * 48,
                               matrix_y + 25 + row * 15, 11, CREAM)
+        elif self.editor_layer == 6:
+            self.text("Parche bicúbico de 4 × 4 controles", left + 17, matrix_y + 14, 15, CREAM)
+            self.text("S(u, v) = Σ Σ B(u) B(v) P", left + 17, matrix_y + 46, 13, SAGE)
+            self.text("X cambia la forma de la red.", left + 17, matrix_y + 66, 13, SAGE)
+        elif self.editor_layer == 7:
+            inside, _, total = csg_layer(self.editor_csg)
+            self.text(CSG_OPERATIONS[self.editor_csg][0], left + 17, matrix_y + 14, 15, CREAM)
+            self.text(f"Celdas interiores: {len(inside)} de {total}", left + 17, matrix_y + 46, 13, SAGE)
+            self.text("X cambia la operación.", left + 17, matrix_y + 66, 13, SAGE)
         elif self.editor_layer == 5:
             self.text("HSV define tono, saturación y valor.", left + 17, matrix_y + 15, 13, CREAM)
             self.text("Las muestras muestran su conversión a RGB.", left + 17, matrix_y + 38, 12, SAGE)
@@ -390,6 +494,8 @@ class EditorMixin:
                 "Cambia de operación para comparar la figura original con la transformada.",
                 "Recorre matrices 4 × 4 y observa el cambio de forma en el cubo.",
                 "Compara muestras HSV con sus canales RGB equivalentes.",
+                "Observa cómo los 16 controles moldean una superficie bicúbica.",
+                "Combina regiones con unión, intersección y diferencia.",
             )
             self.text(guides[self.editor_layer], left, 127, 14, SAGE)
         self.rect(left, top, right - left, bottom - top, CARD)
@@ -406,8 +512,12 @@ class EditorMixin:
             self._studio_matrices()
         elif self.editor_layer == 4:
             self._studio_matrices3d()
-        else:
+        elif self.editor_layer == 5:
             self._studio_color()
+        elif self.editor_layer == 6:
+            self._studio_surface()
+        else:
+            self._studio_csg()
         if clip_demo:
             self._studio_clip()
         self._studio_legend(left + 15, bottom - 20)

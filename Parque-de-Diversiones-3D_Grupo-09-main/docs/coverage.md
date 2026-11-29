@@ -12,10 +12,10 @@ Esta tabla sirve como guía de demostración e informe: cada concepto no sólo s
 | 6 | Transformaciones 3D, cámara, volumen | En el editor, `B` cambia a Matrices 3D y `X` recorre traslación, rotación, escala y composición sobre un cubo; el parque permite comparar cámaras orbitales y a bordo. |
 | 7 | Proyecciones | Tecla `O`: perspectiva u ortográfica. |
 | 8 | Integración Unidad I | Modo Editor 2D, demostración y control de recorte. |
-| 9 | Curvas, superficies, continuidad | B-spline cúbica tridimensional cerrada, perfiles de altura editables y desplazamiento por longitud de arco. |
+| 9 | Curvas, superficies, continuidad | B-spline cúbica tridimensional cerrada, perfiles de altura editables, desplazamiento por longitud de arco y parches bicúbicos de Bézier (toldos y capa del editor). |
 | 10 | Mallas, Bézier y otras curvas | Senderos Bézier, terreno mallado y fractal de Koch en la capa Curvas. |
 | 11 | B-Rep | Casetas y entrada compuestas por vértices, aristas y caras. |
-| 12 | CSG | Bóveda de ladrillo generada directamente como la frontera de la diferencia de dos perfiles extruidos. |
+| 12 | CSG | Árbol CSG con distancias con signo (`geometry/csg.py`): capa del editor con unión, intersección y diferencia, y bóveda de ladrillo obtenida de (círculo ∩ semiplano) − círculo, poligonizada y extruida. |
 | 13 | Ocultamiento | Comparación del Z-buffer con `Z`, descarte de caras posteriores y modo de malla con `M`. |
 | 14 | Mapeado y texturas | Coordenadas UV, mapas procedurales y un bitmap cargado desde `assets/textures/brick_sample.png`; tecla `T` compara textura y color plano. |
 | 15 | Iluminación, sombreado y color | Luz ambiental, difusa y especular, color RGB/HSV, faroles, sombras planares y controles `G` y `L`; en el editor, `B` cambia a Color RGB / HSV. |

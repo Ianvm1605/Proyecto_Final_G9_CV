@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pygame
@@ -14,9 +15,17 @@ from OpenGL.GL import (
 from OpenGL.GLU import gluBuild2DMipmaps
 
 
-def load_texture(path: Path) -> int:
-    """Carga una imagen RGB desde disco y la sube a la GPU."""
-    surface = pygame.image.load(str(path)).convert()
+def load_texture(path: Path) -> int | None:
+    """Carga una imagen RGB desde disco y la sube a la GPU.
+
+    Devuelve None si el archivo falta o no es una imagen válida, para que quien
+    la usa conserve su material alternativo en lugar de interrumpir la aplicación.
+    """
+    try:
+        surface = pygame.image.load(str(path)).convert()
+    except (pygame.error, OSError, ValueError) as error:
+        print(f"Textura no disponible ({path.name}): {error}. Se usa el material generado.", file=sys.stderr)
+        return None
     width, height = surface.get_size()
     pixels = pygame.image.tobytes(surface, "RGB", True)
     texture = glGenTextures(1)

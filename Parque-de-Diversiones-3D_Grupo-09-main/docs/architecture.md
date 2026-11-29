@@ -4,15 +4,15 @@
 
 - `park3d/geometry/` contiene cálculos puros. Los algoritmos no importan OpenGL ni Pygame.
 - `park3d/scene/` mantiene el estado del parque, sus recorridos y animación.
-- `park3d/rides/` define geometría y poses de las atracciones.
-- `park3d/scenery/` define terreno y arquitectura estática.
+- `park3d/rides/` define geometría y poses de las atracciones, con un módulo por atracción (`coaster`, `wheel`, `carousel`).
+- `park3d/scenery/` define el escenario estático en `materials`, `terrain` y `architecture`.
 - `park3d/rendering/` dibuja la escena y administra vistas y controles gráficos.
 - `park3d/assets.py` carga imágenes desde `assets/` dentro del contexto OpenGL.
 - `park3d/app.py` coordina los eventos, la simulación y las vistas.
 
 ## Módulos de geometría
 
-`raster.py`, `hull.py`, `clipping.py` y `curves.py` separan algoritmos por tema. `transforms.py` conserva las transformaciones 2D, `transforms3d.py` las matrices 4 × 4 y `color_models.py` las conversiones de color. `algorithms.py` mantiene los nombres anteriores para que los imports existentes sigan funcionando.
+`raster.py`, `hull.py`, `clipping.py`, `curves.py`, `surfaces.py` y `csg.py` separan algoritmos por tema. `transforms.py` conserva las transformaciones 2D, `transforms3d.py` las matrices 4 × 4 y `color_models.py` las conversiones de color. `algorithms.py` mantiene los nombres anteriores para que los imports existentes sigan funcionando.
 
 ## Reglas para nuevos cambios
 

@@ -23,7 +23,7 @@ RIDE_VIEWS = (
     ((7.0, 3.9, -7.0), 0.82, 0.24, 16.5),
     ((-7.1, 1.8, 5.5), 0.45, 0.26, 12.5),
 )
-DAY_HAZE = (0.80, 0.85, 0.79)
+DAY_HAZE = (0.76, 0.84, 0.84)
 NIGHT_HAZE = (0.16, 0.22, 0.35)
 
 
@@ -158,6 +158,33 @@ class Renderer(InterfaceMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
             glVertex2f(x + u * width, y + v * height)
         glEnd()
         glDisable(GL_TEXTURE_2D)
+
+    def text_wrapped(self, value, x, y, max_width, size=14, color=PAPER,
+                     line_height=None, max_lines=None):
+        """Distribuye el texto según las medidas reales de la fuente."""
+        font = self._font(size)
+        line_height = line_height or font.get_linesize()
+        lines = []
+        current = ""
+        for word in value.split():
+            candidate = f"{current} {word}" if current else word
+            if current and font.size(candidate)[0] > max_width:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        if current:
+            lines.append(current)
+        if max_lines is not None and len(lines) > max_lines:
+            lines = lines[:max_lines]
+            last = lines[-1]
+            while last and font.size(last + "…")[0] > max_width:
+                last = last[:-1]
+            lines[-1] = last.rstrip() + "…"
+        for line in lines:
+            self.text(line, x, y, size, color)
+            y += line_height
+        return y
 
     def world_label(self, value, x, y, z, width, color=(1, 1, 1, 1)):
         texture, pixels, lines = self._text_texture(value, 30, color)
@@ -320,14 +347,14 @@ class Renderer(InterfaceMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
         glEnable(GL_LIGHTING)
         glEnable(GL_COLOR_MATERIAL)
         glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
-        glLightModelfv(GL_LIGHT_MODEL_AMBIENT, (0.36, 0.39, 0.40, 1) if self.day_mode else (0.30, 0.34, 0.43, 1))
+        glLightModelfv(GL_LIGHT_MODEL_AMBIENT, (0.22, 0.25, 0.27, 1) if self.day_mode else (0.30, 0.34, 0.43, 1))
         glEnable(GL_LIGHT0)
         glLightfv(GL_LIGHT0, GL_POSITION, (-0.44, 0.83, 0.46, 0))
-        glLightfv(GL_LIGHT0, GL_DIFFUSE, (0.80, 0.74, 0.59, 1) if self.day_mode else (0.26, 0.35, 0.52, 1))
+        glLightfv(GL_LIGHT0, GL_DIFFUSE, (0.98, 0.89, 0.73, 1) if self.day_mode else (0.26, 0.35, 0.52, 1))
         glLightfv(GL_LIGHT0, GL_SPECULAR, (0.55, 0.52, 0.45, 1))
         glEnable(GL_LIGHT1)
         glLightfv(GL_LIGHT1, GL_POSITION, (0.72, 0.55, -0.41, 0))
-        glLightfv(GL_LIGHT1, GL_DIFFUSE, (0.23, 0.29, 0.33, 1) if self.day_mode else (0.14, 0.24, 0.40, 1))
+        glLightfv(GL_LIGHT1, GL_DIFFUSE, (0.20, 0.26, 0.33, 1) if self.day_mode else (0.14, 0.24, 0.40, 1))
         for light, x, z in ((GL_LIGHT2, 0, 8), (GL_LIGHT3, 7.2, -7), (GL_LIGHT4, -7, 5.5)):
             if self.day_mode:
                 glDisable(light)
@@ -341,8 +368,9 @@ class Renderer(InterfaceMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
         glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, 30)
         glEnable(GL_FOG)
         glFogi(GL_FOG_MODE, GL_LINEAR)
-        glFogf(GL_FOG_START, 32)
-        glFogf(GL_FOG_END, 101)
+        # El parque cercano conserva el contraste; la niebla une el terreno y el horizonte.
+        glFogf(GL_FOG_START, 55 if self.day_mode else 32)
+        glFogf(GL_FOG_END, 145 if self.day_mode else 101)
         glFogfv(GL_FOG_COLOR, (*(DAY_HAZE if self.day_mode else NIGHT_HAZE), 1))
 
     @property

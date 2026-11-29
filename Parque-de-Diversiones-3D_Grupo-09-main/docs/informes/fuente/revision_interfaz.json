@@ -1,0 +1,49 @@
+{
+  "method": "Revisión mediante control de ventana de Windows y registro de estado",
+  "passed": [
+    "Botón de pausa con detención de la simulación",
+    "Selección de rueda panorámica en el panel",
+    "Botón subir y cámara desde cabina",
+    "Arrastre de mirada a bordo",
+    "Navegación al editor mediante botón",
+    "Arrastre real de punto de control con reconstrucción de curva",
+    "Botón para cambiar a rasterización",
+    "Botón de recorte con visualización de ventana y segmento",
+    "Botón restaurar con retorno a valores iniciales",
+    "Clic en zona libre añade un punto de envolvente",
+    "Maximización real de ventana con actualización de tamaño"
+  ],
+  "undetermined": [
+    "Atajos c Tab F11 mediante la herramienta de control de escritorio: no se observaron eventos KEYDOWN; las rutas del controlador sí aprobaron las pruebas automatizadas"
+  ],
+  "phase": "Revisión inicial anterior a los ajustes de presentación",
+  "app_hashes_at_observation": {
+    "assets/textures/brick_sample.png": "338cdb663c971bdbe2e818011a915dca3a9fa9dc693990cda23e4bc6b74fbf40",
+    "main.py": "ec7e5222a8eab4b6a90753cd36349e45513b952030127fe468364f9909678155",
+    "park3d/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "park3d/__main__.py": "0328c754b4fa4e2a72dc009123e06a7f10dcb5696eb4a388a15dd77d06fb6ee7",
+    "park3d/app.py": "93fb51b988867c83f91cca77cba878ba310e347239461cc4ab02e1f5cd1d5a4d",
+    "park3d/assets.py": "ca06252c82970bce22508dd16e5b68e1bcaa830f433a7b9a6d93f349e643ceac",
+    "park3d/geometry/__init__.py": "67f0eefc2c1c6ccb2e78b59dee38e41c602ae0e1710c959be3c447aec91574b6",
+    "park3d/geometry/algorithms.py": "12c912d73c356fc8bfaa8caf3ae164f42d9f30ad5855c1e8e88d51a0fb48a441",
+    "park3d/geometry/clipping.py": "a48f0d44e8a1bcd78badf913a8421aeab4ee75c3d88eef37da3ce4c953e95d72",
+    "park3d/geometry/color_models.py": "f8bed9d608db52196b50404f5239dbb60156be6b72c16f8632579c2d176c85dd",
+    "park3d/geometry/curves.py": "4528a4691d6c0105277846fd512f00650ed27319d075e068bac379c22ae308f9",
+    "park3d/geometry/hull.py": "9199608ede8cc29180d35e5439a33263ef7eebc489ede3013fb45a5c6c6d56fb",
+    "park3d/geometry/raster.py": "2a4c1e43677e2731dc51d458312a473d225f068194fa13ffe27b9162ec27dbef",
+    "park3d/geometry/transforms.py": "25bc246012c8aea485b46e4c1f3d2361a36637c885075f9465eecd9f477c6fe2",
+    "park3d/geometry/transforms3d.py": "059282a751aca062fb9fcbe02b20dc060d6437d75f5a193b709f3bd9fb6b5150",
+    "park3d/rendering/__init__.py": "7132c86233cbe363f73fa71622f9dc6e20273c165bba1996d3147b416e76d780",
+    "park3d/rendering/interface.py": "1064fee720addceec955c69f5542aec513bb271eccf06d42b407c231eaf2e775",
+    "park3d/rendering/renderer.py": "ad4f7b0c56aeb5ee5cd05cf7c120b6f7826d30e8dccc9a04159f4cea0fac5e87",
+    "park3d/rendering/studio.py": "f23e570090b9fc23c1b280edf865f1b46901625bc6ae106bbd92a772fc3ecec8",
+    "park3d/rides/attractions.py": "d24842832348ab76b595d422dcc142c3886e8611b036c0a165b819987da619b0",
+    "park3d/rides/seats.py": "9f400a42617125b4cfdd664d9e0a09d9b0048bba6876d63dc8ef995b71978366",
+    "park3d/scene/__init__.py": "c5cfb0432752ff6c4c394429c9f49aad21d817b07ea856ded8c6f87c37c39468",
+    "park3d/scene/park.py": "a7615e3031e42eb3703c206e6685ac1fd4812c42d5a95f517e01b50768ccd302",
+    "park3d/scenery/landscape.py": "43f4e70890c1d5e0193d09d24ae99c80d6a641e652a5628857a8c4abfc8d2988",
+    "requirements.txt": "f1dd41249fff16d1731d772b3170eb704ea8bd4c6432ba58b59176b852108bbc"
+  },
+  "visual_observation_at_initial_review": "Las etiquetas de la demo de rasterización quedan próximas o superpuestas a los píxeles de otras muestras. Conviene separar las áreas de comparación.",
+  "follow_up": "Las etiquetas se separaron en la revisión de presentación. La evidencia actual está en 06_rasterizacion.png y 15_raster_recorte.png."
+}

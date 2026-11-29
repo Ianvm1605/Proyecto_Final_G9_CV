@@ -134,3 +134,12 @@ La aplicación es una evidencia ejecutable del proyecto. El curso también eval�
 - [`park3d/rendering/README.md`](park3d/rendering/README.md): ciclo de renderizado, cámara y controles visuales.
 - [`assets/README.md`](assets/README.md): recursos gráficos.
 - [`docs/README.md`](docs/README.md): guía para navegar la documentación del proyecto.
+
+
+## Informe final de la aplicación
+
+El [informe en Word](docs/informes/Informe_Final_Parque_3D_Grupo_09.docx) documenta el diseño matemático, la implementación, las capturas y la validación. Su [fuente editable y flujo de actualización](docs/informes/README.md) permiten mantenerlo junto con los cambios de la app.
+
+```powershell
+python docs/informes/generar_informe.py --check
+```

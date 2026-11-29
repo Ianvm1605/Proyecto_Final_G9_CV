@@ -1,0 +1,32 @@
+{
+  "python": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+  "pygame": "2.6.1",
+  "opengl": "4.6.0",
+  "gpu": "Intel(R) Iris(R) Xe Graphics",
+  "size": [
+    1360,
+    820
+  ],
+  "captures": [
+    "01_parque_dia",
+    "02_parque_noche",
+    "03_ortografica",
+    "04_camara_vagon",
+    "05_editor_plano",
+    "06_rasterizacion",
+    "07_curvas",
+    "08_matrices2d",
+    "09_matrices3d",
+    "10_color",
+    "11_recorte",
+    "12_malla",
+    "13_temario",
+    "14_diagnostico",
+    "15_raster_recorte"
+  ],
+  "track_length": 104.53278339605664,
+  "controls": 25,
+  "samples": 501,
+  "stencil": true,
+  "revision": "Presentación de la aplicación nativa"
+}

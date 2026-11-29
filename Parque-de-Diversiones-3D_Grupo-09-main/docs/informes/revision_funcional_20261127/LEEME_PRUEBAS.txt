@@ -1,0 +1,12 @@
+Pruebas de la aplicacion del parque 3D
+
+Los resultados adjuntos corresponden a la revision del 27 de noviembre de 2026.
+Para reproducirlos, utilice un entorno Python 3.12 con requirements.txt instalado:
+python validar_funciones.py --project "ruta a la carpeta que contiene main.py" --output "resultados"
+
+El script abre una ventana OpenGL oculta, comprueba 60 casos de funciones y
+controladores y guarda resultados JSON. Requiere una sesion de escritorio con
+OpenGL de compatibilidad. No simula un teclado fisico de Windows.
+
+ui_summary.json describe las 11 comprobaciones de escritorio observadas.
+No se incluyen datos de otros programas ni capturas de ventanas ajenas.

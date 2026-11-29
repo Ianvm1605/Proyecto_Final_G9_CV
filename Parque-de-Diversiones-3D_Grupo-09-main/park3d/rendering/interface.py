@@ -12,7 +12,7 @@ PANEL = (0.082, 0.131, 0.124, 1)
 TILE = (0.112, 0.174, 0.157, 1)
 LINE = (0.176, 0.252, 0.223, 1)
 PAPER = (0.950, 0.942, 0.875, 1)
-MUTED = (0.652, 0.748, 0.701, 1)
+MUTED = (0.714, 0.790, 0.746, 1)
 MINT = (0.617, 0.815, 0.699, 1)
 GOLD = (0.947, 0.767, 0.461, 1)
 CORAL = (0.952, 0.595, 0.470, 1)
@@ -36,9 +36,9 @@ LESSONS = (
     ("Proyecciones", "Perspectiva y ortográfica"),
     ("Integración 2D", "Editor y recorte Cohen–Sutherland"),
     ("Curvas y continuidad", "Circuito B-spline y perfil de altura"),
-    ("Superficies y curvas", "Bézier, mallas y fractal de Koch"),
+    ("Superficies y curvas", "Parche Bézier, mallas y fractal de Koch"),
     ("Representación de fronteras", "Caras y normales de las casetas"),
-    ("Sólidos constructivos", "Cavidad del túnel"),
+    ("Sólidos constructivos", "Árbol CSG y bóveda por diferencia"),
     ("Visibilidad", "Z-buffer y culling"),
     ("Mapeado y texturas", "UV y textura bitmap cargada desde archivo"),
     ("Luz, sombreado y color", "Iluminación, RGB y conversión HSV"),
@@ -142,6 +142,11 @@ class InterfaceMixin:
             "slower": ("−", ""),
             "faster": ("+", ""),
         }
+        enabled = {
+            "camera": rider_camera, "lighting": self.day_mode,
+            "projection": not self.perspective and not rider_camera,
+            "texture": self.show_texture, "mesh": self.wireframe, "pause": park.paused,
+        }
         for action, (x, y, w, h) in self._park_items(rider_camera):
             if action.startswith("ride"):
                 index = int(action[-1])
@@ -155,8 +160,10 @@ class InterfaceMixin:
                 self.text(str(index + 1), x + w - 17, y + 11, 11, color)
             else:
                 label, key = settings[action]
-                self.rect(x, y, w, h, TILE if action == "camera" else PANEL)
+                self.rect(x, y, w, h, TILE if action == "camera" or enabled.get(action) else PANEL)
                 self._outline(x, y, w, h, MINT if action == "camera" else LINE)
+                if enabled.get(action):
+                    self.rect(x, y + h - 2, w, 2, MINT)
                 if action in ("slower", "faster"):
                     self.text(label, x + 11, y + 6, 15, GOLD)
                 else:
@@ -204,11 +211,13 @@ class InterfaceMixin:
             accent = MINT if index < 8 else GOLD if index < 12 else CORAL
             self.rect(x, y, width, height, PANEL)
             self._outline(x, y, width, height)
-            padding = max(8, (height - 64) / 2)
+            padding = max(10, (height - 88) / 2)
             self.rect(x, y + 1, 2, height - 2, accent)
             self.text(f"Semana {index + 1:02}", x + 14, y + padding, 12, accent)
-            self.text(title, x + 14, y + padding + 17, 15, PAPER)
-            self.text(evidence, x + 14, y + padding + 39, 12, MUTED)
+            title_bottom = self.text_wrapped(title, x + 14, y + padding + 17,
+                                             width - 28, 15, PAPER, 17, 2)
+            self.text_wrapped(evidence, x + 14, title_bottom + 5,
+                              width - 28, 12, MUTED, 15, 2)
         self._overlay_end()
 
     def render_help(self):
@@ -225,7 +234,7 @@ class InterfaceMixin:
                              "G   Comparar sombreado plano y suave")),
             ("Laboratorio 2D", ("Clic en el plano   Agregar punto para Graham",
                                 "Arrastrar un punto de control   Editar la B-spline", "B   Cambiar capa de algoritmos",
-                                "− / +   Cambiar altura del punto elegido", "X   Cambiar transformación 2D",
+                                "− / +   Cambiar altura del punto elegido", "X   Cambiar transformación, superficie u operación",
                                 "V   Recorte  ·  F   Antialiasing  ·  R   Reiniciar")),
             ("Hardware y aplicaciones", ("La CPU calcula curvas, modelos y animación.",
                                           "OpenGL usa la GPU para proyectar y rasterizar.",

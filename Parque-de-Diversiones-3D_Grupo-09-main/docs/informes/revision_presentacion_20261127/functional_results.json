@@ -1,0 +1,309 @@
+{
+  "date": "2026-11-27",
+  "project": "C:\\Users\\yeshu\\Documents\\ChatGPT\\APP FINAL CV\\cv-presentacion",
+  "tests": [
+    {
+      "name": "Inicio y renderizado de parque",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación de teclado park",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación de teclado editor",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación de teclado lessons",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación de teclado help",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación por botón park",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación por botón editor",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación por botón lessons",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Navegación por botón help",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con tecla show_texture",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con tecla day_mode",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con tecla perspective",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con tecla wireframe",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con tecla depth_test",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con tecla smooth_shading",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con botón texture",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con botón lighting",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con botón projection",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Alternancia con botón mesh",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Pausa reanudación y avance de atracciones",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Selección y cámara de atracción 1",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Botones de atracción y subir bajar 1",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Selección y cámara de atracción 2",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Botones de atracción y subir bajar 2",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Selección y cámara de atracción 3",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Botones de atracción y subir bajar 3",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Ciclo completo de asientos 1",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Ciclo completo de asientos 2",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Ciclo completo de asientos 3",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Proyección desde cámara a bordo",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Modo inmersivo tecla 1073741892",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Modo inmersivo tecla 105",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Inicio y botón vista general",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Velocidad límites aliases y botones",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Órbita zoom y suavizado de cámara",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Mirada a bordo y límites angulares",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Seis capas del editor con teclado",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Capas con botón",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Todas las transformaciones 2D y 3D",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Recorte teclas y botón",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Antialiasing con tecla",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Antialiasing con botón",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Añadir punto con clic y recalcular Graham",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Arrastrar control y reconstruir circuito",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Edición de altura con todos los aliases",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Límites de control altura y lista de puntos",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Restauración con botón y tecla",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Redimensionado lógico y conversión de coordenadas",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Estado real de profundidad durante la escena",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Estado real de sombreado plano y suave",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Carga real de textura PNG",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Escena día noche y alternativa sin stencil",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Rasterización octantes degenerados y validaciones",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Recorte aceptación rechazo y ejes",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Curvas extremos cierre y muestras",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Matrices 2D 3D composición y giros inversos",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Color conversión ida vuelta y límites",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Graham vacío único y colineal",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Modelo periodicidad orientación y validación de alturas",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Salida Esc a bordo Esc final y cierre de ventana",
+      "status": "pass",
+      "detail": "None"
+    }
+  ],
+  "passed": 60,
+  "failed": 0,
+  "visited_functions": {}
+}

@@ -10,6 +10,8 @@ Esta carpeta contiene cálculos matemáticos reutilizables por el editor y la es
 | `hull.py` | Producto cruzado y envolvente convexa con Graham. |
 | `clipping.py` | Recorte de segmentos mediante Cohen–Sutherland. |
 | `curves.py` | Evaluación y muestreo de Bézier y B-spline; curva fractal de Koch. |
+| `surfaces.py` | Parches de Bézier por producto tensorial: puntos, derivadas parciales, normales y muestreo. |
+| `csg.py` | CSG con distancias con signo (unión, intersección, diferencia y extrusión) y poligonización por marching squares. |
 | `transforms.py` | Matrices homogéneas 3 × 3 para operaciones 2D. |
 | `transforms3d.py` | Matrices homogéneas 4 × 4 para traslación, escala, rotación y transformación de puntos 3D. |
 | `color_models.py` | Conversión entre RGB y HSV. |
