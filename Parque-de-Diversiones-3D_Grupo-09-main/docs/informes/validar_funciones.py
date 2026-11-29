@@ -11,7 +11,7 @@ import pygame
 from OpenGL.GL import *
 from park3d.app import ParkApplication
 from park3d.scene.park import ParkModel
-from park3d.geometry import raster,clipping,curves,hull,transforms,transforms3d,color_models,csg,surfaces
+from park3d.geometry import raster,clipping,curves,hull,transforms,transforms3d,color_models,csg,surfaces,brep
 from park3d.rendering import studio
 from park3d.scenery import architecture
 import tempfile
@@ -128,10 +128,10 @@ def onboard_drag():
 test('Mirada a bordo y límites angulares',onboard_drag)
 def layers():
     app._act('editor');r.reset_editor_demos()
-    for expected in [1,2,3,4,5,6,7,0]:key(pygame.K_b);check(r.editor_layer==expected);draw()
-test('Ocho capas del editor con teclado',layers)
+    for expected in [1,2,3,4,5,6,7,8,9,0]:key(pygame.K_b);check(r.editor_layer==expected);draw()
+test('Diez capas del editor con teclado',layers)
 def layers_buttons():
-    app._act('editor');before=r.editor_layer;click_action('layer','editor');check(r.editor_layer==(before+1)%8);draw()
+    app._act('editor');before=r.editor_layer;click_action('layer','editor');check(r.editor_layer==(before+1)%10);draw()
 test('Capas con botón',layers_buttons)
 def transforms_cycle():
     app._act('editor');r.editor_layer=3;r.editor_transform=0
@@ -312,6 +312,54 @@ def texture_errors():
     check(load_texture(broken) is None and load_texture(folder/'falta.png') is None)
     handle=load_texture(args.project/'assets/textures/brick_sample.png');check(bool(glIsTexture(handle)));glDeleteTextures([handle])
 test('Textura dañada o ausente sin interrumpir la app',texture_errors)
+def polygon_clip():
+    square=[(0,0),(10,0),(10,10),(0,10)]
+    check(clipping.sutherland_hodgman([(-5,2),(5,2),(5,8),(-5,8)],square)==[(0.0,2.0),(5,2),(5,8),(0.0,8.0)])
+    check(abs(clipping.polygon_area(clipping.sutherland_hodgman([(-5,-5),(15,5),(5,15)],square))-87.5)<1e-9)
+    check(clipping.sutherland_hodgman([(20,20),(30,20),(25,30)],square)==[])
+    check(abs(clipping.polygon_area(clipping.sutherland_hodgman(square,square[::-1]))-100)<1e-9)
+    hull_window=ParkModel().hull;zone=[(-7,6),(7,6),(9,17),(-9,17)]
+    clipped=clipping.sutherland_hodgman(zone,hull_window)
+    check(0<clipping.polygon_area(clipped)<clipping.polygon_area(zone))
+    try:clipping.sutherland_hodgman(zone,[(0,0),(1,1)])
+    except ValueError:pass
+    else:raise AssertionError('Ventana degenerada aceptada')
+test('Recorte de polígonos Sutherland-Hodgman',polygon_clip)
+def fill():
+    def inside(polygon,x,y):
+        result=False
+        for (ax,ay),(bx,by) in zip(polygon,polygon[1:]+polygon[:1]):
+            if (ay>y)!=(by>y) and x<ax+(y-ay)*(bx-ax)/(by-ay):result=not result
+        return result
+    check(len(raster.scanline_fill([(0.25,0.25),(4.25,0.25),(4.25,3.25),(0.25,3.25)]))==12)
+    for polygon in ([(0.3,0.2),(9.7,1.4),(6.1,8.8),(2.2,5.3)],[(0.5,0.5),(8.5,0.5),(8.5,8.5),(4.5,3.5),(0.5,8.5)],
+                    [(5.2,0.3),(6.4,3.6),(9.8,3.7),(7.1,5.9),(8.2,9.6),(5.2,7.4),(2.2,9.6),(3.3,5.9),(0.6,3.7),(4.0,3.6)]):
+        filled=set(raster.scanline_fill(polygon))
+        expected={(x,y) for x in range(-1,12) for y in range(-1,12) if inside(polygon,x,y)}
+        check(filled==expected,'Relleno distinto de la regla par-impar')
+    check(raster.scanline_fill([(0,0),(1,1)])==[])
+test('Relleno scan-line frente a la regla par-impar',fill)
+def brep_topology():
+    results={}
+    for name,solid,chi,genus in (('caja',brep.box(1,2,3),2,0),('caseta',brep.kiosk(),2,0),('tunel',brep.frame(),0,1)):
+        report=solid.report();check(report['valid'] and report['chi']==chi and report['genus']==genus)
+        for half,face in solid.half_edges.items():check(solid.twin(half) is not None and solid.twin(half)!=face)
+        results[name]=(report['V'],report['E'],report['F'])
+    check(results['caseta']==(10,15,7) and results['tunel']==(16,32,16))
+    box=brep.box(1,1,1)
+    opened=brep.BRep(box.vertices,box.faces[:-1]).report();check(not opened['closed'] and opened['open_edges']==4)
+    flipped=brep.BRep(box.vertices,[box.faces[0][::-1]]+box.faces[1:]).report();check(flipped['closed'] and not flipped['oriented'])
+    return results
+test('B-rep semiaristas y fórmula de Euler',brep_topology)
+def zones_brep_layers():
+    app._act('reset');app._act('editor');r.editor_layer=8
+    for i in range(2):key(pygame.K_x);check(r.editor_zone_window==(i+1)%2);draw()
+    n=len(app.park.user_points);x,y=r.world_to_editor((0,0))
+    event(pygame.MOUSEBUTTONDOWN,button=1,pos=(round(x),round(y)));event(pygame.MOUSEBUTTONUP,button=1,pos=(round(x),round(y)))
+    check(len(app.park.user_points)==n+1);draw()
+    r.editor_layer=9
+    for i in range(3):click_action('transform','editor');check(r.editor_brep==(i+1)%3);draw()
+test('Capas de zonas y B-rep con tecla, botón y clic',zones_brep_layers)
 sys.setprofile(None)
 pygame.quit()
 payload={'date':time.strftime('%Y-%m-%d'),'project':str(args.project.resolve()),'tests':results,'passed':sum(t['status']=='pass' for t in results),'failed':sum(t['status']=='fail' for t in results),'visited_functions':visited}

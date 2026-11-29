@@ -161,6 +161,9 @@ class ParkApplication:
                         self.renderer.editor_selected_control = self.drag_control
                         if self.drag_control is None and self.renderer.editor_layer == 0:
                             self.park.add_editor_point(self.renderer.editor_to_world(position))
+                    elif self.renderer.editor_layer == 8 and left <= position[0] <= right and top <= position[1] <= bottom:
+                        # En la capa de zonas, ampliar el contorno cambia la ventana de recorte.
+                        self.park.add_editor_point(self.renderer.editor_to_world(position))
                 elif self.view == "park" and (self.renderer.immersive or (
                         position[0] < self.renderer.scene_width
                         and self.renderer.header_height <= position[1] < self.renderer.height - self.renderer.footer_height)):

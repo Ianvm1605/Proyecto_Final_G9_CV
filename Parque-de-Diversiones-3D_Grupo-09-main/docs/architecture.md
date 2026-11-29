@@ -12,7 +12,7 @@
 
 ## Módulos de geometría
 
-`raster.py`, `hull.py`, `clipping.py`, `curves.py`, `surfaces.py` y `csg.py` separan algoritmos por tema. `transforms.py` conserva las transformaciones 2D, `transforms3d.py` las matrices 4 × 4 y `color_models.py` las conversiones de color. `algorithms.py` mantiene los nombres anteriores para que los imports existentes sigan funcionando.
+`raster.py`, `hull.py`, `clipping.py`, `curves.py`, `surfaces.py`, `csg.py` y `brep.py` separan algoritmos por tema. `transforms.py` conserva las transformaciones 2D, `transforms3d.py` las matrices 4 × 4 y `color_models.py` las conversiones de color. `algorithms.py` mantiene los nombres anteriores para que los imports existentes sigan funcionando.
 
 ## Reglas para nuevos cambios
 

@@ -36,3 +36,45 @@ def cohen_sutherland(
             x0, y0, code0 = x, y, _out_code(x, y, rect)
         else:
             x1, y1, code1 = x, y, _out_code(x, y, rect)
+
+
+def _signed_area(polygon: list[Point2]) -> float:
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(polygon, polygon[1:] + polygon[:1])) / 2
+
+
+def sutherland_hodgman(subject: list[Point2], window: list[Point2]) -> list[Point2]:
+    """Recorta un polígono contra una ventana convexa, borde por borde (Unidad I).
+
+    Para cada borde de la ventana se recorre el polígono: un vértice interior se
+    conserva y cada cruce del borde aporta su punto de intersección.
+    """
+    if len(window) < 3:
+        raise ValueError("La ventana de recorte necesita al menos tres vértices")
+    orientation = 1.0 if _signed_area(window) > 0 else -1.0
+    output = list(subject)
+    for a, b in zip(window, window[1:] + window[:1]):
+        if not output:
+            break
+
+        def inside(p: Point2) -> bool:
+            return orientation * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) >= 0
+
+        def cut(p: Point2, q: Point2) -> Point2:
+            dx, dy = q[0] - p[0], q[1] - p[1]
+            denominator = (b[0] - a[0]) * dy - (b[1] - a[1]) * dx
+            t = ((b[0] - a[0]) * (a[1] - p[1]) - (b[1] - a[1]) * (a[0] - p[0])) / denominator
+            return p[0] + t * dx, p[1] + t * dy
+
+        current, output = output, []
+        for p, q in zip(current, current[1:] + current[:1]):
+            if inside(q):
+                if not inside(p):
+                    output.append(cut(p, q))
+                output.append(q)
+            elif inside(p):
+                output.append(cut(p, q))
+    return output
+
+
+def polygon_area(polygon: list[Point2]) -> float:
+    return abs(_signed_area(list(polygon)))

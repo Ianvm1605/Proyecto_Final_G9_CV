@@ -10,7 +10,7 @@ Esta capa representa el estado de `scene/` y las geometrías de `geometry/`, `ri
 - `park3d/assets.py`: decodificación de imágenes y carga de texturas al contexto OpenGL.
 - `scenery/`: `materials.py` (paleta y texturas), `terrain.py` (terreno, senderos, agua y vegetación) y `architecture.py` (quioscos con toldos Bézier, portada y bóveda CSG). `landscape.py` los reúne en `LandscapeMixin`.
 - `rides/`: `coaster.py`, `wheel.py` y `carousel.py`, con piezas compartidas en `common.py`. `attractions.py` los reúne en `AttractionsMixin`.
-- `studio.py` incluye además las capas de superficie de Bézier y de CSG.
+- `studio.py` incluye además las capas de superficie de Bézier, CSG, zonas (recorte de polígonos y relleno) y B-rep.
 
 ## Ciclo de una imagen
 

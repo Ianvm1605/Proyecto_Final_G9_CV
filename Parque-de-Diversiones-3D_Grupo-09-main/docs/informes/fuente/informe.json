@@ -53,7 +53,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Los algoritmos de rasterización, envolvente convexa, recorte, curvas, superficies de Bézier, geometría constructiva de sólidos (CSG), transformaciones homogéneas y color se implementan en módulos propios, independientes del dibujo. Los toldos de los quioscos son parches bicúbicos de Bézier y la bóveda peatonal se genera a partir de un árbol CSG. La escena emplea el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus sesenta y siete casos de funciones y controladores. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no constituye un simulador físico ni de ingeniería."
+   "text": "Los algoritmos de rasterización, relleno por líneas de barrido, envolvente convexa, recorte de segmentos y de polígonos, curvas, superficies de Bézier, geometría constructiva de sólidos (CSG), representación por fronteras (B-rep), transformaciones homogéneas y color se implementan en módulos propios, independientes del dibujo. Los toldos de los quioscos son parches bicúbicos de Bézier y la bóveda peatonal se genera a partir de un árbol CSG. La escena emplea el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus setenta y un casos de funciones y controladores. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no constituye un simulador físico ni de ingeniería."
   },
   {
    "type": "keywords",
@@ -94,7 +94,7 @@
   {
    "type": "numbered",
    "items": [
-    "Representar en un editor el plano del parque y mostrar los algoritmos de rasterización, envolvente convexa, recorte, transformaciones, color, superficies paramétricas y CSG.",
+    "Representar en un editor el plano del parque y mostrar los algoritmos de rasterización, relleno, envolvente convexa, recorte, transformaciones, color, superficies paramétricas, CSG y B-rep.",
     "Construir y editar una trayectoria B-spline cerrada con control independiente de la posición horizontal y la altura.",
     "Animar el tren, la rueda panorámica y el carrusel mediante transformaciones y parámetros temporales.",
     "Comparar cámaras, proyecciones, visibilidad, texturas, iluminación y sombreado mediante controles accesibles.",
@@ -122,7 +122,7 @@
    "rows": [
     [
      "Editor bidimensional",
-     "Ocho capas: plano, rasterización, curvas, matrices 2D, matrices 3D, color, superficie de Bézier y CSG; recorte superpuesto",
+     "Diez capas: plano, rasterización, curvas, matrices 2D y 3D, color, superficie de Bézier, CSG, zonas (recorte de polígonos y relleno) y B-rep; recorte de segmentos superpuesto",
      "4.2"
     ],
     [
@@ -225,6 +225,15 @@
    "text": "El algoritmo de Bresenham (1965) sustituye el redondeo por la actualización de un error de decisión entero. Para circunferencias se calcula un octante y se replica por simetría en los otros siete, eligiendo en cada paso entre dos píxeles candidatos según el signo de una variable de decisión. El suavizado por cobertura reparte la intensidad entre los dos píxeles vecinos al valor exacto de la recta."
   },
   {
+   "type": "paragraph",
+   "text": "Para rellenar un polígono, el algoritmo de líneas de barrido (scan-line) interseca cada fila $y$ con las aristas que la cruzan (ecuación {eq:barrido}), ordena las abscisas y pinta los píxeles comprendidos entre cada par de cortes. Esta regla par-impar resuelve también polígonos cóncavos; contar cada arista en un intervalo semiabierto de $y$ evita contar dos veces un vértice (Hughes et al., 2014)."
+  },
+  {
+   "type": "equation",
+   "key": "barrido",
+   "tex": "x(y) = x_a + (y - y_a)\\frac{x_b - x_a}{y_b - y_a}, \\quad \\min(y_a, y_b) \\le y < \\max(y_a, y_b)"
+  },
+  {
    "type": "heading",
    "level": 2,
    "text": "2.3. Envolvente convexa y recorte"
@@ -246,6 +255,15 @@
    "type": "equation",
    "key": "clip",
    "tex": "x = x_0 + (x_1 - x_0)\\frac{y_{max} - y_0}{y_1 - y_0}"
+  },
+  {
+   "type": "paragraph",
+   "text": "Para recortar polígonos, el algoritmo de Sutherland–Hodgman procesa la ventana convexa borde por borde. En cada borde recorre los vértices del polígono: conserva los interiores y, cuando una arista cruza el borde, añade el punto de corte. Un punto es interior a un borde $AB$ de una ventana antihoraria si el producto cruzado de la ecuación {eq:interior} no es negativo; el resultado de un borde es la entrada del siguiente (Hughes et al., 2014)."
+  },
+  {
+   "type": "equation",
+   "key": "interior",
+   "tex": "(B_x - A_x)(P_y - A_y) - (B_y - A_y)(P_x - A_x) \\ge 0"
   },
   {
    "type": "heading",
@@ -287,6 +305,15 @@
   {
    "type": "paragraph",
    "text": "La representación por fronteras (B-rep) describe un sólido mediante las caras que lo limitan y las relaciones de incidencia entre caras, aristas y vértices. La geometría constructiva de sólidos (CSG) lo define combinando sólidos primitivos con unión, intersección y diferencia (Hachenberger y Kettner, s. f.). Una malla poligonal aporta la geometría de la frontera, pero por sí sola no garantiza una topología cerrada y válida."
+  },
+  {
+   "type": "paragraph",
+   "text": "La estructura de semiaristas guarda cada arista dos veces, una por cada cara vecina y con sentidos opuestos. Si toda semiarista tiene su gemela, la superficie es cerrada y orientable, y sus vértices $V$, aristas $E$ y caras $F$ cumplen la fórmula de Euler-Poincaré de la ecuación {eq:euler}, donde $g$ es el género, es decir, el número de agujeros pasantes (Hughes et al., 2014)."
+  },
+  {
+   "type": "equation",
+   "key": "euler",
+   "tex": "V - E + F = 2 - 2g"
   },
   {
    "type": "paragraph",
@@ -705,7 +732,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El editor proyecta el parque sobre el plano XZ y organiza ocho capas ({tab:capas}). El modelo realiza los cálculos y studio.py convierte las coordenadas al panel y dibuja los resultados."
+   "text": "El editor proyecta el parque sobre el plano XZ y organiza diez capas ({tab:capas}). El modelo realiza los cálculos y studio.py convierte las coordenadas al panel y dibuja los resultados."
   },
   {
    "type": "table",
@@ -756,6 +783,16 @@
      "Sólidos CSG",
      "Árbol de tres regiones del plano",
      "Cambiar la operación y ver celdas y frontera"
+    ],
+    [
+     "Zonas",
+     "Tres zonas del parque y una ventana",
+     "Recortar con Sutherland–Hodgman y rellenar por barrido"
+    ],
+    [
+     "B-rep",
+     "Tres sólidos con semiaristas",
+     "Comprobar la fórmula de Euler y detectar aristas abiertas"
     ]
    ],
    "widths": [
@@ -895,6 +932,88 @@
    "title": "Operación (A unión B) menos C: celdas interiores y frontera extraída",
    "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
    "width": 9.0
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.2.7. Recorte de polígonos y relleno"
+  },
+  {
+   "type": "paragraph",
+   "text": "La capa Zonas recorta tres zonas del parque (una plaza, una laguna y una parcela) contra la envolvente convexa calculada en la capa Plano, con sutherland_hodgman de clipping.py. Después rellena cada zona recortada con scanline_fill de raster.py. La tecla X cambia la ventana por un rectángulo, y un clic en el plano agrega un punto al contorno, lo que modifica la ventana y el recorte al instante. En la configuración inicial se conservan 319 de las 451 unidades cuadradas de las zonas y se rellenan 331 píxeles ({fig:zonas})."
+  },
+  {
+   "type": "figure",
+   "key": "zonas",
+   "file": "r_20_zonas.png",
+   "title": "Zonas recortadas contra la envolvente del parque y rellenadas por líneas de barrido",
+   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
+   "width": 9.5
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.2.8. Representación por fronteras"
+  },
+  {
+   "type": "paragraph",
+   "text": "brep.py construye cada sólido con sus vértices y caras, genera las semiaristas y comprueba si la superficie es cerrada, si está orientada de forma consistente y cuál es su género. La capa B-rep dibuja el sólido elegido con la proyección oblicua, marca en otro color las aristas abiertas y muestra el balance de Euler ({fig:brep}). La {tab:brep} resume los tres sólidos de la demostración: la caseta tiene la forma de los quioscos del parque, el bloque con túnel es un sólido de género 1 y la caja sin una cara es una malla abierta."
+  },
+  {
+   "type": "figure",
+   "key": "brep",
+   "file": "r_21_brep.png",
+   "title": "Caseta representada por fronteras y balance de la fórmula de Euler",
+   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
+   "width": 9.0
+  },
+  {
+   "type": "table",
+   "key": "brep",
+   "title": "Sólidos de la capa B-rep",
+   "headers": [
+    "Sólido",
+    "V",
+    "E",
+    "F",
+    "V − E + F",
+    "Resultado"
+   ],
+   "rows": [
+    [
+     "Caseta (prisma pentagonal)",
+     "10",
+     "15",
+     "7",
+     "2",
+     "Cerrada y orientada, género 0"
+    ],
+    [
+     "Bloque con túnel",
+     "16",
+     "32",
+     "16",
+     "0",
+     "Cerrado y orientado, género 1"
+    ],
+    [
+     "Caja sin una cara",
+     "8",
+     "12",
+     "5",
+     "1",
+     "No válida: 4 aristas abiertas"
+    ]
+   ],
+   "widths": [
+    5.0,
+    1.2,
+    1.2,
+    1.2,
+    2.3,
+    4.9
+   ],
+   "note": null
   },
   {
    "type": "heading",
@@ -1126,7 +1245,7 @@
     [
      "Editor",
      "B; X",
-     "Cambiar capa; cambiar transformación, superficie u operación CSG"
+     "Cambiar capa; cambiar transformación, superficie, operación, ventana o sólido"
     ],
     [
      "Editor",
@@ -1157,7 +1276,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La validación combina dos procedimientos. La batería automatizada abre un contexto OpenGL real con la ventana oculta, llama a las funciones geométricas, envía eventos a los controladores y comprueba que no haya errores de OpenGL en los estados dibujados. La revisión manual observa acciones en la ventana de Windows. La versión descrita en este informe se probó el 29 de noviembre de 2026 en el entorno de la {tab:entorno}. A los sesenta casos anteriores se añadieron siete para CSG, la bóveda, las superficies, las capas nuevas, el rótulo de la proyección y las texturas dañadas."
+   "text": "La validación combina dos procedimientos. La batería automatizada abre un contexto OpenGL real con la ventana oculta, llama a las funciones geométricas, envía eventos a los controladores y comprueba que no haya errores de OpenGL en los estados dibujados. La revisión manual observa acciones en la ventana de Windows. La versión descrita en este informe se probó el 29 de noviembre de 2026 en el entorno de la {tab:entorno}. A los sesenta casos anteriores se añadieron once para CSG, la bóveda, las superficies, el recorte de polígonos, el relleno, la B-rep, las capas nuevas, el rótulo de la proyección y las texturas dañadas."
   },
   {
    "type": "table",
@@ -1210,7 +1329,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Se aprobaron los 67 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
+   "text": "Se aprobaron los 71 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
   },
   {
    "type": "table",
@@ -1251,7 +1370,7 @@
     ],
     [
      "Modelado",
-     "Operaciones CSG, extrusión, bóveda, superficie de Bézier y texturas dañadas"
+     "CSG, extrusión, bóveda, superficie de Bézier, recorte de polígonos, relleno, B-rep y texturas dañadas"
     ],
     [
      "Ventana",
@@ -1357,6 +1476,21 @@
      "Textura dañada",
      "Archivo que no es imagen y archivo ausente",
      "Devuelve None sin interrumpir"
+    ],
+    [
+     "Sutherland–Hodgman",
+     "Triángulo de área 150 contra el cuadrado [0, 10]²",
+     "Polígono recortado de área 87,5"
+    ],
+    [
+     "Relleno scan-line",
+     "Tres polígonos, uno cóncavo y una estrella",
+     "Mismos píxeles que la regla par-impar"
+    ],
+    [
+     "B-rep",
+     "Caseta, bloque con túnel y caja abierta",
+     "χ = 2, χ = 0 (género 1) y 4 aristas abiertas"
     ]
    ],
    "widths": [
@@ -1423,7 +1557,7 @@
     ],
     [
      "Modelado",
-     "CSG limitado a regiones planas y sólidos por extrusión; sin CSG entre mallas 3D ni estructura topológica B-rep"
+     "CSG limitado a regiones planas y sólidos por extrusión; la B-rep cubre los sólidos de la demostración, no toda la escena"
     ],
     [
      "Apariencia",
@@ -1460,12 +1594,12 @@
   {
    "type": "numbered",
    "items": [
-    "El editor reúne rasterización, envolvente convexa, recorte, transformaciones, color, superficies de Bézier y CSG en una misma interfaz, y muestra el resultado de cada cálculo sobre una rejilla.",
+    "El editor reúne rasterización, relleno, envolvente convexa, recorte de segmentos y polígonos, transformaciones, color, superficies de Bézier, CSG y B-rep en una misma interfaz, y muestra el resultado de cada cálculo.",
     "La B-spline cúbica periódica permite modificar localmente el circuito y su altura, y la tabla de longitudes acumuladas convierte el progreso en una posición sobre el recorrido.",
     "Las atracciones se animan con parámetros temporales y jerarquías de transformaciones; compartir las poses de los asientos entre mallas y cámaras mantiene ambas sincronizadas.",
     "Las superficies de Bézier y el árbol CSG forman parte de la escena: los toldos son parches bicúbicos y la bóveda se obtiene de una diferencia de regiones extruida, no de caras escritas a mano.",
     "Los controles de proyección, profundidad, textura, iluminación, sombreado y malla permiten comparar sus efectos sobre una misma escena.",
-    "Los sesenta y siete casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
+    "Los setenta y un casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
    ]
   },
   {
@@ -1478,7 +1612,7 @@
    "items": [
     "Repetir la revisión manual en Windows sobre la versión actual, con teclado físico, otros equipos y controladores gráficos, y medir tiempos de cuadro con un protocolo definido.",
     "Incorporar detección de cruces y radios mínimos durante la edición de la trayectoria.",
-    "Extender el modelado a CSG entre mallas tridimensionales, una estructura B-rep con validación topológica y superficies NURBS."
+    "Extender el modelado a CSG entre mallas tridimensionales, aplicar la B-rep a toda la escena e incorporar superficies NURBS."
    ]
   },
   {
@@ -1602,8 +1736,8 @@
      "Matriz y efecto sobre la figura"
     ],
     [
-     "B hasta Superficie o CSG y X",
-     "Superficie paramétrica y operaciones CSG"
+     "B hasta Superficie, CSG, Zonas o B-rep y X",
+     "Superficies, CSG, recorte de polígonos, relleno y fórmula de Euler"
     ],
     [
      "V y F en editor",
@@ -1654,13 +1788,12 @@
   },
   {
    "type": "paragraph",
-   "text": "La {tab:matriz} registra cada caso de la batería."
+   "text": "La {tab:matriz} registra cada caso de la batería, ejecutada con llamadas a funciones y eventos de los controladores sobre un contexto OpenGL real."
   },
   {
    "type": "test_matrix",
    "key": "matriz",
-   "title": "Resultados de los sesenta y siete casos automatizados",
-   "note": "Llamadas a funciones y eventos de los controladores con un contexto OpenGL real."
+   "title": "Resultados de los setenta y un casos automatizados"
   },
   {
    "type": "chapter",
@@ -1668,7 +1801,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El código parte del commit abf4f64 del repositorio del proyecto (Grupo 09, 2026b) e incluye, como cambios locales aún sin confirmar, el bitmap de ladrillo reparado, los ajustes de presentación de la sección 5.3, la división de módulos y las capas de superficie y CSG. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto. Las capturas se reproducen con capturar_app.py y las pruebas con validar_funciones.py, ambos en esa carpeta. La {tab:codigo} relaciona conceptos y funciones."
+   "text": "El código corresponde a la rama mejoras-modelado-informe del repositorio del proyecto (Grupo 09, 2026b), derivada del commit abf4f64. Incluye el bitmap de ladrillo reparado, los ajustes de presentación de la sección 5.3, la división de módulos y las capas de superficie, CSG, zonas y B-rep. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto. Las capturas se reproducen con capturar_app.py y las pruebas con validar_funciones.py, ambos en esa carpeta. La {tab:codigo} relaciona conceptos y funciones."
   },
   {
    "type": "table",
@@ -1732,8 +1865,20 @@
      "scenery/architecture.py: awning_net y _awning"
     ],
     [
+     "Recorte de polígonos",
+     "geometry/clipping.py: sutherland_hodgman"
+    ],
+    [
+     "Relleno",
+     "geometry/raster.py: scanline_fill"
+    ],
+    [
+     "B-rep y fórmula de Euler",
+     "geometry/brep.py"
+    ],
+    [
      "Capas del editor",
-     "rendering/studio.py: _studio_surface y _studio_csg"
+     "rendering/studio.py: _studio_surface, _studio_csg, _studio_zones y _studio_brep"
     ]
    ],
    "widths": [
@@ -1849,23 +1994,24 @@
   "main.py": "ec7e5222a8eab4b6a90753cd36349e45513b952030127fe468364f9909678155",
   "park3d/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "park3d/__main__.py": "0328c754b4fa4e2a72dc009123e06a7f10dcb5696eb4a388a15dd77d06fb6ee7",
-  "park3d/app.py": "93fb51b988867c83f91cca77cba878ba310e347239461cc4ab02e1f5cd1d5a4d",
+  "park3d/app.py": "d823f0cb81a528d88b696a0d0e5688f2c05093111ce4ac74da612f703b05ce89",
   "park3d/assets.py": "a6e8b3561423652fffaa019958feb5d8451dc16b8f0c758ce2a8a686410edff1",
   "park3d/geometry/__init__.py": "67f0eefc2c1c6ccb2e78b59dee38e41c602ae0e1710c959be3c447aec91574b6",
   "park3d/geometry/algorithms.py": "12c912d73c356fc8bfaa8caf3ae164f42d9f30ad5855c1e8e88d51a0fb48a441",
-  "park3d/geometry/clipping.py": "a48f0d44e8a1bcd78badf913a8421aeab4ee75c3d88eef37da3ce4c953e95d72",
+  "park3d/geometry/brep.py": "686d07f15ef71b6ba73f03ecf4fd0085807a2cf3aca4d85dfb72e0e8d3c8030e",
+  "park3d/geometry/clipping.py": "610e08250f0588c183dc46f41eff2a3a573945e2755b321626b3a5abbbf63aeb",
   "park3d/geometry/color_models.py": "f8bed9d608db52196b50404f5239dbb60156be6b72c16f8632579c2d176c85dd",
   "park3d/geometry/csg.py": "9a7b629f45e45f59175ed5dd4e8ad3d691c3946e2bd4927e3603c147bdf6eca2",
   "park3d/geometry/curves.py": "4528a4691d6c0105277846fd512f00650ed27319d075e068bac379c22ae308f9",
   "park3d/geometry/hull.py": "9199608ede8cc29180d35e5439a33263ef7eebc489ede3013fb45a5c6c6d56fb",
-  "park3d/geometry/raster.py": "2a4c1e43677e2731dc51d458312a473d225f068194fa13ffe27b9162ec27dbef",
+  "park3d/geometry/raster.py": "d98d25e292bf3b1c5fc5a3bae26dea80522df2c13159ffc9fc9cecc1f0d4a2cd",
   "park3d/geometry/surfaces.py": "e842c131c0e4c176afd151d1b531fe72c035487c26f8e939b1c76b122b148f1d",
   "park3d/geometry/transforms.py": "25bc246012c8aea485b46e4c1f3d2361a36637c885075f9465eecd9f477c6fe2",
   "park3d/geometry/transforms3d.py": "059282a751aca062fb9fcbe02b20dc060d6437d75f5a193b709f3bd9fb6b5150",
   "park3d/rendering/__init__.py": "7132c86233cbe363f73fa71622f9dc6e20273c165bba1996d3147b416e76d780",
-  "park3d/rendering/interface.py": "7954c86a64cbc55de089e697f111c5f3df8bf9f18f0f9dee02ed1d56139a3ee7",
+  "park3d/rendering/interface.py": "71565c48fb0b3d9e106cf52384a6df25403bfb1bb3f032c8820e76b9422fe8d4",
   "park3d/rendering/renderer.py": "7102fc9cbd32826fbf709af7722a381850d6a00645068d0b7a1b3eb3ff553059",
-  "park3d/rendering/studio.py": "f88dc46c32d12788d9a2189d90e2dca670cd1f5ba38c15f614bca8ed31fecd9f",
+  "park3d/rendering/studio.py": "1fabac13887e6aa2cedadbdf209eb1fd45ee1a7fec1bab7d186b42f61080815a",
   "park3d/rides/attractions.py": "c1977cbbe90d3e4db3571e0fe66ebc298fc00db18f653ec31348afc347974bf0",
   "park3d/rides/carousel.py": "cd104b12aa5e0eb3ba57dada47b788155c827d5ecca498391b66bed25d5d9952",
   "park3d/rides/coaster.py": "6c6d02d3297acb196be94c7555a362b5e6fee4bc75e7449ee38c1cc423f2b75c",
@@ -1880,5 +2026,5 @@
   "park3d/scenery/terrain.py": "bdd86231c7b59c843b288a14ada72694d367e25b5049d0177cfbef6c636826dd",
   "requirements.txt": "f1dd41249fff16d1731d772b3170eb704ea8bd4c6432ba58b59176b852108bbc"
  },
- "revision": "Módulos divididos, superficies de Bézier, CSG y carga segura de texturas"
+ "revision": "Superficies, CSG, recorte de polígonos, relleno scan-line, B-rep y carga segura de texturas"
 }

@@ -13,6 +13,9 @@ from park3d.geometry.algorithms import (
     basic_line, bresenham_circle, bresenham_line, cohen_sutherland, coverage_line, dda_line,
     koch_curve, midpoint_circle, sample_bezier,
 )
+from park3d.geometry import brep
+from park3d.geometry.clipping import polygon_area, sutherland_hodgman
+from park3d.geometry.raster import scanline_fill
 from park3d.geometry.transforms import identity3, rotate2, scale2, shear2, transform2, translate2
 from park3d.geometry.color_models import hsv_to_rgb, rgb_to_hsv
 from park3d.geometry.csg import Box, Circle, polygonize
@@ -35,7 +38,7 @@ SAND = (0.95, 0.8, 0.52, 1.0)
 LILAC = (0.76, 0.67, 0.91, 1.0)
 
 LAYERS = ("Plano", "Rasterización", "Curvas", "Matrices 2D", "Matrices 3D", "Color RGB / HSV",
-          "Superficie Bézier", "Sólidos CSG")
+          "Superficie Bézier", "Sólidos CSG", "Zonas: recorte y relleno", "B-rep")
 TRANSFORMS = (
     ("Identidad", identity3()),
     ("Traslación", translate2(3, 2)),
@@ -68,6 +71,36 @@ CSG_OPERATIONS = (
     ("(A unión B) menos C", (CSG_A | CSG_B) - CSG_C),
 )
 CSG_CELL = 0.5
+# Zonas del plano que sobresalen del parque; se recortan y luego se rellenan.
+ZONES = (
+    ("Plaza norte", ((-7.0, 6.0), (7.0, 6.0), (9.0, 17.0), (-9.0, 17.0))),
+    ("Laguna", tuple((13.0 + 7.5 * cos(tau * i / 6), 3.0 + 6.0 * sin(tau * i / 6)) for i in range(6))),
+    ("Parcela", ((-23.0, -21.0), (-4.0, -13.0), (-15.0, -1.0))),
+)
+ZONE_WINDOWS = ("Envolvente del parque", "Ventana rectangular")
+RECT_WINDOW = ((-12.0, -12.0), (12.0, -12.0), (12.0, 12.0), (-12.0, 12.0))
+
+
+def _open_box():
+    solid = brep.box(3.0, 2.0, 2.4)
+    return brep.BRep(solid.vertices, solid.faces[:-1])
+
+
+BREP_MODELS = (
+    ("Caseta", brep.kiosk()),
+    ("Bloque con túnel", brep.frame()),
+    ("Caja sin una cara", _open_box()),
+)
+
+
+@lru_cache(maxsize=32)
+def zone_layer(window: tuple) -> list[tuple[list, list, list]]:
+    """Para cada zona: polígono original, polígono recortado y píxeles del relleno."""
+    result = []
+    for _, polygon in ZONES:
+        clipped = sutherland_hodgman(list(polygon), list(window)) if len(window) >= 3 else []
+        result.append((list(polygon), clipped, scanline_fill(clipped)))
+    return result
 
 
 def patch_net(preset: int):
@@ -98,11 +131,13 @@ class EditorMixin:
     editor_transform3d = 0
     editor_patch = 0
     editor_csg = 3
+    editor_zone_window = 0
+    editor_brep = 0
     editor_selected_control: int | None = None
 
     @property
     def editor_extent(self) -> int:
-        return 21 if self.editor_layer in (0, 2) else 10
+        return 21 if self.editor_layer in (0, 2, 8) else 10
 
     def _studio_frames(self):
         margin = 26
@@ -146,12 +181,17 @@ class EditorMixin:
             self.editor_patch = (self.editor_patch + 1) % len(PATCH_PRESETS)
         elif self.editor_layer == 7:
             self.editor_csg = (self.editor_csg + 1) % len(CSG_OPERATIONS)
+        elif self.editor_layer == 8:
+            self.editor_zone_window = (self.editor_zone_window + 1) % len(ZONE_WINDOWS)
+        elif self.editor_layer == 9:
+            self.editor_brep = (self.editor_brep + 1) % len(BREP_MODELS)
         else:
             self.editor_layer = 3
 
     def reset_editor_demos(self) -> None:
         self.editor_layer = self.editor_transform = self.editor_transform3d = self.editor_patch = 0
         self.editor_csg = 3
+        self.editor_zone_window = self.editor_brep = 0
         self.editor_selected_control = None
 
     def adjust_editor_height(self, park: ParkModel, change: float) -> None:
@@ -351,6 +391,40 @@ class EditorMixin:
             px, py = self.world_to_editor((x, y))
             self.text(name, px, py, 14, CREAM)
 
+    def zone_window(self, park: ParkModel) -> tuple:
+        if self.editor_zone_window == 0 and len(park.hull) >= 3:
+            return tuple(park.hull)
+        return RECT_WINDOW
+
+    def _studio_zones(self, park: ParkModel) -> None:
+        window = self.zone_window(park)
+        left, _, right, _ = self.editor_bounds
+        size = max(2.0, (right - left) / (2 * self.editor_extent) - 2)
+        for _, clipped, pixels in zone_layer(window):
+            for pixel in pixels:
+                self._map_mark(pixel, (*JADE[:3], 0.6), size)
+        for original, clipped, _ in zone_layer(window):
+            self._map_line(original, SAGE, 1.2, True)
+            if clipped:
+                self._map_line(clipped, CORAL, 2.4, True)
+        self._map_line(list(window), SAND, 1.6, True)
+        for point in park.user_points:
+            self._map_mark(point, SAND, 5)
+
+    def _brep_points(self):
+        solid = BREP_MODELS[self.editor_brep][1]
+        xs, ys, zs = zip(*solid.vertices)
+        cx, cy, cz = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2
+        return solid, [self._oblique((x - cx, y - cy, z - cz), 2.3, 0.0) for x, y, z in solid.vertices]
+
+    def _studio_brep(self) -> None:
+        solid, points = self._brep_points()
+        for a, b in sorted(solid.edges):
+            open_edge = solid.twin((a, b)) is None or solid.twin((b, a)) is None
+            self._map_line([points[a], points[b]], CORAL if open_edge else JADE, 3 if open_edge else 2)
+        for point in points:
+            self._map_mark(point, SAND, 6)
+
     def _studio_clip(self) -> None:
         scale = self.editor_extent / 10
         bounds = tuple(value * scale for value in (-4, -9, 4, -4))
@@ -372,6 +446,8 @@ class EditorMixin:
             ((CORAL, "RGB generado desde HSV"), (CREAM, "Tono en grados")),
             ((SAGE, "Red de control"), (JADE, "Curvas isoparamétricas"), (SAND, "Controles")),
             ((JADE, "Celdas interiores"), (CORAL, "Frontera extraída"), (SAGE, "Primitivas A, B y C")),
+            ((SAGE, "Zona original"), (CORAL, "Zona recortada"), (JADE, "Relleno scan-line"), (SAND, "Ventana")),
+            ((JADE, "Aristas con dos caras"), (CORAL, "Aristas abiertas"), (SAND, "Vértices")),
         )
         for color, label in legends[self.editor_layer]:
             self.rect(x, y + 6, 7, 7, color)
@@ -433,9 +509,13 @@ class EditorMixin:
             name = "Forma · " + PATCH_PRESETS[self.editor_patch][0]
         elif self.editor_layer == 7:
             name = "Operación · " + CSG_OPERATIONS[self.editor_csg][0]
+        elif self.editor_layer == 8:
+            name = "Ventana · " + ZONE_WINDOWS[self.editor_zone_window]
+        elif self.editor_layer == 9:
+            name = "Sólido · " + BREP_MODELS[self.editor_brep][0]
         buttons = {
             "layer": ("B", LAYERS[self.editor_layer]),
-            "transform": ("X", name if self.editor_layer in (3, 4, 6, 7) else "Transformaciones 2D / 3D"),
+            "transform": ("X", name if self.editor_layer in (3, 4, 6, 7, 8, 9) else "Transformaciones 2D / 3D"),
             "clip": ("V", "Recorte activo" if clip_demo else "Recorte de líneas"),
             "aa": ("F", "Suavizado activado" if self.antialias else "Suavizado desactivado"),
             "reset": ("R", "Restaurar plano"),
@@ -468,6 +548,23 @@ class EditorMixin:
             self.text(CSG_OPERATIONS[self.editor_csg][0], left + 17, matrix_y + 14, 15, CREAM)
             self.text(f"Celdas interiores: {len(inside)} de {total}", left + 17, matrix_y + 46, 13, SAGE)
             self.text("X cambia la operación.", left + 17, matrix_y + 66, 13, SAGE)
+        elif self.editor_layer == 8:
+            zones = zone_layer(self.zone_window(park))
+            kept = sum(polygon_area(clipped) for _, clipped, _ in zones)
+            total = sum(polygon_area(original) for original, _, _ in zones)
+            self.text("Sutherland–Hodgman y scan-line", left + 17, matrix_y + 14, 15, CREAM)
+            self.text(f"Área conservada: {kept:.0f} de {total:.0f}", left + 17, matrix_y + 46, 13, SAGE)
+            self.text(f"Píxeles rellenos: {sum(len(p) for _, _, p in zones)}", left + 17, matrix_y + 66, 13, SAGE)
+        elif self.editor_layer == 9:
+            report = BREP_MODELS[self.editor_brep][1].report()
+            self.text(f"V − E + F = {report['V']} − {report['E']} + {report['F']} = {report['chi']}",
+                      left + 17, matrix_y + 14, 15, CREAM)
+            if report['valid']:
+                status = f"Cerrado y orientado · género {report['genus']}"
+            else:
+                status = f"No válido · {report['open_edges']} aristas abiertas"
+            self.text(status, left + 17, matrix_y + 46, 13, SAGE)
+            self.text("X cambia el sólido.", left + 17, matrix_y + 66, 13, SAGE)
         elif self.editor_layer == 5:
             self.text("HSV define tono, saturación y valor.", left + 17, matrix_y + 15, 13, CREAM)
             self.text("Las muestras muestran su conversión a RGB.", left + 17, matrix_y + 38, 12, SAGE)
@@ -496,6 +593,8 @@ class EditorMixin:
                 "Compara muestras HSV con sus canales RGB equivalentes.",
                 "Observa cómo los 16 controles moldean una superficie bicúbica.",
                 "Combina regiones con unión, intersección y diferencia.",
+                "Recorta zonas contra la ventana y rellénalas por líneas de barrido. Clic para ampliar el contorno.",
+                "Comprueba la topología de un sólido con la fórmula de Euler.",
             )
             self.text(guides[self.editor_layer], left, 127, 14, SAGE)
         self.rect(left, top, right - left, bottom - top, CARD)
@@ -516,8 +615,12 @@ class EditorMixin:
             self._studio_color()
         elif self.editor_layer == 6:
             self._studio_surface()
-        else:
+        elif self.editor_layer == 7:
             self._studio_csg()
+        elif self.editor_layer == 8:
+            self._studio_zones(park)
+        else:
+            self._studio_brep()
         if clip_demo:
             self._studio_clip()
         self._studio_legend(left + 15, bottom - 20)

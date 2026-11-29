@@ -183,7 +183,7 @@
       "detail": "None"
     },
     {
-      "name": "Ocho capas del editor con teclado",
+      "name": "Diez capas del editor con teclado",
       "status": "pass",
       "detail": "None"
     },
@@ -336,9 +336,29 @@
       "name": "Textura dañada o ausente sin interrumpir la app",
       "status": "pass",
       "detail": "None"
+    },
+    {
+      "name": "Recorte de polígonos Sutherland-Hodgman",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "Relleno scan-line frente a la regla par-impar",
+      "status": "pass",
+      "detail": "None"
+    },
+    {
+      "name": "B-rep semiaristas y fórmula de Euler",
+      "status": "pass",
+      "detail": "{'caja': (8, 12, 6), 'caseta': (10, 15, 7), 'tunel': (16, 32, 16)}"
+    },
+    {
+      "name": "Capas de zonas y B-rep con tecla, botón y clic",
+      "status": "pass",
+      "detail": "None"
     }
   ],
-  "passed": 67,
+  "passed": 71,
   "failed": 0,
   "visited_functions": {}
 }

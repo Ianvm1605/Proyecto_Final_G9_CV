@@ -329,7 +329,8 @@ def build(project: Path, target: Path) -> None:
                     fmt = par.paragraph_format
                     fmt.line_spacing, fmt.space_before, fmt.space_after = 1.0, Pt(3), Pt(3)
                     # Las tablas cortas no se parten y su nota queda en la misma página.
-                    fmt.keep_with_next = (ri < last or bool(footnote)) and len(grid.rows) <= 14
+                    fmt.keep_with_next = ((ri < last or bool(footnote)) and len(grid.rows) <= 14) or (
+                        bool(footnote) and ri >= last - 2)
                     for run in par.runs:
                         run.font.size = Pt(10)
                         if ri == 0:
@@ -398,6 +399,10 @@ def build(project: Path, target: Path) -> None:
                 par.style = doc.styles['Heading 1']
                 par.paragraph_format.page_break_before = True
         elif kind == 'chapter':
+            # Un separador vacío antes del salto de página puede dejar una hoja en blanco.
+            last = doc.paragraphs[-1]
+            if not last.text and not last._p.xpath('.//w:drawing | .//m:oMath'):
+                last._p.getparent().remove(last._p)
             doc.add_paragraph(block['title'], 'Heading 1').paragraph_format.page_break_before = True
         elif kind == 'heading':
             doc.add_paragraph(block['text'], f"Heading {block['level']}")

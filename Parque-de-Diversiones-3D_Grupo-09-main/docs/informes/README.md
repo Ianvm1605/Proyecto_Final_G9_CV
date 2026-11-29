@@ -8,10 +8,10 @@ El generador numera figuras, tablas y ecuaciones. En el texto se citan con `{fig
 
 - `fuente/informe.json`: texto y organización del informe, autores y firmas del código respaldado por las evidencias.
 - `fuente/figuras/`: capturas originales, sus recortes (`r_*`) y los diagramas (`d*`).
-- `capturar_app.py`: reproduce las 19 capturas del renderizado (`--project . --output carpeta`).
-- `validar_funciones.py`: batería de 67 casos con contexto OpenGL real (`--project . --output carpeta`). Ambos requieren Python 3.12 con `requirements.txt` instalado.
+- `capturar_app.py`: reproduce las 21 capturas del renderizado (`--project . --output carpeta`).
+- `validar_funciones.py`: batería de 71 casos con contexto OpenGL real (`--project . --output carpeta`). Ambos requieren Python 3.12 con `requirements.txt` instalado.
 - `generar_figuras.py`: crea los diagramas y los recortes (requiere Pillow). Ejecutarlo antes del constructor si cambian las capturas o la arquitectura.
-- `fuente/resultados_funcionales.json`: resultados de los 67 casos automatizados de la revisión actual.
+- `fuente/resultados_funcionales.json`: resultados de los 71 casos automatizados de la revisión actual.
 - `fuente/revision_interfaz.json`: 11 comprobaciones observadas en Windows sobre la versión anterior; no se repitieron para la actual.
 - `fuente/capturas.json`: configuración de las capturas del renderizado.
 - `generar_informe.py`: constructor del documento y comprobación de vigencia.

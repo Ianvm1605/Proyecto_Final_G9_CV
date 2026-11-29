@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import floor
+from math import ceil, floor
 
 
 def basic_line(start: tuple[int, int], end: tuple[int, int]) -> list[tuple[int, int]]:
@@ -113,3 +113,26 @@ def midpoint_circle(center: tuple[int, int], radius: int) -> list[tuple[int, int
             y -= 1
         x += 1
     return sorted(pixels)
+
+
+def scanline_fill(polygon: list[tuple[float, float]]) -> list[tuple[int, int]]:
+    """Rellena un polígono por líneas de barrido con la regla par-impar.
+
+    En cada fila entera y se intersecan las aristas que la cruzan (intervalo
+    semiabierto en y, para no contar dos veces un vértice), se ordenan las
+    abscisas y se rellenan los píxeles entre cada par de cortes.
+    """
+    if len(polygon) < 3:
+        return []
+    edges = [(a, b) for a, b in zip(polygon, polygon[1:] + polygon[:1]) if a[1] != b[1]]
+    low = floor(min(y for _, y in polygon))
+    high = floor(max(y for _, y in polygon))
+    pixels: list[tuple[int, int]] = []
+    for y in range(low, high + 1):
+        crossings = sorted(
+            a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+            for a, b in edges if min(a[1], b[1]) <= y < max(a[1], b[1])
+        )
+        for left, right in zip(crossings[::2], crossings[1::2]):
+            pixels.extend((x, y) for x in range(ceil(left), floor(right) + 1))
+    return pixels

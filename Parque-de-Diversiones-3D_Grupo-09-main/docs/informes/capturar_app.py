@@ -69,6 +69,10 @@ try:
     save('16_superficie', lambda: app.renderer.render_editor(app.park, False))
     app.renderer.editor_layer, app.renderer.editor_csg = 7, 3
     save('17_csg', lambda: app.renderer.render_editor(app.park, False))
+    app.renderer.editor_layer, app.renderer.editor_zone_window = 8, 0
+    save('20_zonas', lambda: app.renderer.render_editor(app.park, False))
+    app.renderer.editor_layer, app.renderer.editor_brep = 9, 0
+    save('21_brep', lambda: app.renderer.render_editor(app.park, False))
     app.renderer.selected_ride = None
     views = {
         '18_boveda': {'yaw': 2.8, 'pitch': 0.2, 'distance': 6.2, 'target': (0.0, 1.2, 8.9)},
@@ -82,7 +86,7 @@ try:
         'size': list(size), 'captures': records,
         'track_length': app.park.track_length, 'controls': len(app.park.control_points),
         'samples': len(app.park.track_3d), 'stencil': bool(app.renderer.stencil_available),
-        'revision': 'Módulos divididos, superficies Bézier y CSG',
+        'revision': 'Superficies, CSG, recorte de polígonos, relleno scan-line y B-rep',
     }
     (out / 'capturas.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({'captures': len(records), 'size': size, 'opengl_errors': 0}))

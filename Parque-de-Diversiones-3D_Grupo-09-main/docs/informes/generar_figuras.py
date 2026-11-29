@@ -91,7 +91,8 @@ def crops():
     for name, side in (('05_editor_plano', profile), ('07_curvas', profile), ('08_matrices2d', matrix),
                        ('09_matrices3d', matrix), ('06_rasterizacion', None), ('15_raster_recorte', None),
                        ('11_recorte', None), ('10_color', None),
-                       ('16_superficie', None), ('17_csg', None)):
+                       ('16_superficie', None), ('17_csg', None),
+                       ('20_zonas', None), ('21_brep', None)):
         source = Image.open(FIGURES / f'{name}.png').convert('RGB')
         left = source.crop((190, 190, 812, 560) if name == '10_color' else board)
         result = left
