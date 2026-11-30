@@ -21,6 +21,7 @@ NAVIGATION = (
     ("park", "Parque", "P"),
     ("coaster", "Montaña rusa", ""),
     ("wheel", "Rueda", ""),
+    ("carousel", "Carrusel", ""),
     ("lab", "Laboratorio", ""),
     ("help", "Ayuda", "H"),
 )
@@ -28,10 +29,10 @@ NAVIGATION = (
 RIDES = (
     ("Montaña rusa", "B-spline y conservación de la energía", CORAL, "coaster"),
     ("Rueda panorámica", "Cabinas suspendidas en jerarquía", MINT, "wheel"),
-    ("Carrusel", "Ocho caballos que giran y oscilan", GOLD, "carousel"),
+    ("Carrusel", "Techo de revolución y caballos", GOLD, "carousel"),
 )
 # Atracción → vista de su editor. Las demás se agregan cuando su editor exista.
-RIDE_EDITORS = {0: "coaster", 1: "wheel"}
+RIDE_EDITORS = {0: "coaster", 1: "wheel", 2: "carousel"}
 
 VIEW_TOGGLES = (
     # acción, atributo del renderizador, texto activo, texto inactivo, tecla
@@ -255,8 +256,8 @@ class InterfaceMixin:
                 ("", "Rueda del mouse o [ ] cambia la altura del punto"),
                 ("Rueda", "Botones − / + cambian radio, cabinas y velocidad"),
                 ("", "Clic en una cabina o Tab muestra su matriz"),
-                ("C · R", "Probar la atracción · restaurar sus valores"),
-                ("Esc", "Volver al parque"),
+                ("Carrusel", "Arrastra P0 – P3 del techo; rueda o [ ] mueve t"),
+                ("C · R · Esc", "Probar · restaurar · volver al parque"),
             )),
         )
         w = (self.width - 76) / 2

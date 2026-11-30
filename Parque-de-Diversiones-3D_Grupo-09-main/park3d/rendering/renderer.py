@@ -9,12 +9,13 @@ import pygame
 from OpenGL.GL import *  # noqa: F403
 from OpenGL.GLU import gluCylinder, gluDisk, gluLookAt, gluNewQuadric, gluPerspective
 
+from park3d.rendering.carousel_editor import CarouselEditorMixin
 from park3d.rendering.coaster_editor import CoasterEditorMixin
 from park3d.rendering.interface import INK, PAPER, InterfaceMixin
 from park3d.rendering.wheel_editor import WheelEditorMixin
 from park3d.rendering.studio import EditorMixin
 from park3d.rides.attractions import AttractionsMixin
-from park3d.rides.seats import CAROUSEL_HORSES, carousel_horse_frame, wheel_gondola_anchor
+from park3d.rides.seats import carousel_horse_frame, wheel_gondola_anchor
 from park3d.scenery.landscape import LandscapeMixin
 
 
@@ -29,7 +30,7 @@ DAY_HAZE = (0.76, 0.84, 0.84)
 NIGHT_HAZE = (0.16, 0.22, 0.35)
 
 
-class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
+class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEditorMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
     def __init__(self, size: tuple[int, int]) -> None:
         self.width, self.height = size
         self.fonts = {}
@@ -45,6 +46,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, EditorMixin
         self.onboard_yaw = self.onboard_pitch = 0.0
         self.coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
         self.wheel_preview_camera = {"yaw": 0.15, "pitch": 0.30, "distance": 13.5}
+        self.carousel_preview_camera = {"yaw": 2.4, "pitch": 0.30, "distance": 8.5}
         self.gl_version = (glGetString(GL_VERSION) or b"").decode(errors="replace").split(" ")[0]
         self.gl_device = (glGetString(GL_RENDERER) or b"").decode(errors="replace")[:44]
         self.quadric = gluNewQuadric()
@@ -382,7 +384,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, EditorMixin
         return 0 if self.selected_ride is None else self.selected_ride
 
     def seat_count(self, park):
-        return (1, park.wheel_gondolas, CAROUSEL_HORSES)[self.onboard_ride]
+        return (1, park.wheel_gondolas, park.carousel_horses)[self.onboard_ride]
 
     def onboard_seat(self, park):
         return self.onboard_seats[self.onboard_ride] % self.seat_count(park)
@@ -404,7 +406,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, EditorMixin
             eye = (x + 0.055, y - 0.404, z)
             heading, pitch, fov = 0.14, -0.13, 70
         elif ride == 2:
-            (x, y, z), heading = carousel_horse_frame(park.carousel_angle, seat)
+            (x, y, z), heading = carousel_horse_frame(park.carousel_angle, seat, park.carousel_horses)
             eye = (x + 0.09 * cos(heading) - 0.14 * sin(heading), y + 0.72,
                    z - 0.09 * sin(heading) - 0.14 * cos(heading))
             heading, pitch, fov = heading + 0.42, -0.25, 66

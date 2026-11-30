@@ -17,6 +17,33 @@ def bezier_point(control_points: Sequence[Point2], t: float) -> Point2:
     return x, y
 
 
+def de_casteljau(control_points: Sequence[Point2], t: float) -> list[list[Point2]]:
+    """Construcción de De Casteljau: cada nivel interpola linealmente el anterior con t.
+
+    Devuelve todos los niveles; el último contiene un solo punto, C(t).
+    """
+    if len(control_points) < 2:
+        raise ValueError("Una curva Bézier necesita al menos dos puntos")
+    levels = [list(control_points)]
+    while len(levels[-1]) > 1:
+        previous = levels[-1]
+        levels.append([((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1])
+                       for a, b in zip(previous, previous[1:])])
+    return levels
+
+
+def de_casteljau_point(control_points: Sequence[Point2], t: float) -> Point2:
+    return de_casteljau(control_points, t)[-1][0]
+
+
+def bezier_tangent(control_points: Sequence[Point2], t: float) -> Point2:
+    """C'(t): la derivada de una Bézier de grado n es otra de grado n − 1 con puntos n·(P[i+1] − P[i])."""
+    degree = len(control_points) - 1
+    differences = [(degree * (b[0] - a[0]), degree * (b[1] - a[1]))
+                   for a, b in zip(control_points, control_points[1:])]
+    return differences[0] if len(differences) == 1 else de_casteljau_point(differences, t)
+
+
 def sample_bezier(control_points: Sequence[Point2], samples: int = 48) -> list[Point2]:
     return [bezier_point(control_points, step / samples) for step in range(samples + 1)]
 

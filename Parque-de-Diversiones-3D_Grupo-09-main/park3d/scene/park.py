@@ -9,7 +9,8 @@ from math import atan2, ceil, dist, hypot, pi, sqrt, tau
 
 from park3d.geometry.algorithms import graham_scan, sample_bspline
 from park3d.rides.seats import (
-    WHEEL_GONDOLA_RANGE, WHEEL_GONDOLAS, WHEEL_RADIUS, WHEEL_RADIUS_RANGE, WHEEL_SPEED, WHEEL_SPEED_RANGE,
+    CANOPY_COLORS, CANOPY_LIMITS, CANOPY_PROFILE, CAROUSEL_HORSE_RANGE, CAROUSEL_HORSES, CAROUSEL_SECTOR_RANGE,
+    CAROUSEL_SECTORS, CAROUSEL_SPEED, CAROUSEL_SPEED_RANGE, WHEEL_GONDOLA_RANGE, WHEEL_GONDOLAS, WHEEL_RADIUS, WHEEL_RADIUS_RANGE, WHEEL_SPEED, WHEEL_SPEED_RANGE,
 )
 
 Point3 = tuple[float, float, float]
@@ -67,6 +68,11 @@ class ParkModel:
     wheel_gondolas: int = WHEEL_GONDOLAS
     wheel_speed: float = WHEEL_SPEED
     carousel_angle: float = 0.0
+    carousel_horses: int = CAROUSEL_HORSES
+    carousel_speed: float = CAROUSEL_SPEED
+    carousel_sectors: int = CAROUSEL_SECTORS
+    canopy_profile: list[tuple[float, float]] = field(default_factory=lambda: list(CANOPY_PROFILE))
+    canopy_colors: list[tuple[float, float, float]] = field(default_factory=lambda: list(CANOPY_COLORS))
     paused: bool = False
     fountain_phase: float = 0.0
     elapsed: float = 0.0
@@ -165,7 +171,7 @@ class ParkModel:
             advance = self.speed_at(self.ride_progress) * seconds / self.track_length
             self.ride_progress = (self.ride_progress + advance) % 1.0
         self.wheel_angle = (self.wheel_angle + self.wheel_speed * seconds) % 360
-        self.carousel_angle = (self.carousel_angle + 24 * seconds) % 360
+        self.carousel_angle = (self.carousel_angle + self.carousel_speed * seconds) % 360
         self.fountain_phase = (self.fountain_phase + 1.5 * seconds) % 1.0
         self.elapsed += seconds
 
@@ -288,3 +294,28 @@ class ParkModel:
 
     def reset_wheel(self) -> None:
         self.wheel_radius, self.wheel_gondolas, self.wheel_speed = WHEEL_RADIUS, WHEEL_GONDOLAS, WHEEL_SPEED
+
+    # ------------------------------------------------------------------ carrusel
+    def set_carousel(self, horses: int | None = None, speed: float | None = None,
+                     sectors: int | None = None) -> None:
+        if horses is not None:
+            self.carousel_horses = max(CAROUSEL_HORSE_RANGE[0], min(CAROUSEL_HORSE_RANGE[1], horses))
+        if speed is not None:
+            self.carousel_speed = max(CAROUSEL_SPEED_RANGE[0], min(CAROUSEL_SPEED_RANGE[1], speed))
+        if sectors is not None:
+            self.carousel_sectors = max(CAROUSEL_SECTOR_RANGE[0], min(CAROUSEL_SECTOR_RANGE[1], sectors))
+
+    def move_canopy_point(self, index: int, point: tuple[float, float]) -> None:
+        r_min, r_max, y_min, y_max = CANOPY_LIMITS[index]
+        r, y = point
+        self.canopy_profile[index] = (round(max(r_min, min(r_max, r)), 3), round(max(y_min, min(y_max, y)), 3))
+
+    def shift_canopy_hue(self, index: int, degrees: float) -> None:
+        hue, saturation, value = self.canopy_colors[index]
+        self.canopy_colors[index] = ((hue + degrees) % 360, saturation, value)
+
+    def reset_carousel(self) -> None:
+        self.carousel_horses, self.carousel_speed = CAROUSEL_HORSES, CAROUSEL_SPEED
+        self.carousel_sectors = CAROUSEL_SECTORS
+        self.canopy_profile = list(CANOPY_PROFILE)
+        self.canopy_colors = list(CANOPY_COLORS)

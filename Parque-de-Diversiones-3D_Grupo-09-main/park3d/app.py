@@ -13,7 +13,7 @@ from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET, RIDE_VIEWS
 from park3d.scene import ParkModel
 from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE
 
-PAGES = ("park", "coaster", "wheel", "lab", "help")
+PAGES = ("park", "coaster", "wheel", "carousel", "lab", "help")
 VIEW_SETTINGS = {
     "lighting": "day_mode", "texture": "show_texture", "projection": "perspective",
     "mesh": "wireframe", "aa": "antialias", "depth": "depth_test", "shade": "smooth_shading",
@@ -136,6 +136,8 @@ class ParkApplication:
                 self.renderer.coaster_selected = None
         elif action.startswith("wheel_"):
             self._wheel_act(action[6:])
+        elif action.startswith("car_"):
+            self._carousel_act(action[4:])
         # Laboratorio (vista anterior, se retira cuando cada tema tenga su editor)
         elif action == "clip":
             self.clip_demo = not self.clip_demo
@@ -176,6 +178,27 @@ class ParkApplication:
             step = 1 if name == "next" else -1
             renderer.wheel_selected = (renderer.wheel_selected % park.wheel_gondolas + step) % park.wheel_gondolas
 
+    def _carousel_act(self, name: str) -> None:
+        park, renderer = self.park, self.renderer
+        sign = 1 if name.endswith("+") else -1
+        if name == "test":
+            self._open("park")
+            self._focus(2)
+            self.rider_camera = True
+        elif name == "reset":
+            park.reset_carousel()
+            renderer.carousel_selected = None
+        elif name[:-1] == "horses":
+            park.set_carousel(horses=park.carousel_horses + sign)
+        elif name[:-1] == "speed":
+            park.set_carousel(speed=park.carousel_speed + 6 * sign)
+        elif name[:-1] == "sectors":
+            park.set_carousel(sectors=park.carousel_sectors + 2 * sign)
+        elif name[:-1] == "t":
+            renderer.carousel_t = round(max(0.0, min(1.0, renderer.carousel_t + 0.05 * sign)), 2)
+        elif name[:-1] in ("hueA", "hueB"):
+            park.shift_canopy_hue(0 if name[3] == "A" else 1, 15 * sign)
+
     def _adjust_coaster_height(self, change: float) -> None:
         selected = self.renderer.coaster_selected
         if selected is not None:
@@ -194,6 +217,7 @@ class ParkApplication:
             "coaster": {pygame.K_c: "test", pygame.K_r: "reset_track", pygame.K_DELETE: "remove_point",
                         pygame.K_BACKSPACE: "remove_point"},
             "wheel": {pygame.K_c: "wheel_test", pygame.K_r: "wheel_reset", pygame.K_TAB: "wheel_next"},
+            "carousel": {pygame.K_c: "car_test", pygame.K_r: "car_reset"},
             "lab": {pygame.K_v: "clip", pygame.K_f: "aa", pygame.K_b: "layer", pygame.K_x: "transform",
                     pygame.K_r: "reset"},
         }
@@ -217,6 +241,8 @@ class ParkApplication:
                 self._adjust_coaster_height(0.25 * sign)
             elif self.view == "lab":
                 self.renderer.adjust_editor_height(self.park, 0.25 * sign)
+            elif self.view == "carousel":
+                self._act("car_t+" if sign > 0 else "car_t-")
 
     # ------------------------------------------------------------------ mouse
     def _coaster_press(self, position, button: int) -> None:
@@ -245,6 +271,19 @@ class ParkApplication:
                     self._act(action)
                     return
             self._coaster_press(position, event.button)
+            return
+        if self.view == "carousel":
+            if event.button != 1:
+                return
+            action = self.renderer.action_at(position, self.view) or self.renderer.carousel_action_at(position)
+            if action:
+                self._act(action)
+            elif self.renderer.in_carousel_preview(position):
+                self.dragging_camera = True
+            elif self.renderer.in_carousel_board(position):
+                index = self.renderer.carousel_point_at(self.park, position)
+                self.renderer.carousel_selected = index
+                self.drag_control = index
             return
         if self.view == "wheel":
             if event.button != 1:
@@ -294,6 +333,11 @@ class ParkApplication:
                 self._orbit_preview(self.renderer.coaster_preview_camera, dx, dy)
         elif self.view == "wheel" and self.dragging_camera:
             self._orbit_preview(self.renderer.wheel_preview_camera, dx, dy)
+        elif self.view == "carousel":
+            if self.drag_control is not None:
+                self.park.move_canopy_point(self.drag_control, self.renderer.carousel_to_world(position))
+            elif self.dragging_camera:
+                self._orbit_preview(self.renderer.carousel_preview_camera, dx, dy)
         elif self.view == "lab" and self.drag_control is not None:
             self.park.move_control_point(self.drag_control, self.renderer.editor_to_world(position))
         elif self.view == "park" and self.dragging_camera:
@@ -323,6 +367,13 @@ class ParkApplication:
                 camera["distance"] = max(12.0, min(70.0, camera["distance"] * 0.90**event.y))
             else:
                 self._adjust_coaster_height(0.25 * event.y)
+        elif self.view == "carousel":
+            position = self.renderer.logical_position(pygame.mouse.get_pos())
+            if self.renderer.in_carousel_preview(position):
+                camera = self.renderer.carousel_preview_camera
+                camera["distance"] = max(4.0, min(30.0, camera["distance"] * 0.90**event.y))
+            else:
+                self._act("car_t+" if event.y > 0 else "car_t-")
         elif self.view == "wheel":
             position = self.renderer.logical_position(pygame.mouse.get_pos())
             if self.renderer.in_wheel_preview(position):
@@ -362,6 +413,8 @@ class ParkApplication:
             self.renderer.render_coaster_editor(self.park)
         elif self.view == "wheel":
             self.renderer.render_wheel_editor(self.park)
+        elif self.view == "carousel":
+            self.renderer.render_carousel_editor(self.park)
         elif self.view == "lab":
             self.renderer.render_editor(self.park, self.clip_demo)
         else:

@@ -15,6 +15,21 @@ WHEEL_SPEED_RANGE = (2.0, 24.0)
 WHEEL_GONDOLA_OFFSET = 0.32       # las cabinas cuelgan del extremo delantero del eje de cada rayo
 CAROUSEL_CENTER = (-7.1, 0.0, 5.5)
 CAROUSEL_HORSES = 8
+CAROUSEL_HORSE_RANGE = (4, 12)
+CAROUSEL_SPEED = 24.0             # grados por segundo
+CAROUSEL_SPEED_RANGE = (6.0, 48.0)
+CAROUSEL_SECTORS = 12             # gajos de la lona
+CAROUSEL_SECTOR_RANGE = (6, 20)
+CAROUSEL_RING = 1.4               # radio del círculo de caballos y barras
+# Perfil del techo (radio, altura): Bézier cúbica de la punta (sobre el eje) al borde.
+CANOPY_PROFILE = ((0.0, 3.47), (0.80, 3.42), (1.50, 2.90), (2.16, 2.80))
+CANOPY_LIMITS = ((0.0, 0.0, 3.0, 4.3),      # P0: sobre el eje, solo cambia su altura
+                 (0.1, 2.6, 2.5, 4.3),
+                 (0.1, 2.6, 2.5, 4.3),
+                 (1.7, 2.6, 2.5, 3.6))      # P3: el borde debe cubrir a los caballos
+CANOPY_VALANCE = 0.14             # faldón vertical bajo el borde
+# Colores de la lona en HSV (tono en grados, saturación, valor).
+CANOPY_COLORS = ((1.0, 0.736, 0.36), (41.5, 0.286, 0.91))
 
 
 def wheel_center(radius: float = WHEEL_RADIUS) -> tuple[float, float, float]:
@@ -58,11 +73,12 @@ def wheel_gondola_anchor(angle: float, index: int = 0, radius: float = WHEEL_RAD
     return transform_point((0.0, 0.0, 0.0), gondola_matrix(angle, index, radius, count))
 
 
-def carousel_horse_frame(angle: float, index: int = 0) -> tuple[tuple[float, float, float], float]:
+def carousel_horse_frame(angle: float, index: int = 0,
+                         count: int = CAROUSEL_HORSES) -> tuple[tuple[float, float, float], float]:
     """La base del caballo da vueltas y oscila sobre su eje vertical."""
-    phase = index * tau / CAROUSEL_HORSES
+    phase = index * tau / count
     rotation = radians(angle) - phase
     x, y, z = CAROUSEL_CENTER
-    anchor = (x + 1.4 * cos(rotation), y + 1.19 + 0.17 * sin(radians(angle * 3) + phase),
-              z - 1.4 * sin(rotation))
+    anchor = (x + CAROUSEL_RING * cos(rotation), y + 1.19 + 0.17 * sin(radians(angle * 3) + phase),
+              z - CAROUSEL_RING * sin(rotation))
     return anchor, rotation
