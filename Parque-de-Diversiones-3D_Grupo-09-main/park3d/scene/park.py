@@ -8,6 +8,9 @@ from itertools import accumulate
 from math import atan2, ceil, dist, hypot, pi, sqrt, tau
 
 from park3d.geometry.algorithms import graham_scan, sample_bspline
+from park3d.rides.seats import (
+    WHEEL_GONDOLA_RANGE, WHEEL_GONDOLAS, WHEEL_RADIUS, WHEEL_RADIUS_RANGE, WHEEL_SPEED, WHEEL_SPEED_RANGE,
+)
 
 Point3 = tuple[float, float, float]
 
@@ -60,6 +63,9 @@ class ParkModel:
     ride_progress: float = 0.95
     time_scale: float = DEFAULT_TIME_SCALE
     wheel_angle: float = 0.0
+    wheel_radius: float = WHEEL_RADIUS
+    wheel_gondolas: int = WHEEL_GONDOLAS
+    wheel_speed: float = WHEEL_SPEED
     carousel_angle: float = 0.0
     paused: bool = False
     fountain_phase: float = 0.0
@@ -158,7 +164,7 @@ class ParkModel:
         if self.track_length > 1e-9:
             advance = self.speed_at(self.ride_progress) * seconds / self.track_length
             self.ride_progress = (self.ride_progress + advance) % 1.0
-        self.wheel_angle = (self.wheel_angle + 10 * seconds) % 360
+        self.wheel_angle = (self.wheel_angle + self.wheel_speed * seconds) % 360
         self.carousel_angle = (self.carousel_angle + 24 * seconds) % 360
         self.fountain_phase = (self.fountain_phase + 1.5 * seconds) % 1.0
         self.elapsed += seconds
@@ -269,3 +275,16 @@ class ParkModel:
         self.control_points = [(x, z) for x, z, _ in DEFAULT_TRACK]
         self.track_heights = [y for _, _, y in DEFAULT_TRACK]
         self.rebuild_track()
+
+    # ------------------------------------------------------------------ rueda
+    def set_wheel(self, radius: float | None = None, gondolas: int | None = None,
+                  speed: float | None = None) -> None:
+        if radius is not None:
+            self.wheel_radius = round(max(WHEEL_RADIUS_RANGE[0], min(WHEEL_RADIUS_RANGE[1], radius)), 2)
+        if gondolas is not None:
+            self.wheel_gondolas = max(WHEEL_GONDOLA_RANGE[0], min(WHEEL_GONDOLA_RANGE[1], gondolas))
+        if speed is not None:
+            self.wheel_speed = max(WHEEL_SPEED_RANGE[0], min(WHEEL_SPEED_RANGE[1], speed))
+
+    def reset_wheel(self) -> None:
+        self.wheel_radius, self.wheel_gondolas, self.wheel_speed = WHEEL_RADIUS, WHEEL_GONDOLAS, WHEEL_SPEED

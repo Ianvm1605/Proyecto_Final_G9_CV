@@ -6,10 +6,11 @@ from math import cos, sin, tau
 from typing import TYPE_CHECKING
 
 from OpenGL.GL import (
-    GL_EMISSION, GL_FRONT_AND_BACK, glMaterialfv, glPopMatrix, glPushMatrix, glRotatef, glTranslatef,
+    GL_EMISSION, GL_FRONT_AND_BACK, glDeleteLists, glMaterialfv, glMultMatrixf, glPopMatrix, glPushMatrix,
+    glRotatef, glTranslatef,
 )
 
-from park3d.rides.seats import WHEEL_CENTER, WHEEL_GONDOLAS, WHEEL_RADIUS, wheel_gondola_anchor
+from park3d.rides.seats import gl_matrix, gondola_matrix, wheel_center
 from park3d.rides.common import GLASS, GOLD, GONDOLA_COLORS, IVORY, RIM, RUBBER, STEEL, SUPPORT
 
 if TYPE_CHECKING:
@@ -19,7 +20,17 @@ if TYPE_CHECKING:
 class WheelMixin:
     """Rueda panorámica: base, rotor, luces y cabinas."""
 
-    def _wheel_foundation(self) -> None:
+    def _wheel_part(self, kind: str, key: tuple, draw) -> None:
+        """Lista de visualización por pieza; se recompila si cambian radio, cabinas o altura."""
+        name = f"wheel_{kind}_{key}"
+        keys = self.__dict__.setdefault("_wheel_keys", {})
+        old = keys.get(kind)
+        if old and old != name and old in getattr(self, "_ride_lists", {}):
+            glDeleteLists(self._ride_lists.pop(old), 1)
+        keys[kind] = name
+        self._ride_list(name, draw)
+
+    def _wheel_foundation(self, hub: float) -> None:
         self.box(0, 0.10, 0, 2.82, 0.10, 1.53, (0.46, 0.45, 0.39))
         self.box(0, 0.21, 0, 2.76, 0.025, 1.46, (0.61, 0.56, 0.43))
         self.box(0.64, 0.32, 1.07, 1.12, 0.093, 0.46, SUPPORT)
@@ -28,31 +39,31 @@ class WheelMixin:
         for z in (-0.96, 0.96):
             for x in (-1.82, 1.82):
                 self.box(x, 0.28, z, 0.23, 0.06, 0.23, STEEL)
-                self.tube((x, 0.34, z), (0, 3.65, z * 0.57), 0.124, SUPPORT, 8)
-                self.tube((x, 0.50, z), (x * 0.40, 2.56, -z * 0.61), 0.041, STEEL, 6)
+                self.tube((x, 0.34, z), (0, hub, z * 0.57), 0.124, SUPPORT, 8)
+                self.tube((x, 0.50, z), (x * 0.40, hub * 0.70, -z * 0.61), 0.041, STEEL, 6)
             self.tube((-1.39, 1.14, z * 0.84), (1.39, 1.14, z * 0.84), 0.052, SUPPORT, 7)
-        self.tube((0, 3.65, -0.66), (0, 3.65, 0.66), 0.15, STEEL, 14)
+        self.tube((0, hub, -0.66), (0, hub, 0.66), 0.15, STEEL, 14)
 
-    def _wheel_rotor(self) -> None:
+    def _wheel_rotor(self, radius: float, count: int) -> None:
         for z in (-0.24, 0.24):
-            ring = [(WHEEL_RADIUS * cos(i * tau / 72), WHEEL_RADIUS * sin(i * tau / 72), z) for i in range(72)]
+            ring = [(radius * cos(i * tau / 72), radius * sin(i * tau / 72), z) for i in range(72)]
             self._closed_ride_pipe(ring, 0.078, RIM, plane="xy")
             self._ride_sphere(0, 0, z * 1.32, (0.30, 0.30, 0.12), GOLD)
-        for i in range(WHEEL_GONDOLAS):
-            theta = i * tau / WHEEL_GONDOLAS
-            x, y = WHEEL_RADIUS * cos(theta), WHEEL_RADIUS * sin(theta)
+        for i in range(count):
+            theta = i * tau / count
+            x, y = radius * cos(theta), radius * sin(theta)
             for z in (-0.24, 0.24):
                 self.tube((0, 0, z), (x, y, z), 0.036, STEEL, 6)
             self.tube((x, y, -0.24), (x, y, 0.42), 0.042, GOLD, 7)
             for j in range(3):
-                a = theta + (j + 0.5) * tau / (3 * WHEEL_GONDOLAS)
-                u, v = WHEEL_RADIUS * cos(a), WHEEL_RADIUS * sin(a)
+                a = theta + (j + 0.5) * tau / (3 * count)
+                u, v = radius * cos(a), radius * sin(a)
                 self._ride_sphere(u, v, 0.285, (0.045, 0.045, 0.040), IVORY, 8)
 
-    def _wheel_lights(self) -> None:
-        for i in range(3 * WHEEL_GONDOLAS):
-            angle = (i + 0.5) * tau / (3 * WHEEL_GONDOLAS)
-            x, y = WHEEL_RADIUS * cos(angle), WHEEL_RADIUS * sin(angle)
+    def _wheel_lights(self, radius: float, count: int) -> None:
+        for i in range(3 * count):
+            angle = (i + 0.5) * tau / (3 * count)
+            x, y = radius * cos(angle), radius * sin(angle)
             self._ride_sphere(x, y, 0.308, (0.044, 0.044, 0.036), IVORY, 8)
 
     def _wheel_gondola(self, paint) -> None:
@@ -72,23 +83,25 @@ class WheelMixin:
         self.box(0, -0.494, -0.177, 0.188, 0.049, 0.019, GLASS)
 
     def draw_wheel(self, park: ParkModel) -> None:
-        cx, cy, cz = WHEEL_CENTER
+        radius, count = park.wheel_radius, park.wheel_gondolas
+        cx, cy, cz = wheel_center(radius)
         glPushMatrix()
         glTranslatef(cx, 0, cz)
-        self._ride_list("wheel_foundation", self._wheel_foundation)
+        self._wheel_part("foundation", (round(cy, 2),), lambda: self._wheel_foundation(cy))
         glTranslatef(0, cy, 0)
         glPushMatrix()
         glRotatef(park.wheel_angle, 0, 0, 1)
-        self._ride_list("wheel_rotor", self._wheel_rotor)
+        self._wheel_part("rotor", (radius, count), lambda: self._wheel_rotor(radius, count))
         if not self.day_mode:
             glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (0.77, 0.47, 0.19, 1.0))
-            self._ride_list("wheel_lights", self._wheel_lights)
+            self._wheel_part("lights", (radius, count), lambda: self._wheel_lights(radius, count))
             glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (0.0, 0.0, 0.0, 1.0))
         glPopMatrix()
         glPopMatrix()
-        for i in range(WHEEL_GONDOLAS):
+        for i in range(count):
             index = i % len(GONDOLA_COLORS)
             glPushMatrix()
-            glTranslatef(*wheel_gondola_anchor(park.wheel_angle, i))
+            # Matriz propia T(c)·Rz(θ)·T(r,0,d)·Rz(−θ): la cabina sigue al rayo sin girar.
+            glMultMatrixf(gl_matrix(gondola_matrix(park.wheel_angle, i, radius, count)))
             self._ride_list(f"gondola_{index}", lambda: self._wheel_gondola(GONDOLA_COLORS[index]))
             glPopMatrix()

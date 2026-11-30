@@ -2,19 +2,14 @@
 
 from __future__ import annotations
 
-from math import ceil, cos, hypot, pi, sin, tau
+from math import ceil, cos, hypot, sin, tau
 from typing import TYPE_CHECKING
 
-from OpenGL.GL import (
-    GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_FILL, GL_FRONT_AND_BACK, GL_LINE_SMOOTH,
-    GL_LINE_STRIP, GL_MODELVIEW, GL_PROJECTION, GL_SCISSOR_TEST, GL_SMOOTH, GL_STENCIL_BUFFER_BIT,
-    GL_TRIANGLE_FAN, glBegin, glCallList, glClear, glColor4f, glDisable, glEnable, glEnd, glLineWidth,
-    glLoadIdentity, glMatrixMode, glPolygonMode, glScissor, glShadeModel, glVertex2f, glViewport,
-)
-from OpenGL.GLU import gluLookAt, gluPerspective
+from OpenGL.GL import GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, glClear
 
 from park3d.geometry.color_models import hsv_to_rgb
-from park3d.rendering.interface import CORAL, DEEP, DIM, GOLD, INK, LINE, MINT, MUTED, PANEL, PAPER, TILE
+from park3d.rendering.editor_base import RED, EditorPageMixin
+from park3d.rendering.interface import CORAL, DEEP, DIM, GOLD, INK, LINE, MINT, MUTED, PAPER
 from park3d.rides.seats import CAROUSEL_CENTER, WHEEL_CENTER
 from park3d.scene.park import MAX_CONTROL_HEIGHT, MIN_CONTROL_HEIGHT
 
@@ -22,7 +17,6 @@ if TYPE_CHECKING:
     from park3d.scene.park import ParkModel
 
 BOARD_EXTENT = 20.0          # la planta muestra X y Z en [−20, 20] m
-RED = (0.93, 0.36, 0.33, 1)
 GRID_MINOR = (0.105, 0.155, 0.140, 1)
 GRID_MAJOR = (0.165, 0.235, 0.210, 1)
 # Hitos del parque que sirven de referencia al trazar el circuito.
@@ -46,7 +40,7 @@ def height_color(height: float) -> tuple[float, float, float]:
     return hsv_to_rgb((220.0 * (1.0 - t), 0.68, 0.97))
 
 
-class CoasterEditorMixin:
+class CoasterEditorMixin(EditorPageMixin):
     """Página del editor de la montaña rusa."""
 
     coaster_selected: int | None = None
@@ -54,23 +48,8 @@ class CoasterEditorMixin:
     coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
 
     # ------------------------------------------------------------------ distribución
-    def coaster_frames(self):
-        margin, top, bottom = 24, 146, self.height - 24
-        split = round(self.width * 0.56)
-        board = (margin, top, split - margin, bottom - top)
-        column_x = split + 14
-        column_w = self.width - margin - column_x
-        total = bottom - top
-        preview_h = round(total * 0.47)
-        profile_h = round(total * 0.29)
-        preview = (column_x, top, column_w, preview_h)
-        profile = (column_x, top + preview_h + 10, column_w, profile_h)
-        info_y = profile[1] + profile_h + 10
-        info = (column_x, info_y, column_w, bottom - info_y)
-        return board, preview, profile, info
-
     def coaster_square(self):
-        (x, y, w, h), *_ = self.coaster_frames()
+        (x, y, w, h), *_ = self.editor_frames()
         available_w, available_h = w - 92, h - 62 - 58
         side = max(40, min(available_w, available_h))
         return x + 46 + (available_w - side) / 2, y + 62 + (available_h - side) / 2, side
@@ -95,11 +74,10 @@ class CoasterEditorMixin:
         return left <= position[0] <= left + side and top <= position[1] <= top + side
 
     def in_coaster_preview(self, position) -> bool:
-        _, (x, y, w, h), *_ = self.coaster_frames()
-        return x <= position[0] < x + w and y <= position[1] < y + h
+        return self.in_editor_preview(position)
 
     def _coaster_buttons(self):
-        (x, y, w, _), *_ = self.coaster_frames()
+        (x, y, w, _), *_ = self.editor_frames()
         yield "test", "Probar recorrido", "C", (x + w - 12 - 172, y + 9, 172, 28)
         yield "reset_track", "Restaurar", "R", (x + w - 12 - 172 - 8 - 118, y + 9, 118, 28)
 
@@ -126,27 +104,6 @@ class CoasterEditorMixin:
         if min(hypot(world[0] - x, world[1] - z) for x, z in park.track_2d) <= tolerance:
             return True
         return park.nearest_control_edge(world)[1] <= tolerance * 0.6
-
-    # ------------------------------------------------------------------ primitivas 2D
-    def _disc(self, center, radius, color, segments=20) -> None:
-        cx, cy = center
-        glColor4f(*color)
-        glBegin(GL_TRIANGLE_FAN)
-        glVertex2f(cx, cy)
-        for i in range(segments + 1):
-            glVertex2f(cx + radius * cos(tau * i / segments), cy + radius * sin(tau * i / segments))
-        glEnd()
-
-    def _color_strip(self, points, colors, width) -> None:
-        if self.antialias:
-            glEnable(GL_LINE_SMOOTH)
-        glLineWidth(width)
-        glBegin(GL_LINE_STRIP)
-        for point, color in zip(points, colors):
-            glColor4f(*color, 1.0)
-            glVertex2f(*point)
-        glEnd()
-        glDisable(GL_LINE_SMOOTH)
 
     # ------------------------------------------------------------------ planta
     def _coaster_grid(self) -> None:
@@ -232,11 +189,9 @@ class CoasterEditorMixin:
         self.text(f"{MIN_CONTROL_HEIGHT:.1f} m", x + 14, bar_top + bar_h - 8, 11, MUTED)
 
     def _coaster_board(self, park: ParkModel) -> None:
-        board, *_ = self.coaster_frames()
+        board, *_ = self.editor_frames()
         x, y, w, h = board
-        self.rect(x, y, w, h, PANEL)
-        self._outline(x, y, w, h)
-        self.text("PLANTA DEL CIRCUITO", x + 16, y + 15, 12, MUTED)
+        self._panel(board, "PLANTA DEL CIRCUITO")
         for action, label, key, bounds in self._coaster_buttons():
             self.button(bounds, label, key, active=action == "test", accent=MINT if action == "test" else GOLD)
         self._coaster_grid()
@@ -255,10 +210,9 @@ class CoasterEditorMixin:
 
     # ------------------------------------------------------------------ perfil de energía
     def _coaster_profile(self, park: ParkModel) -> None:
-        _, _, (x, y, w, h), _ = self.coaster_frames()
-        self.rect(x, y, w, h, PANEL)
-        self._outline(x, y, w, h)
-        self.text("PERFIL DEL RECORRIDO", x + 16, y + 13, 12, MUTED)
+        _, _, rect, _ = self.editor_frames()
+        x, y, w, h = rect
+        self._panel(rect, "PERFIL DEL RECORRIDO")
         samples = len(park.track_3d) - 1
         heights = [point[1] for point in park.track_3d]
         lap = sum((park.track_distances[i + 1] - park.track_distances[i])
@@ -311,85 +265,28 @@ class CoasterEditorMixin:
             self.text(label, legend_x + 13, bottom + 7, 11, MUTED)
             legend_x += self._font(11).size(label)[0] + 30
 
-    # ------------------------------------------------------------------ teoría
-    def _coaster_theory(self) -> None:
-        *_, (x, y, w, h) = self.coaster_frames()
-        self.rect(x, y, w, h, PANEL)
-        self._outline(x, y, w, h)
-        self.text("TEORÍA EN ACCIÓN", x + 16, y + 13, 12, MUTED)
-        line_y = y + 36
-        for title, body in THEORY:
-            if line_y > y + h - 18:
-                break
-            self.text(title, x + 16, line_y, 13, GOLD)
-            line_y = self.text_wrapped(body, x + 84, line_y, w - 100, 13, PAPER, 17, 3) + 6
-
-    # ------------------------------------------------------------------ vista previa 3D
-    def _coaster_preview_scene(self, park: ParkModel) -> None:
-        _, (x, y, w, h), *_ = self.coaster_frames()
-        sx = self.physical_size[0] / self.width
-        sy = self.physical_size[1] / self.height
-        viewport = (round(x * sx), round((self.height - y - h) * sy), round(w * sx), round(h * sy))
-        glEnable(GL_SCISSOR_TEST)
-        glScissor(*viewport)
-        glViewport(*viewport)
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
-        glDisable(GL_SCISSOR_TEST)
-
-        xs = [point[0] for point in park.track_3d]
-        zs = [point[2] for point in park.track_3d]
-        target = ((min(xs) + max(xs)) / 2, 2.5, (min(zs) + max(zs)) / 2)
-        camera = self.coaster_preview_camera
-        yaw, pitch, distance = camera["yaw"], camera["pitch"], camera["distance"]
-        eye = (target[0] + distance * cos(pitch) * sin(yaw), target[1] + distance * sin(pitch),
-               target[2] + distance * cos(pitch) * cos(yaw))
-        glMatrixMode(GL_PROJECTION)
-        glLoadIdentity()
-        gluPerspective(42, w / max(1, h), 0.1, 170)
-        glMatrixMode(GL_MODELVIEW)
-        glLoadIdentity()
-        gluLookAt(*eye, *target, 0, 1, 0)
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)
-        glShadeModel(GL_SMOOTH)
-        self._sky(eye)
-        glEnable(GL_DEPTH_TEST)
-        self._light_scene()
-        key = (self.day_mode, self.show_texture)
-        if key not in self._landscape_lists:
-            self._landscape_lists[key] = self._compile(self.draw_landscape)
-        glCallList(self._landscape_lists[key])
-        self.draw_coaster(park, draft=self.coaster_draft)
-        self.draw_wheel(park)
-        self.draw_carousel(park)
-        glViewport(0, 0, *self.physical_size)
-
-    def _coaster_preview_overlay(self, park: ParkModel) -> None:
-        _, (x, y, w, h), *_ = self.coaster_frames()
-        self._outline(x, y, w, h)
-        self.rect(x + 1, y + 1, w - 2, 28, (*DEEP[:3], 0.82))
-        self.text("VISTA PREVIA 3D", x + 14, y + 7, 12, MUTED)
-        hint = "Arrastra para girar · rueda para acercar"
-        self.text(hint, x + w - 14 - self._font(11).size(hint)[0], y + 8, 11, DIM)
-        _, height, _ = park.track_position(park.ride_progress)
-        speed = park.current_speed
-        caption = f"Tren   v = {speed:.1f} m/s ({speed * 3.6:.0f} km/h)   ·   h = {height:.1f} m"
-        self.rect(x + 10, y + h - 36, self._font(13).size(caption)[0] + 20, 26, (*DEEP[:3], 0.86))
-        self.text(caption, x + 20, y + h - 32, 13, PAPER)
-
     # ------------------------------------------------------------------ página
     def render_coaster_editor(self, park: ParkModel) -> None:
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         self._overlay_begin()
-        self.rect(0, 0, self.width, self.height, INK)
-        self._navigation("coaster")
-        self.text("Montaña rusa", 24, 88, 28, PAPER)
-        self.text("Diseña el circuito en la planta: el perfil, la física y la vista 3D se actualizan al instante.",
-                  25, 124, 14, MUTED)
+        self._page_header("coaster", "Montaña rusa",
+                          "Diseña el circuito en la planta: el perfil, la física y la vista 3D se actualizan al instante.")
         self._coaster_board(park)
         self._coaster_profile(park)
-        self._coaster_theory()
+        self._theory_panel(self.editor_frames()[3], THEORY)
         self._overlay_end()
-        self._coaster_preview_scene(park)
+        xs = [point[0] for point in park.track_3d]
+        zs = [point[2] for point in park.track_3d]
+        target = ((min(xs) + max(xs)) / 2, 2.5, (min(zs) + max(zs)) / 2)
+
+        def rides():
+            self.draw_coaster(park, draft=self.coaster_draft)
+            self.draw_wheel(park)
+            self.draw_carousel(park)
+
+        self._preview_scene(park, target, self.coaster_preview_camera, rides)
         self._overlay_begin()
-        self._coaster_preview_overlay(park)
+        _, height, _ = park.track_position(park.ride_progress)
+        speed = park.current_speed
+        self._preview_frame(f"Tren   v = {speed:.1f} m/s ({speed * 3.6:.0f} km/h)   ·   h = {height:.1f} m")
         self._overlay_end()

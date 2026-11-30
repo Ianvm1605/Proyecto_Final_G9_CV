@@ -11,9 +11,10 @@ from OpenGL.GLU import gluCylinder, gluDisk, gluLookAt, gluNewQuadric, gluPerspe
 
 from park3d.rendering.coaster_editor import CoasterEditorMixin
 from park3d.rendering.interface import INK, PAPER, InterfaceMixin
+from park3d.rendering.wheel_editor import WheelEditorMixin
 from park3d.rendering.studio import EditorMixin
 from park3d.rides.attractions import AttractionsMixin
-from park3d.rides.seats import CAROUSEL_HORSES, WHEEL_GONDOLAS, carousel_horse_frame, wheel_gondola_anchor
+from park3d.rides.seats import CAROUSEL_HORSES, carousel_horse_frame, wheel_gondola_anchor
 from park3d.scenery.landscape import LandscapeMixin
 
 
@@ -28,7 +29,7 @@ DAY_HAZE = (0.76, 0.84, 0.84)
 NIGHT_HAZE = (0.16, 0.22, 0.35)
 
 
-class Renderer(InterfaceMixin, CoasterEditorMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
+class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
     def __init__(self, size: tuple[int, int]) -> None:
         self.width, self.height = size
         self.fonts = {}
@@ -43,6 +44,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, EditorMixin, AttractionsMixin
         self.onboard_seats = [0, 2, 0]
         self.onboard_yaw = self.onboard_pitch = 0.0
         self.coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
+        self.wheel_preview_camera = {"yaw": 0.15, "pitch": 0.30, "distance": 13.5}
         self.gl_version = (glGetString(GL_VERSION) or b"").decode(errors="replace").split(" ")[0]
         self.gl_device = (glGetString(GL_RENDERER) or b"").decode(errors="replace")[:44]
         self.quadric = gluNewQuadric()
@@ -379,24 +381,26 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, EditorMixin, AttractionsMixin
     def onboard_ride(self):
         return 0 if self.selected_ride is None else self.selected_ride
 
-    @property
-    def onboard_seat_count(self):
-        return (1, WHEEL_GONDOLAS, CAROUSEL_HORSES)[self.onboard_ride]
+    def seat_count(self, park):
+        return (1, park.wheel_gondolas, CAROUSEL_HORSES)[self.onboard_ride]
+
+    def onboard_seat(self, park):
+        return self.onboard_seats[self.onboard_ride] % self.seat_count(park)
 
     def reset_onboard_look(self):
         self.onboard_yaw = self.onboard_pitch = 0.0
 
-    def next_onboard_seat(self):
+    def next_onboard_seat(self, park):
         index = self.onboard_ride
-        self.onboard_seats[index] = (self.onboard_seats[index] + 1) % self.onboard_seat_count
+        self.onboard_seats[index] = (self.onboard_seat(park) + 1) % self.seat_count(park)
         self.reset_onboard_look()
 
     def onboard_view(self, park):
         """Devuelve ojo, objetivo y campo visual en la pose del asiento actual."""
         ride = self.onboard_ride
-        seat = self.onboard_seats[ride]
+        seat = self.onboard_seat(park)
         if ride == 1:
-            x, y, z = wheel_gondola_anchor(park.wheel_angle, seat)
+            x, y, z = wheel_gondola_anchor(park.wheel_angle, seat, park.wheel_radius, park.wheel_gondolas)
             eye = (x + 0.055, y - 0.404, z)
             heading, pitch, fov = 0.14, -0.13, 70
         elif ride == 2:

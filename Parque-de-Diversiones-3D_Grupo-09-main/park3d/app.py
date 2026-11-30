@@ -8,11 +8,12 @@ import pygame
 
 from park3d.rendering import Renderer
 from park3d.rendering.interface import RIDE_EDITORS
+from park3d.rendering.wheel_editor import RESOLUTIONS
 from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET, RIDE_VIEWS
 from park3d.scene import ParkModel
 from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE
 
-PAGES = ("park", "coaster", "lab", "help")
+PAGES = ("park", "coaster", "wheel", "lab", "help")
 VIEW_SETTINGS = {
     "lighting": "day_mode", "texture": "show_texture", "projection": "perspective",
     "mesh": "wireframe", "aa": "antialias", "depth": "depth_test", "shade": "smooth_shading",
@@ -104,7 +105,7 @@ class ParkApplication:
         elif action == "camera":
             self._board(self.renderer.onboard_ride)
         elif action == "seat" and self.rider_camera:
-            self.renderer.next_onboard_seat()
+            self.renderer.next_onboard_seat(self.park)
         elif action == "immersive":
             self.renderer.immersive = not self.renderer.immersive
         elif action == "pause":
@@ -133,6 +134,8 @@ class ParkApplication:
             selected = self.renderer.coaster_selected
             if selected is not None and self.park.remove_control_point(selected):
                 self.renderer.coaster_selected = None
+        elif action.startswith("wheel_"):
+            self._wheel_act(action[6:])
         # Laboratorio (vista anterior, se retira cuando cada tema tenga su editor)
         elif action == "clip":
             self.clip_demo = not self.clip_demo
@@ -145,6 +148,34 @@ class ParkApplication:
             self.clip_demo = False
             self.renderer.reset_editor_demos()
 
+    def _wheel_act(self, name: str) -> None:
+        park, renderer = self.park, self.renderer
+        if name == "test":
+            renderer.onboard_seats[1] = renderer.wheel_selected % park.wheel_gondolas
+            self._open("park")
+            self._focus(1)
+            self.rider_camera = True
+        elif name == "reset":
+            park.reset_wheel()
+        elif name in ("radius-", "radius+"):
+            park.set_wheel(radius=park.wheel_radius + (0.2 if name[-1] == "+" else -0.2))
+        elif name in ("count-", "count+"):
+            park.set_wheel(gondolas=park.wheel_gondolas + (1 if name[-1] == "+" else -1))
+        elif name in ("speed-", "speed+"):
+            park.set_wheel(speed=park.wheel_speed + (2 if name[-1] == "+" else -2))
+        elif name in ("res-", "res+"):
+            step = 1 if name[-1] == "+" else -1
+            renderer.wheel_resolution = max(0, min(len(RESOLUTIONS) - 1, renderer.wheel_resolution + step))
+        elif name == "circle":
+            renderer.wheel_circle = 1 - renderer.wheel_circle
+        elif name == "line":
+            renderer.wheel_line = 1 - renderer.wheel_line
+        elif name == "aa":
+            renderer.wheel_antialias = not renderer.wheel_antialias
+        elif name in ("prev", "next"):
+            step = 1 if name == "next" else -1
+            renderer.wheel_selected = (renderer.wheel_selected % park.wheel_gondolas + step) % park.wheel_gondolas
+
     def _adjust_coaster_height(self, change: float) -> None:
         selected = self.renderer.coaster_selected
         if selected is not None:
@@ -152,7 +183,7 @@ class ParkApplication:
 
     # ------------------------------------------------------------------ teclado
     def _handle_key(self, key: int) -> None:
-        general = {pygame.K_p: "park", pygame.K_e: "coaster", pygame.K_h: "help"}
+        general = {pygame.K_p: "park", pygame.K_e: f"edit{self.renderer.selected_ride or 0}", pygame.K_h: "help"}
         page_actions = {
             "park": {
                 pygame.K_c: "camera", pygame.K_SPACE: "pause", pygame.K_t: "texture", pygame.K_l: "lighting",
@@ -162,6 +193,7 @@ class ParkApplication:
             },
             "coaster": {pygame.K_c: "test", pygame.K_r: "reset_track", pygame.K_DELETE: "remove_point",
                         pygame.K_BACKSPACE: "remove_point"},
+            "wheel": {pygame.K_c: "wheel_test", pygame.K_r: "wheel_reset", pygame.K_TAB: "wheel_next"},
             "lab": {pygame.K_v: "clip", pygame.K_f: "aa", pygame.K_b: "layer", pygame.K_x: "transform",
                     pygame.K_r: "reset"},
         }
@@ -214,6 +246,19 @@ class ParkApplication:
                     return
             self._coaster_press(position, event.button)
             return
+        if self.view == "wheel":
+            if event.button != 1:
+                return
+            action = self.renderer.action_at(position, self.view) or self.renderer.wheel_action_at(self.park, position)
+            if action:
+                self._act(action)
+            elif self.renderer.in_wheel_preview(position):
+                self.dragging_camera = True
+            else:
+                index = self.renderer.wheel_gondola_at(self.park, position)
+                if index is not None:
+                    self.renderer.wheel_selected = index
+            return
         if event.button != 1:
             return
         action = None if self.renderer.immersive else self.renderer.action_at(position, self.view, self.rider_camera)
@@ -246,9 +291,9 @@ class ParkApplication:
                 self.renderer.coaster_draft = True
                 self.park.move_control_point(self.drag_control, self.renderer.coaster_to_world(position))
             elif self.dragging_camera:
-                camera = self.renderer.coaster_preview_camera
-                camera["yaw"] += dx * 0.010
-                camera["pitch"] = max(0.12, min(pi * 0.47, camera["pitch"] - dy * 0.010))
+                self._orbit_preview(self.renderer.coaster_preview_camera, dx, dy)
+        elif self.view == "wheel" and self.dragging_camera:
+            self._orbit_preview(self.renderer.wheel_preview_camera, dx, dy)
         elif self.view == "lab" and self.drag_control is not None:
             self.park.move_control_point(self.drag_control, self.renderer.editor_to_world(position))
         elif self.view == "park" and self.dragging_camera:
@@ -262,6 +307,11 @@ class ParkApplication:
                 self.camera["pitch"] = max(0.10, min(pi * 0.47, self.camera["pitch"] - dy * 0.010))
                 self.camera_goal.update(yaw=self.camera["yaw"], pitch=self.camera["pitch"])
 
+    @staticmethod
+    def _orbit_preview(camera, dx, dy) -> None:
+        camera["yaw"] += dx * 0.010
+        camera["pitch"] = max(0.05, min(pi * 0.47, camera["pitch"] - dy * 0.010))
+
     def _handle_wheel(self, event) -> None:
         if self.view == "park" and not self.rider_camera:
             distance = self.camera_goal["distance"] * 0.90**event.y
@@ -273,6 +323,11 @@ class ParkApplication:
                 camera["distance"] = max(12.0, min(70.0, camera["distance"] * 0.90**event.y))
             else:
                 self._adjust_coaster_height(0.25 * event.y)
+        elif self.view == "wheel":
+            position = self.renderer.logical_position(pygame.mouse.get_pos())
+            if self.renderer.in_wheel_preview(position):
+                camera = self.renderer.wheel_preview_camera
+                camera["distance"] = max(6.0, min(40.0, camera["distance"] * 0.90**event.y))
 
     def _handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
@@ -305,6 +360,8 @@ class ParkApplication:
             self.renderer.render_park(self.park, self.camera, self.rider_camera)
         elif self.view == "coaster":
             self.renderer.render_coaster_editor(self.park)
+        elif self.view == "wheel":
+            self.renderer.render_wheel_editor(self.park)
         elif self.view == "lab":
             self.renderer.render_editor(self.park, self.clip_demo)
         else:

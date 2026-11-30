@@ -19,7 +19,8 @@ CORAL = (0.952, 0.595, 0.470, 1)
 # Páginas de la barra superior: (vista, título, tecla).
 NAVIGATION = (
     ("park", "Parque", "P"),
-    ("coaster", "Montaña rusa", "E"),
+    ("coaster", "Montaña rusa", ""),
+    ("wheel", "Rueda", ""),
     ("lab", "Laboratorio", ""),
     ("help", "Ayuda", "H"),
 )
@@ -30,7 +31,7 @@ RIDES = (
     ("Carrusel", "Ocho caballos que giran y oscilan", GOLD, "carousel"),
 )
 # Atracción → vista de su editor. Las demás se agregan cuando su editor exista.
-RIDE_EDITORS = {0: "coaster"}
+RIDE_EDITORS = {0: "coaster", 1: "wheel"}
 
 VIEW_TOGGLES = (
     # acción, atributo del renderizador, texto activo, texto inactivo, tecla
@@ -152,7 +153,7 @@ class InterfaceMixin:
             speed = park.current_speed
             return f"Primer vagón   ·   {speed:.1f} m/s ({speed * 3.6:.0f} km/h)   ·   altura {height:.1f} m"
         seat_label = "Cabina" if ride == 1 else "Caballo"
-        return f"{seat_label} {self.onboard_seats[ride] + 1:02d} / {self.onboard_seat_count}"
+        return f"{seat_label} {self.onboard_seat(park) + 1:02d} / {self.seat_count(park)}"
 
     def _draw_park_hud(self, park, rider_camera):
         self._overlay_begin()
@@ -249,13 +250,13 @@ class InterfaceMixin:
                 ("Z", "Con o sin Z-buffer"),
                 ("G", "Sombreado suave (Gouraud) o plano"),
             )),
-            ("Editor de la montaña rusa (E)", (
-                ("Arrastrar un punto", "Moverlo en la planta"),
-                ("Clic sobre el riel", "Agregar un punto de control"),
-                ("Clic derecho o Supr", "Quitar el punto"),
-                ("Rueda o [ ]", "Subir o bajar el punto elegido"),
-                ("C", "Probar el recorrido en el vagón"),
-                ("R · Esc", "Restaurar el trazado · volver al parque"),
+            ("Editores (E abre el de la atracción elegida)", (
+                ("Montaña rusa", "Arrastra puntos; clic en el riel agrega, clic derecho quita"),
+                ("", "Rueda del mouse o [ ] cambia la altura del punto"),
+                ("Rueda", "Botones − / + cambian radio, cabinas y velocidad"),
+                ("", "Clic en una cabina o Tab muestra su matriz"),
+                ("C · R", "Probar la atracción · restaurar sus valores"),
+                ("Esc", "Volver al parque"),
             )),
         )
         w = (self.width - 76) / 2
