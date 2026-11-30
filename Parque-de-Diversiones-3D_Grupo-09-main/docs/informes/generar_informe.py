@@ -15,7 +15,7 @@ TOKEN = re.compile(r'\{(fig|tab|eq):([a-z0-9_]+)\}')
 
 # Subconjunto de LaTeX admitido en las ecuaciones.
 SYMBOLS = {
-    'alpha': 'α', 'beta': 'β', 'delta': 'δ', 'theta': 'θ', 'psi': 'ψ', 'phi': 'φ', 'lambda': 'λ', 'Delta': 'Δ',
+    'alpha': 'α', 'beta': 'β', 'delta': 'δ', 'theta': 'θ', 'psi': 'ψ', 'phi': 'φ', 'lambda': 'λ', 'Delta': 'Δ', 'mu': 'μ',
     'varepsilon': 'ε', 'pi': 'π', 'sum': '∑', 'cdot': '·', 'times': '×', 'le': '≤', 'ge': '≥',
     'in': '∈', 'cup': '∪', 'cap': '∩', 'leftarrow': '←', 'pm': '±', 'approx': '≈', 'lfloor': '⌊', 'rfloor': '⌋', 'Vert': '‖',
     'quad': '\u2003', ',': '\u2009', ';': '\u2004', '{': '{', '}': '}', 'cdots': '⋯', 'ldots': '…',

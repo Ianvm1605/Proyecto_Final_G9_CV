@@ -1,364 +1,343 @@
 {
-  "date": "2026-11-29",
-  "project": "C:\\Users\\yeshu\\Documents\\Computacion Visual\\cv\\Parque-de-Diversiones-3D_Grupo-09-main",
+  "date": "2026-11-30",
+  "project": "D:\\USER\\Escritorio\\CV - Parque 3D\\Proyecto_Final_G9_CV\\Parque-de-Diversiones-3D_Grupo-09-main",
   "tests": [
     {
-      "name": "Inicio y renderizado de parque",
+      "name": "Inicio y renderizado del parque",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Navegación de teclado park",
+      "name": "Navegación con tecla: park",
       "status": "pass",
-      "detail": "None"
+      "detail": "(None, None, None)"
     },
     {
-      "name": "Navegación de teclado editor",
+      "name": "Navegación con tecla: help",
       "status": "pass",
-      "detail": "None"
+      "detail": "(None, None, None)"
     },
     {
-      "name": "Navegación de teclado lessons",
+      "name": "Navegación con la barra superior: park",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Navegación de teclado help",
+      "name": "Navegación con la barra superior: coaster",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Navegación por botón park",
+      "name": "Navegación con la barra superior: wheel",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Navegación por botón editor",
+      "name": "Navegación con la barra superior: carousel",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Navegación por botón lessons",
+      "name": "Navegación con la barra superior: plan",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Navegación por botón help",
+      "name": "Navegación con la barra superior: help",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con tecla show_texture",
+      "name": "Las tres atracciones tienen editor",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con tecla day_mode",
+      "name": "Botón Editar abre el editor coaster",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con tecla perspective",
+      "name": "Botón Editar abre el editor wheel",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con tecla wireframe",
+      "name": "Botón Editar abre el editor carousel",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con tecla depth_test",
+      "name": "Tecla 1 y E abren el editor de la atracción elegida",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con tecla smooth_shading",
+      "name": "Tecla 2 y E abren el editor de la atracción elegida",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con botón texture",
+      "name": "Tecla 3 y E abren el editor de la atracción elegida",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con botón lighting",
+      "name": "Botón Subir y Bajar de la atracción 1",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con botón projection",
+      "name": "Botón Subir y Bajar de la atracción 2",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Alternancia con botón mesh",
+      "name": "Botón Subir y Bajar de la atracción 3",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Pausa reanudación y avance de atracciones",
+      "name": "Ciclo completo de asientos de la atracción 2",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Selección y cámara de atracción 1",
+      "name": "Ciclo completo de asientos de la atracción 3",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Botones de atracción y subir bajar 1",
+      "name": "Interruptor de Vista con tecla y botón: show_texture",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Selección y cámara de atracción 2",
+      "name": "Interruptor de Vista con tecla y botón: day_mode",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Botones de atracción y subir bajar 2",
+      "name": "Interruptor de Vista con tecla y botón: perspective",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Selección y cámara de atracción 3",
+      "name": "Interruptor de Vista con tecla y botón: wireframe",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Botones de atracción y subir bajar 3",
+      "name": "Interruptor de Vista con tecla y botón: depth_test",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Ciclo completo de asientos 1",
+      "name": "Interruptor de Vista con tecla y botón: smooth_shading",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Ciclo completo de asientos 2",
+      "name": "Proyección ortográfica desde la cámara a bordo",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Ciclo completo de asientos 3",
+      "name": "Pausa, reanudación y escala de tiempo con límites",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Proyección desde cámara a bordo",
+      "name": "Pantalla completa con F11 y salida con Esc",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Modo inmersivo tecla 1073741892",
+      "name": "Vista general con botón y tecla Inicio",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Modo inmersivo tecla 105",
+      "name": "Órbita, acercamiento y suavizado de la cámara",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Inicio y botón vista general",
+      "name": "Mirada a bordo con límites angulares",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Velocidad límites aliases y botones",
+      "name": "Estado real de profundidad y sombreado en OpenGL",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Órbita zoom y suavizado de cámara",
+      "name": "Escena de día y de noche, con y sin stencil",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Mirada a bordo y límites angulares",
+      "name": "Redimensionado lógico de todas las páginas",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Diez capas del editor con teclado",
+      "name": "Arrastrar un punto de la montaña rusa (riel simplificado durante el arrastre)",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Capas con botón",
+      "name": "Agregar y quitar puntos de control con límite mínimo",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Todas las transformaciones 2D y 3D",
+      "name": "Altura del punto y límites de edición",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Recorte teclas y botón",
+      "name": "Botones Restaurar y Probar recorrido",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Antialiasing con tecla",
+      "name": "Órbita de la vista previa 3D",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Antialiasing con botón",
+      "name": "Velocidad por conservación de la energía con rozamiento",
       "status": "pass",
-      "detail": "None"
+      "detail": "{'vmax': 10.35, 'vuelta_s': 20.3}"
     },
     {
-      "name": "Añadir punto con clic y recalcular Graham",
+      "name": "Detección de subida sin energía y ruedas impulsoras",
       "status": "pass",
-      "detail": "None"
+      "detail": "[306]"
     },
     {
-      "name": "Arrastrar control y reconstruir circuito",
+      "name": "Circuito periódico, distancias crecientes y validación de alturas",
       "status": "pass",
-      "detail": "None"
+      "detail": "{'muestras': 501, 'longitud': 104.532783}"
     },
     {
-      "name": "Edición de altura con todos los aliases",
+      "name": "Matrices de la rueda: ancla igual a la fórmula y cabina sin giro",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Límites de control altura y lista de puntos",
+      "name": "Rasterización del alzado en todas las resoluciones y algoritmos",
       "status": "pass",
-      "detail": "None"
+      "detail": "72"
     },
     {
-      "name": "Restauración con botón y tecla",
+      "name": "Parámetros y algoritmos de la rueda con sus botones",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Redimensionado lógico y conversión de coordenadas",
+      "name": "Selección de cabina, Probar cabina y restauración de la rueda",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Estado real de profundidad durante la escena",
+      "name": "De Casteljau igual a Bernstein y derivada de la Bézier",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Estado real de sombreado plano y suave",
+      "name": "Altura del techo sobre el círculo de caballos",
       "status": "pass",
-      "detail": "None"
+      "detail": "3.042"
     },
     {
-      "name": "Carga real de textura PNG",
+      "name": "Perfil del techo, parámetros, tono HSV y t del carrusel",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Escena día noche y alternativa sin stencil",
+      "name": "Probar caballo y restauración del carrusel",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Rasterización octantes degenerados y validaciones",
+      "name": "Cerco: poste interior sin efecto, mover, quitar y restaurar",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Recorte aceptación rechazo y ejes",
+      "name": "Parterre: trasladar, girar, escalar y restaurar",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Curvas extremos cierre y muestras",
+      "name": "Parterres recortados contra el cerco y rellenados por baldosas",
       "status": "pass",
-      "detail": "None"
+      "detail": "[(16.8, 12.2, 52), (13.6, 9.9, 43), (15.4, 10.2, 39)]"
     },
     {
-      "name": "Matrices 2D 3D composición y giros inversos",
+      "name": "Techo de caseta como B-rep válido con normales de Newell",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "Color conversión ida vuelta y límites",
+      "name": "Rasterización de rectas en todos los octantes y circunferencias",
       "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Graham vacío único y colineal",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Modelo periodicidad orientación y validación de alturas",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Salida Esc a bordo Esc final y cierre de ventana",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "CSG unión intersección diferencia y extrusión",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "CSG frontera y área por marching squares",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Bóveda generada desde el árbol CSG",
-      "status": "pass",
-      "detail": "{'segmentos': 528, 'triangulos': 5318}"
-    },
-    {
-      "name": "Superficie de Bézier extremos plano y derivadas",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Capas de superficie y CSG con tecla y botón",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Rótulo de proyección oblicua del cubo",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Textura dañada o ausente sin interrumpir la app",
-      "status": "pass",
-      "detail": "None"
-    },
-    {
-      "name": "Recorte de polígonos Sutherland-Hodgman",
-      "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
       "name": "Relleno scan-line frente a la regla par-impar",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
     },
     {
-      "name": "B-rep semiaristas y fórmula de Euler",
+      "name": "Recorte de polígonos Sutherland–Hodgman",
       "status": "pass",
-      "detail": "{'caja': (8, 12, 6), 'caseta': (10, 15, 7), 'tunel': (16, 32, 16)}"
+      "detail": ""
     },
     {
-      "name": "Capas de zonas y B-rep con tecla, botón y clic",
+      "name": "Graham: casos degenerados y puntos interiores descartados",
       "status": "pass",
-      "detail": "None"
+      "detail": ""
+    },
+    {
+      "name": "Matrices 2D y 3D: composición y giros inversos",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "Conversión de color RGB y HSV de ida y vuelta",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "CSG: operaciones, marching squares y bóveda",
+      "status": "pass",
+      "detail": "{'segmentos': 528, 'triangulos': 5318}"
+    },
+    {
+      "name": "Superficie de Bézier de los toldos: plano y normal",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "B-rep: semiaristas y fórmula de Euler",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "Carga de textura real y archivos dañados o ausentes",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "Esc baja, vuelve al parque y finalmente cierra",
+      "status": "pass",
+      "detail": ""
     }
   ],
-  "passed": 71,
-  "failed": 0,
-  "visited_functions": {}
+  "passed": 67,
+  "failed": 0
 }

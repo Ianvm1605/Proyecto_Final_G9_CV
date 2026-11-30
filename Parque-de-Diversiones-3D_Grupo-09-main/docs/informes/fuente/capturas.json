@@ -1,8 +1,8 @@
 {
-  "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]",
+  "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
   "pygame": "2.6.1",
   "opengl": "4.6.0",
-  "gpu": "Intel(R) Iris(R) Xe Graphics",
+  "gpu": "Intel(R) UHD Graphics 620",
   "size": [
     1360,
     820
@@ -12,21 +12,19 @@
     "02_parque_noche",
     "03_ortografica",
     "04_camara_vagon",
-    "05_editor_plano",
-    "06_rasterizacion",
-    "07_curvas",
-    "08_matrices2d",
-    "09_matrices3d",
-    "10_color",
-    "11_recorte",
-    "12_malla",
-    "13_temario",
-    "14_diagnostico",
-    "15_raster_recorte",
-    "16_superficie",
-    "17_csg",
-    "20_zonas",
-    "21_brep",
+    "05_parque_seleccion",
+    "16_malla",
+    "06_editor_montana",
+    "07_montana_sin_energia",
+    "08_editor_rueda",
+    "09_rueda_baja_resolucion",
+    "10_cabina",
+    "11_editor_carrusel",
+    "12_carrusel_editado",
+    "13_editor_plano",
+    "14_plano_caseta",
+    "15_parterre_3d",
+    "17_ayuda",
     "18_boveda",
     "19_toldo"
   ],
@@ -34,5 +32,5 @@
   "controls": 25,
   "samples": 501,
   "stencil": true,
-  "revision": "Superficies, CSG, recorte de polígonos, relleno scan-line y B-rep"
+  "revision": "Rediseño: página Parque, editores por atracción y tema visual"
 }

@@ -1,6 +1,6 @@
 {
  "title": "Simulador tridimensional interactivo de un parque de diversiones",
- "subtitle": "Montaña rusa con B-spline y demostraciones de computación gráfica",
+ "subtitle": "Recorrido tridimensional y editores de atracciones para aplicar técnicas de computación gráfica",
  "institution": [
   "UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS",
   "FACULTAD DE INGENIERÍA DE SISTEMAS E INFORMÁTICA",
@@ -33,8 +33,8 @@
  ],
  "place": "Lima, Perú",
  "period": "Noviembre de 2026",
- "evidence_date": "29 de noviembre de 2026",
- "tested_commit": "abf4f64057638ef10c4c93f39b1a2021c98e193e",
+ "evidence_date": "30 de noviembre de 2026",
+ "tested_commit": "4fa468269e51634c60d8a78a82ab53812ce59edb",
  "blocks": [
   {
    "type": "toc"
@@ -49,15 +49,15 @@
   },
   {
    "type": "paragraph",
-   "text": "Este informe describe el diseño, la implementación y la validación de un simulador tridimensional interactivo de un parque de diversiones, desarrollado en Python con Pygame y PyOpenGL. La aplicación reúne un editor geométrico bidimensional y una escena tridimensional con una montaña rusa, una rueda panorámica, un carrusel, arquitectura y paisaje. El circuito de la montaña rusa es una B-spline cúbica uniforme periódica definida por veinticinco puntos de control editables en planta y altura. El tren se posiciona mediante interpolación sobre una tabla de longitudes acumuladas y se orienta con diferencias de posiciones cercanas y un peralte acotado."
+   "text": "Este informe describe el diseño, la implementación y la validación de un simulador tridimensional interactivo de un parque de diversiones, desarrollado en Python con Pygame y PyOpenGL. La aplicación se organiza en una página principal, donde el usuario recorre el parque y sube a la montaña rusa, la rueda panorámica o el carrusel, y en un editor por atracción más un editor del plano del parque. Cada editor combina una vista técnica bidimensional, una vista previa tridimensional que se actualiza al instante y un panel que relaciona la teoría con los valores en pantalla. El circuito de la montaña rusa es una B-spline cúbica uniforme periódica editable en planta y altura, y la velocidad del tren se obtiene por conservación de la energía con rozamiento, una cadena de subida y frenos antes del andén."
   },
   {
    "type": "paragraph",
-   "text": "Los algoritmos de rasterización, relleno por líneas de barrido, envolvente convexa, recorte de segmentos y de polígonos, curvas, superficies de Bézier, geometría constructiva de sólidos (CSG), representación por fronteras (B-rep), transformaciones homogéneas y color se implementan en módulos propios, independientes del dibujo. Los toldos de los quioscos son parches bicúbicos de Bézier y la bóveda peatonal se genera a partir de un árbol CSG. La escena emplea el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus setenta y un casos de funciones y controladores. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no constituye un simulador físico ni de ingeniería."
+   "text": "Los algoritmos se implementan en módulos propios, independientes del dibujo, y cada uno modifica un elemento del parque: la rueda se rasteriza con Bresenham, DDA o punto medio y sus cabinas se colocan con matrices homogéneas propias; el techo del carrusel es una superficie de revolución de un perfil de Bézier evaluado con De Casteljau; el cerco del parque es la envolvente convexa de Graham, contra la cual los parterres se recortan con Sutherland–Hodgman y se rellenan por líneas de barrido; y el techo de las casetas se dibuja desde una representación por fronteras (B-rep). La escena usa el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus sesenta y siete casos. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no es un simulador de ingeniería."
   },
   {
    "type": "keywords",
-   "text": "computación gráfica, B-spline, superficies de Bézier, CSG, transformaciones homogéneas, OpenGL."
+   "text": "computación gráfica, B-spline, De Casteljau, conservación de la energía, transformaciones homogéneas, OpenGL."
   },
   {
    "type": "chapter",
@@ -70,7 +70,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Los algoritmos de computación visual suelen estudiarse por separado: una recta rasterizada, una matriz de transformación o una curva paramétrica aparecen como ejercicios sin relación entre sí. El proyecto plantea un parque de diversiones como entorno de integración. En él, el plano permite examinar geometría discreta; la montaña rusa vincula curvas paramétricas con animación; y las atracciones y el paisaje muestran cámaras, proyecciones, materiales e iluminación."
+   "text": "Los algoritmos de computación visual suelen estudiarse por separado: una recta rasterizada, una matriz de transformación o una curva paramétrica aparecen como ejercicios sin relación entre sí. Una primera versión del proyecto los reunía como capas de demostración dentro de un editor, pero la mayoría mostraba figuras fijas sin efecto sobre el parque. La versión actual reorganiza la aplicación alrededor de las atracciones: cada técnica modifica algo visible del parque y su efecto se observa a la vez en una vista técnica y en la escena tridimensional."
   },
   {
    "type": "heading",
@@ -84,7 +84,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Desarrollar un simulador tridimensional interactivo de un parque de diversiones que integre técnicas geométricas y de visualización de la computación gráfica."
+   "text": "Desarrollar un simulador tridimensional interactivo de un parque de diversiones en el que cada atracción pueda recorrerse y editarse, y en el que cada edición aplique una técnica de la computación gráfica."
   },
   {
    "type": "heading",
@@ -94,10 +94,10 @@
   {
    "type": "numbered",
    "items": [
-    "Representar en un editor el plano del parque y mostrar los algoritmos de rasterización, relleno, envolvente convexa, recorte, transformaciones, color, superficies paramétricas, CSG y B-rep.",
-    "Construir y editar una trayectoria B-spline cerrada con control independiente de la posición horizontal y la altura.",
-    "Animar el tren, la rueda panorámica y el carrusel mediante transformaciones y parámetros temporales.",
-    "Comparar cámaras, proyecciones, visibilidad, texturas, iluminación y sombreado mediante controles accesibles.",
+    "Ofrecer una página principal para recorrer el parque, seleccionar una atracción y subir a ella.",
+    "Construir un editor de la montaña rusa con una trayectoria B-spline editable y una velocidad calculada por conservación de la energía.",
+    "Construir editores de la rueda panorámica, el carrusel y el plano que apliquen rasterización, transformaciones jerárquicas, curvas y superficies de Bézier, color, envolvente convexa, recorte, relleno y B-rep.",
+    "Comparar cámaras, proyecciones, visibilidad, texturas, iluminación y sombreado desde controles accesibles.",
     "Validar las funciones implementadas y relacionar cada técnica con su módulo de código y su evidencia."
    ]
   },
@@ -108,7 +108,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El producto es una aplicación educativa de escritorio. La interfaz rotula algunas magnitudes en metros, pero la geometría opera en unidades de escena sin calibración física. La {tab:funciones} resume las funcionalidades. Las técnicas planteadas en el avance del proyecto que no llegaron a implementarse (Grupo 09, 2026a) se tratan como trabajo futuro en el Anexo D."
+   "text": "El producto es una aplicación educativa de escritorio. Las magnitudes se expresan en metros de la escena, sin calibración física frente a una atracción real. La {tab:funciones} resume las funcionalidades. Las técnicas planteadas en el avance del proyecto (Grupo 09, 2026a) que no forman parte de esta versión se tratan en el Anexo D."
   },
   {
    "type": "table",
@@ -121,53 +121,58 @@
    ],
    "rows": [
     [
-     "Editor bidimensional",
-     "Diez capas: plano, rasterización, curvas, matrices 2D y 3D, color, superficie de Bézier, CSG, zonas (recorte de polígonos y relleno) y B-rep; recorte de segmentos superpuesto",
+     "Página Parque",
+     "Recorrido orbital, selección de atracciones, subida a bordo y panel de visualización",
      "4.2"
     ],
     [
-     "Montaña rusa",
-     "B-spline periódica editable, tres vagones, estación y soportes",
-     "3.3"
+     "Editor de la montaña rusa",
+     "Planta B-spline editable, perfil de altura y velocidad, física por energía",
+     "3.3 y 4.3.2"
     ],
     [
-     "Rueda y carrusel",
-     "Doce cabinas y ocho caballos animados",
-     "3.4"
+     "Editor de la rueda",
+     "Radio, cabinas y velocidad; alzado rasterizado; matrices jerárquicas",
+     "3.4 y 4.3.3"
+    ],
+    [
+     "Editor del carrusel",
+     "Perfil Bézier del techo, De Casteljau, revolución, caballos y color HSV",
+     "3.5 y 4.3.4"
+    ],
+    [
+     "Editor del plano",
+     "Cerco por envolvente convexa, parterres transformados, recortados y rellenados, B-rep",
+     "3.6 y 4.3.5"
     ],
     [
      "Escenario",
-     "Terreno, senderos, laguna, fuente, vegetación, quioscos con toldos Bézier, bóveda CSG y visitantes",
-     "3.5"
+     "Terreno, senderos, laguna, fuente, vegetación, toldos Bézier, bóveda CSG y visitantes",
+     "3.7"
     ],
     [
-     "Cámaras",
-     "Orbital, a bordo de las tres atracciones, perspectiva y ortográfica",
-     "4.3"
-    ],
-    [
-     "Apariencia",
-     "Texturas, luces de día y noche, niebla, sombreado y sombras",
-     "4.4"
+     "Visualización",
+     "Cámaras, proyecciones, texturas, iluminación de día y noche, sombreado y sombras",
+     "4.4 y 4.5"
     ]
    ],
    "widths": [
-    3.6,
-    10.2,
-    2.0
+    3.8,
+    9.6,
+    2.4
    ],
    "note": null
   },
   {
    "type": "paragraph",
-   "text": "La {fig:dia} muestra la vista general con la que inicia la aplicación: la escena ocupa el área principal y el panel lateral agrupa la selección de atracciones y las opciones de visualización."
+   "text": "La {fig:dia} muestra la página con la que inicia la aplicación: la escena ocupa el área principal y el panel lateral agrupa las atracciones y las opciones de visualización."
   },
   {
    "type": "figure",
    "key": "dia",
    "file": "01_parque_dia.png",
-   "title": "Vista general del parque con iluminación diurna",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
+   "title": "Página Parque con la vista general diurna",
+   "note": "Captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
    "width": 15.0
   },
   {
@@ -185,7 +190,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Las coordenadas homogéneas agregan una componente a cada punto, de modo que la traslación se expresa con la misma multiplicación matricial que la rotación, la escala, la reflexión y la cizalla (Hughes et al., 2014). Con vectores columna, un punto del plano se transforma según la ecuación {eq:homog}, donde $M$ es una matriz de 3 × 3; las ecuaciones de traslación y rotación son la {eq:tr2}."
+   "text": "Las coordenadas homogéneas agregan una componente a cada punto, de modo que la traslación se expresa con la misma multiplicación matricial que la rotación y la escala (Hughes et al., 2014). Con vectores columna, un punto del plano se transforma según la ecuación {eq:homog}, donde $M$ es una matriz de 3 × 3; la traslación y la rotación son las de la ecuación {eq:tr2}."
   },
   {
    "type": "equation",
@@ -199,12 +204,12 @@
   },
   {
    "type": "paragraph",
-   "text": "En el espacio se usan matrices de 4 × 4. El producto de matrices no es conmutativo: en la composición de la ecuación {eq:trs} se aplica primero la escala $S$, después la rotación $R_y$ y por último la traslación $T$."
+   "text": "En el espacio se usan matrices de 4 × 4. El producto de matrices no es conmutativo: en la composición de la ecuación {eq:trs} se aplica primero la escala $S$, después la rotación $R$ y por último la traslación $T$. Encadenar matrices de esta forma permite expresar jerarquías, en las que una pieza hereda la transformación de la pieza que la sostiene."
   },
   {
    "type": "equation",
    "key": "trs",
-   "tex": "p' = T\\,R_y\\,S\\,p"
+   "tex": "p' = T\\,R\\,S\\,p"
   },
   {
    "type": "heading",
@@ -213,7 +218,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Rasterizar consiste en elegir los píxeles de una rejilla que aproximan una figura continua. El método directo evalúa la ecuación de la recta y redondea. El algoritmo DDA acumula incrementos constantes sobre el eje dominante, como indica la ecuación {eq:dda}, donde $n$ es el número de pasos."
+   "text": "Rasterizar consiste en elegir los píxeles de una rejilla que aproximan una figura continua. El algoritmo DDA acumula incrementos constantes sobre el eje dominante, como indica la ecuación {eq:dda}, donde $n$ es el número de pasos."
   },
   {
    "type": "equation",
@@ -222,7 +227,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El algoritmo de Bresenham (1965) sustituye el redondeo por la actualización de un error de decisión entero. Para circunferencias se calcula un octante y se replica por simetría en los otros siete, eligiendo en cada paso entre dos píxeles candidatos según el signo de una variable de decisión. El suavizado por cobertura reparte la intensidad entre los dos píxeles vecinos al valor exacto de la recta."
+   "text": "El algoritmo de Bresenham (1965) sustituye el redondeo por la actualización de un error de decisión entero. Para circunferencias se calcula un octante y se replica por simetría en los otros siete, eligiendo en cada paso entre dos píxeles candidatos según el signo de una variable de decisión; el método del punto medio evalúa esa variable en el punto medio entre los candidatos. El suavizado por cobertura reparte la intensidad entre los dos píxeles vecinos al valor exacto de la recta."
   },
   {
    "type": "paragraph",
@@ -236,7 +241,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "2.3. Envolvente convexa y recorte"
+   "text": "2.3. Envolvente convexa y recorte de polígonos"
   },
   {
    "type": "paragraph",
@@ -249,16 +254,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El algoritmo de Cohen–Sutherland recorta segmentos contra una ventana rectangular. Asigna a cada extremo un código de cuatro bits según su región: si ambos códigos son nulos el segmento se acepta; si comparten un bit se rechaza; en otro caso se reemplaza un extremo exterior por su intersección con el borde. Para el borde superior $y = y_{max}$ se usa la ecuación {eq:clip}, y de forma análoga para los otros bordes."
-  },
-  {
-   "type": "equation",
-   "key": "clip",
-   "tex": "x = x_0 + (x_1 - x_0)\\frac{y_{max} - y_0}{y_1 - y_0}"
-  },
-  {
-   "type": "paragraph",
-   "text": "Para recortar polígonos, el algoritmo de Sutherland–Hodgman procesa la ventana convexa borde por borde. En cada borde recorre los vértices del polígono: conserva los interiores y, cuando una arista cruza el borde, añade el punto de corte. Un punto es interior a un borde $AB$ de una ventana antihoraria si el producto cruzado de la ecuación {eq:interior} no es negativo; el resultado de un borde es la entrada del siguiente (Hughes et al., 2014)."
+   "text": "El algoritmo de Sutherland–Hodgman recorta un polígono contra una ventana convexa, borde por borde. En cada borde recorre los vértices del polígono: conserva los interiores y, cuando una arista cruza el borde, añade el punto de corte. Un punto es interior a un borde $AB$ de una ventana antihoraria si la expresión de la ecuación {eq:interior} no es negativa; el resultado de un borde es la entrada del siguiente (Hughes et al., 2014). La ventana debe ser convexa, condición que la envolvente de Graham cumple por construcción."
   },
   {
    "type": "equation",
@@ -268,7 +264,7 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "2.4. Curvas paramétricas"
+   "text": "2.4. Curvas y superficies paramétricas"
   },
   {
    "type": "paragraph",
@@ -281,11 +277,25 @@
   },
   {
    "type": "paragraph",
-   "text": "Una B-spline está formada por tramos polinómicos con soporte local: cada tramo depende de pocos controles, por lo que editar uno no altera toda la curva (Piegl y Tiller, 1997). En el caso cúbico con nudos simples la curva tiene continuidad $C^2$ (Piegl y Tiller, 1997). La formulación usada se desarrolla en la sección 3.3. Como ejemplo de curva fractal, la curva de Koch sustituye de forma recursiva cada segmento por cuatro segmentos de un tercio de su longitud."
+   "text": "El algoritmo de De Casteljau evalúa la misma curva mediante interpolaciones lineales sucesivas (Piegl y Tiller, 1997), según la ecuación {eq:casteljau}: de los $n + 1$ controles se obtienen $n$ puntos intermedios, de estos $n - 1$, y así hasta un único punto, que es $B(t)$. La derivada de una Bézier de grado $n$ es otra de grado $n - 1$ cuyos controles son las diferencias escaladas de la ecuación {eq:derivada}; de ella se obtienen tangentes y normales."
+  },
+  {
+   "type": "equation",
+   "key": "casteljau",
+   "tex": "Q_i^{(r)} = (1 - t)\\,Q_i^{(r-1)} + t\\,Q_{i+1}^{(r-1)}, \\quad Q_i^{(0)} = P_i"
+  },
+  {
+   "type": "equation",
+   "key": "derivada",
+   "tex": "B'(t) = n\\sum_{i=0}^{n-1} (P_{i+1} - P_i)\\,B_i^{n-1}(t)"
   },
   {
    "type": "paragraph",
-   "text": "Una superficie de Bézier extiende la idea a dos parámetros: es el producto tensorial de dos bases de Bernstein sobre una red de $(m + 1) \\times (n + 1)$ controles (ecuación {eq:parche}). Su normal se obtiene del producto vectorial de las derivadas parciales (ecuación {eq:normal_parche}), que a su vez son combinaciones de las diferencias entre controles vecinos (Piegl y Tiller, 1997)."
+   "text": "Una B-spline está formada por tramos polinómicos con soporte local: cada tramo depende de pocos controles, por lo que editar uno no altera toda la curva. En el caso cúbico con nudos simples la curva tiene continuidad $C^2$ (Piegl y Tiller, 1997). La formulación usada se desarrolla en la sección 3.3."
+  },
+  {
+   "type": "paragraph",
+   "text": "Una superficie de Bézier extiende la idea a dos parámetros: es el producto tensorial de dos bases de Bernstein sobre una red de $(m + 1) \\times (n + 1)$ controles (ecuación {eq:parche}), y su normal se obtiene del producto vectorial de las derivadas parciales (ecuación {eq:normal_parche}). Una superficie de revolución se obtiene, en cambio, girando una curva de perfil $C(v)$ alrededor de un eje (ecuación {eq:revolucion})."
   },
   {
    "type": "equation",
@@ -298,17 +308,22 @@
    "tex": "N(u,v) = \\frac{S_u \\times S_v}{\\Vert S_u \\times S_v \\Vert}"
   },
   {
+   "type": "equation",
+   "key": "revolucion",
+   "tex": "S(u,v) = R_y(2\\pi u)\\,C(v), \\quad u, v \\in [0, 1]"
+  },
+  {
    "type": "heading",
    "level": 2,
    "text": "2.5. Modelado de sólidos"
   },
   {
    "type": "paragraph",
-   "text": "La representación por fronteras (B-rep) describe un sólido mediante las caras que lo limitan y las relaciones de incidencia entre caras, aristas y vértices. La geometría constructiva de sólidos (CSG) lo define combinando sólidos primitivos con unión, intersección y diferencia (Hachenberger y Kettner, s. f.). Una malla poligonal aporta la geometría de la frontera, pero por sí sola no garantiza una topología cerrada y válida."
+   "text": "La representación por fronteras (B-rep) describe un sólido mediante las caras que lo limitan y las relaciones de incidencia entre caras, aristas y vértices. La geometría constructiva de sólidos (CSG) lo define combinando sólidos primitivos con unión, intersección y diferencia (Hachenberger y Kettner, s. f.)."
   },
   {
    "type": "paragraph",
-   "text": "La estructura de semiaristas guarda cada arista dos veces, una por cada cara vecina y con sentidos opuestos. Si toda semiarista tiene su gemela, la superficie es cerrada y orientable, y sus vértices $V$, aristas $E$ y caras $F$ cumplen la fórmula de Euler-Poincaré de la ecuación {eq:euler}, donde $g$ es el género, es decir, el número de agujeros pasantes (Hughes et al., 2014)."
+   "text": "La estructura de semiaristas guarda cada arista dos veces, una por cada cara vecina y con sentidos opuestos. Si toda semiarista tiene su gemela, la superficie es cerrada y orientable, y sus vértices $V$, aristas $E$ y caras $F$ cumplen la fórmula de Euler-Poincaré de la ecuación {eq:euler}, donde $g$ es el género (Hughes et al., 2014). La normal exterior de una cara poligonal plana puede calcularse con el método de Newell (ecuación {eq:newell}), que suma las contribuciones de sus aristas y es robusto ante vértices casi alineados."
   },
   {
    "type": "equation",
@@ -316,8 +331,13 @@
    "tex": "V - E + F = 2 - 2g"
   },
   {
+   "type": "equation",
+   "key": "newell",
+   "tex": "N_x = \\sum_i (y_i - y_{i+1})(z_i + z_{i+1}), \\quad N_y = \\sum_i (z_i - z_{i+1})(x_i + x_{i+1}), \\quad N_z = \\sum_i (x_i - x_{i+1})(y_i + y_{i+1})"
+  },
+  {
    "type": "paragraph",
-   "text": "Una forma práctica de evaluar CSG es asignar a cada primitiva una función de distancia con signo $d$, negativa dentro y positiva fuera. Las operaciones se reducen entonces a mínimos y máximos (ecuación {eq:csg}); el signo del resultado clasifica cualquier punto con exactitud. La frontera de la región combinada es el conjunto de nivel $d = 0$, que el algoritmo marching squares aproxima celda por celda interpolando linealmente entre los valores de las esquinas."
+   "text": "Una forma práctica de evaluar CSG es asignar a cada primitiva una función de distancia con signo $d$, negativa dentro y positiva fuera. Las operaciones se reducen a mínimos y máximos (ecuación {eq:csg}); la frontera de la región combinada es el conjunto de nivel $d = 0$, que el algoritmo marching squares aproxima celda por celda."
   },
   {
    "type": "equation",
@@ -340,7 +360,21 @@
   },
   {
    "type": "paragraph",
-   "text": "El modelo local de OpenGL suma aportes ambiental, difuso y especular por cada fuente; para fuentes puntuales los atenúa con la distancia (Segal y Akeley, 2006). El sombreado plano asigna un color a cada primitiva, mientras que el suave interpola los colores calculados en los vértices (Microsoft, 2020); esto último no equivale a un cálculo de iluminación por fragmento. Las texturas se aplican mediante coordenadas UV, y los mipmaps almacenan versiones reducidas de la imagen para disminuir el aliasing a distancia (Williams, 1983). Además del modelo RGB, el modelo HSV describe el color mediante tono, saturación y valor (Python Software Foundation, s. f.)."
+   "text": "El modelo local de OpenGL suma aportes ambiental, difuso y especular por cada fuente; para fuentes puntuales los atenúa con la distancia (Segal y Akeley, 2006). El sombreado plano asigna un color a cada primitiva, mientras que el suave (Gouraud) interpola los colores calculados en los vértices (Microsoft, 2020). Las texturas se aplican mediante coordenadas UV, y los mipmaps almacenan versiones reducidas de la imagen para disminuir el aliasing a distancia (Williams, 1983). Además del modelo RGB, el modelo HSV describe el color mediante tono, saturación y valor (Python Software Foundation, s. f.); cambiar solo el tono conserva la intensidad percibida del color."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "2.8. Conservación de la energía"
+  },
+  {
+   "type": "paragraph",
+   "text": "Para una masa que se desliza por una trayectoria, la suma de la energía cinética y la potencial gravitatoria se conserva salvo por el trabajo de las fuerzas disipativas (Halliday et al., 2014). Si el rozamiento equivale a una fuerza constante proporcional al peso, con coeficiente $\\mu$, la velocidad tras recorrer una distancia $s$ desde un punto de altura $h_0$ y velocidad $v_0$ es la de la ecuación {eq:energia}. Una subida es inalcanzable cuando el segundo miembro se vuelve negativo."
+  },
+  {
+   "type": "equation",
+   "key": "energia",
+   "tex": "v^2 = v_0^2 + 2g(h_0 - h) - 2\\mu g\\,s"
   },
   {
    "type": "chapter",
@@ -372,17 +406,17 @@
     ],
     [
      "R2",
-     "Editar la trayectoria y reconstruir el recorrido durante la sesión",
+     "Subir a cada atracción y observarla desde su asiento",
      "Funcional"
     ],
     [
      "R3",
-     "Observar las atracciones desde el exterior y desde sus asientos",
+     "Editar cada atracción y el plano, y ver el resultado en 3D durante la edición",
      "Funcional"
     ],
     [
      "R4",
-     "Demostrar algoritmos 2D sobre una rejilla legible",
+     "Mostrar junto a cada edición la técnica que aplica y sus valores",
      "Funcional"
     ],
     [
@@ -397,6 +431,11 @@
     ],
     [
      "R7",
+     "Ofrecer una interfaz consistente y legible desde 980 × 650 píxeles",
+     "No funcional"
+    ],
+    [
+     "R8",
      "Ejecutarse con Python y un controlador OpenGL de compatibilidad",
      "No funcional"
     ]
@@ -437,22 +476,22 @@
    "rows": [
     [
      "Coordinación",
-     "main.py y app.py: eventos, vistas y actualización",
-     "Escena y renderizado"
+     "main.py y app.py: eventos, páginas, acciones y actualización",
+     "Escena y presentación"
     ],
     [
      "Geometría",
-     "raster, hull, clipping, curves, surfaces, csg, transforms, transforms3d y color_models",
+     "raster, hull, clipping, curves, surfaces, csg, brep, transforms, transforms3d y color_models",
      "Biblioteca estándar"
     ],
     [
      "Estado",
-     "scene/park.py: curva, alturas, progreso y animación",
+     "scene/park.py: circuito, física, rueda, carrusel; scene/plan.py: cerco y parterres",
      "Geometría"
     ],
     [
      "Atracciones",
-     "rides/: common, coaster, wheel, carousel y seats; attractions los reúne",
+     "rides/: coaster, wheel, carousel, common y seats (poses y matrices de asientos)",
      "OpenGL y datos de escena"
     ],
     [
@@ -462,7 +501,7 @@
     ],
     [
      "Presentación",
-     "rendering/: renderer, interface y studio",
+     "rendering/: renderer, interface, theme, editor_base y un módulo por editor",
      "OpenGL, Pygame y escena"
     ],
     [
@@ -473,14 +512,14 @@
    ],
    "widths": [
     2.8,
-    8.4,
-    4.6
+    8.6,
+    4.4
    ],
    "note": null
   },
   {
    "type": "paragraph",
-   "text": "La clase Renderer se compone de cuatro mixins (interfaz, editor, atracciones y paisaje) que comparten primitivas de dibujo y recursos. Cada atracción tiene su propio módulo: AttractionsMixin hereda de CoasterMixin, WheelMixin y CarouselMixin, que comparten las piezas de common.py. Del mismo modo, LandscapeMixin reúne los materiales, el terreno y la arquitectura. Los antiguos módulos attractions.py y landscape.py reexportan sus nombres, de modo que las importaciones existentes siguen funcionando. La división se verificó comparando quince capturas antes y después: resultaron idénticas píxel a píxel."
+   "text": "La clase Renderer se compone de mixins: la interfaz común, los cuatro editores, las atracciones y el paisaje. Los editores heredan de EditorPageMixin, que define su distribución compartida y la vista previa tridimensional; el módulo theme.py concentra la paleta y la tipografía. El estado editable vive en ParkModel, de modo que la vista técnica, la vista previa y la página Parque leen siempre los mismos datos."
   },
   {
    "type": "heading",
@@ -489,7 +528,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La {fig:cadena} resume la cadena de cálculo: desde los controles se construye la curva, se muestrea, se mide su longitud y, en cada cuadro, se obtienen la posición y la orientación del tren."
+   "text": "La {fig:cadena} resume la cadena de cálculo: desde los controles se construye la curva, se muestrea y se mide su longitud; con esa tabla se calcula la velocidad en cada muestra y, en cada cuadro, se obtienen la posición y la orientación del tren."
   },
   {
    "type": "figure",
@@ -520,15 +559,7 @@
   },
   {
    "type": "paragraph",
-   "text": "En $u = 0$ los pesos son (1, 4, 1, 0)/6 y en $u = 1$ son (0, 1, 4, 1)/6, de modo que el final de un tramo coincide con el inicio del siguiente. La curva no pasa en general por sus controles. La planta $(x, z)$ y la altura $y$ se evalúan con la misma base mediante las funciones bspline_point y sample_bspline. Con $n$ controles se usan max(240, 20n) intervalos; para $n = 25$ resultan 500 intervalos y 501 muestras, contando el punto de cierre. La edición limita cada coordenada horizontal al intervalo [−18,5; 18,5] y la altura a [1,30; 8,30]. La {fig:curvas} muestra la trayectoria, sus controles, el perfil de altura y las otras curvas de demostración."
-  },
-  {
-   "type": "figure",
-   "key": "curvas",
-   "file": "r_07_curvas.png",
-   "title": "B-spline del circuito, perfil de altura, curva de Bézier y curva de Koch",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 13.5
+   "text": "En $u = 0$ los pesos son (1, 4, 1, 0)/6 y en $u = 1$ son (0, 1, 4, 1)/6, de modo que el final de un tramo coincide con el inicio del siguiente. La planta $(x, z)$ y la altura $y$ se evalúan con la misma base. Con $n$ controles se usan max(20, ⌈240/n⌉) intervalos por tramo; para los 25 controles iniciales resultan 500 intervalos y 501 muestras, contando el punto de cierre. El circuito admite entre 6 y 40 controles; cada coordenada horizontal se limita a [−18,5; 18,5] m y la altura a [1,30; 8,30] m. El andén se ubica en el parámetro $(n - 1,25)/n$, entre los dos últimos controles."
   },
   {
    "type": "heading",
@@ -537,21 +568,17 @@
   },
   {
    "type": "paragraph",
-   "text": "Avanzar a incrementos uniformes del parámetro produciría velocidades desiguales. Por ello, ParkModel acumula la distancia euclidiana entre muestras consecutivas (ecuación {eq:arco}). Para un progreso normalizado $q$ se calcula $d = (q\\,\\text{mod}\\,1)L$, se localiza el intervalo $j$ con búsqueda binaria (bisect_right) y se interpola linealmente (ecuación {eq:interp})."
+   "text": "Avanzar a incrementos uniformes del parámetro produciría velocidades desiguales. Por ello, ParkModel acumula la distancia euclidiana entre muestras consecutivas (ecuación {eq:arco}). Para un progreso normalizado $q$ se calcula $d = (q\\,\\text{mod}\\,1)L$, se localiza el intervalo $j$ con búsqueda binaria y se interpola linealmente (ecuación {eq:interp}). La configuración inicial mide $L$ = 104,532783 m; es la longitud de la polilínea, no la integral exacta de la curva analítica."
   },
   {
    "type": "equation",
    "key": "arco",
-   "tex": "s_0 = 0, \\quad s_{j+1} = s_j + \\Vert P_{j+1} - P_j \\Vert, \\quad L = s_{500}"
+   "tex": "s_0 = 0, \\quad s_{j+1} = s_j + \\Vert P_{j+1} - P_j \\Vert, \\quad L = s_{N}"
   },
   {
    "type": "equation",
    "key": "interp",
    "tex": "\\lambda = \\frac{d - s_j}{s_{j+1} - s_j}, \\quad P(q) = (1 - \\lambda)P_j + \\lambda P_{j+1}"
-  },
-  {
-   "type": "paragraph",
-   "text": "La configuración inicial tiene $L$ = 104,532783 unidades. Es la longitud de la polilínea, no la integral exacta de la curva analítica."
   },
   {
    "type": "heading",
@@ -560,7 +587,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La dirección se aproxima con una diferencia centrada de posiciones (ecuación {eq:dir}), con un paso $\\varepsilon = \\min(0,015;\\,0,43/L)$. De ella se obtienen el rumbo $\\psi$ y la pendiente $\\theta$ (ecuación {eq:angulos})."
+   "text": "La dirección se aproxima con una diferencia centrada de posiciones (ecuación {eq:dir}), con un paso $\\varepsilon = \\min(0,015;\\,0,43/L)$. De ella se obtienen el rumbo $\\psi$ y la pendiente $\\theta$ (ecuación {eq:angulos}). El peralte $\\beta$ depende del cambio local de rumbo $\\Delta\\psi$ y queda acotado a ±0,28 radianes (ecuación {eq:peralte}). Cada uno de los tres vagones se ubica 1,12 m detrás del anterior y se orienta con las rotaciones $R_y(\\psi)$, $R_x(-\\theta)$ y $R_z(\\beta)$."
   },
   {
    "type": "equation",
@@ -573,58 +600,117 @@
    "tex": "\\psi = atan2(v_x, v_z), \\quad \\theta = atan2(v_y, \\sqrt{v_x^2 + v_z^2})"
   },
   {
-   "type": "paragraph",
-   "text": "El peralte $\\beta$ depende del cambio local de rumbo $\\Delta\\psi$, medido entre $q - \\delta$ y $q + \\delta$, con $\\delta = \\min(0,02;\\,0,76/L)$ y normalizado al intervalo de −π a π (ecuación {eq:peralte}). El valor queda acotado a ±0,28 radianes."
-  },
-  {
    "type": "equation",
    "key": "peralte",
    "tex": "\\beta = clamp(-0,80\\,\\Delta\\psi;\\; -0,28;\\; 0,28)"
   },
   {
-   "type": "paragraph",
-   "text": "Cada uno de los tres vagones se ubica 1,12 unidades de recorrido detrás del anterior, se eleva 0,20 sobre el riel y se orienta con las rotaciones $R_y(\\psi)$, $R_x(-\\theta)$ y $R_z(\\beta)$."
-  },
-  {
    "type": "heading",
    "level": 3,
-   "text": "3.3.4. Regla de avance"
+   "text": "3.3.4. Velocidad por conservación de la energía"
   },
   {
    "type": "paragraph",
-   "text": "El progreso se actualiza en cada cuadro con la ecuación {eq:ritmo}. El factor de estación $f_e$ (ecuación {eq:estacion}) reduce el ritmo cerca del andén, donde $g$ es la separación periódica entre $q$ y la estación; el factor de pendiente lo reduce en subida y lo aumenta en bajada."
+   "text": "La velocidad se calcula una vez por cada reconstrucción del circuito y se guarda para cada muestra. Desde el andén hasta el punto más alto actúa una cadena de subida: el tren sale a la velocidad del andén, acelera con $a_s$ y no supera la velocidad de la cadena $v_c$ (ecuación {eq:cadena}, donde $d$ es la distancia recorrida desde el andén). Desde la cima hasta el andén rige la ecuación {eq:energia}, con $v_0 = v_c$ y $s$ medido desde la cima. Si la energía no alcanza para una subida, el modelo registra el punto y mantiene una velocidad mínima $v_{min}$, como harían unas ruedas impulsoras, y reinicia el balance desde allí. Antes del andén, los frenos limitan la velocidad con la ecuación {eq:frenos}, donde $d$ es la distancia que falta hasta el andén."
   },
   {
    "type": "equation",
-   "key": "ritmo",
-   "tex": "\\frac{dq}{dt} = v_b\\, f_e\\, (1 - 0,53\\,\\sin\\theta)"
+   "key": "cadena",
+   "tex": "v = \\min(v_c, \\sqrt{v_a^2 + 2a_s d})"
   },
   {
    "type": "equation",
-   "key": "estacion",
-   "tex": "f_e = 0,68 + 0,32\\,\\min(1;\\; \\frac{g}{0,046})"
+   "key": "frenos",
+   "tex": "v \\le \\sqrt{v_a^2 + 2a_f d}"
   },
   {
    "type": "paragraph",
-   "text": "El ritmo base $v_b$ vale 0,034 circuitos por segundo y puede ajustarse entre 0,01 y 0,25. Se trata de una regla heurística: no resuelve la conservación de la energía ni la fricción."
+   "text": "En cada cuadro, el progreso avanza según la velocidad interpolada en la posición actual (ecuación {eq:avance}), donde $k$ es la escala de tiempo elegida por el usuario. La {tab:fisica} reúne las constantes. Con el circuito inicial, la velocidad máxima es 10,35 m/s (37 km/h) y una vuelta dura unos 20 s."
+  },
+  {
+   "type": "equation",
+   "key": "avance",
+   "tex": "q \\leftarrow (q + \\frac{v(q)\\,k\\,\\Delta t}{L})\\,\\text{mod}\\,1"
+  },
+  {
+   "type": "table",
+   "key": "fisica",
+   "title": "Constantes del modelo de velocidad",
+   "headers": [
+    "Símbolo",
+    "Significado",
+    "Valor"
+   ],
+   "rows": [
+    [
+     "$g$",
+     "Aceleración de la gravedad",
+     "9,81 m/s²"
+    ],
+    [
+     "$v_c$",
+     "Velocidad de la cadena de subida",
+     "2,4 m/s"
+    ],
+    [
+     "$v_a$",
+     "Velocidad al pasar por el andén",
+     "1,5 m/s"
+    ],
+    [
+     "$v_{min}$",
+     "Velocidad mínima de las ruedas impulsoras",
+     "1,2 m/s"
+    ],
+    [
+     "$\\mu$",
+     "Coeficiente de rozamiento equivalente",
+     "0,010"
+    ],
+    [
+     "$a_s$; $a_f$",
+     "Aceleración de salida; deceleración de frenado",
+     "1,2 m/s²; 2,6 m/s²"
+    ],
+    [
+     "$k$",
+     "Escala de tiempo de la simulación",
+     "0,25 a 3,0 (pasos de 0,25)"
+    ]
+   ],
+   "widths": [
+    2.6,
+    9.0,
+    4.2
+   ],
+   "note": "El modelo trata el tren como una masa puntual y no considera la masa de los vagones ni el aire de forma explícita."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "3.4. Rueda panorámica y carrusel"
+   "text": "3.4. Rueda panorámica"
   },
   {
    "type": "paragraph",
-   "text": "La rueda gira a 10° por segundo y el carrusel a 24° por segundo. Las posiciones de los asientos se calculan en seats.py y las comparten las mallas y las cámaras, lo que mantiene la vista a bordo unida al modelo. Para la cabina $i$ de las doce, con radio $R$ = 2,62 y centro $(c_x, c_y, c_z)$, se usa la ecuación {eq:rueda}, donde $\\alpha$ es el ángulo de giro; la cabina se traslada sin rotar y permanece vertical."
+   "text": "El radio $r$ (entre 1,8 y 3,4 m), el número de cabinas $n$ (entre 6 y 16) y la velocidad de giro (entre 2 y 24 grados por segundo) son parámetros del modelo. El eje se ubica a una altura $r + 1,03$ m, de modo que ninguna cabina toca el suelo con cualquier radio. Cada cabina se coloca con la matriz de la ecuación {eq:rueda}, construida con las funciones de transforms3d.py: la traslación al centro $c$ y la rotación $R_z(\\theta_i)$ describen el rayo; la traslación $T(r, 0, d)$ lleva al extremo del rayo, con $d$ = 0,32 m hacia el frente; y la rotación final $R_z(-\\theta_i)$ anula el giro, por lo que el bloque de 3 × 3 de $M_i$ es la identidad y la cabina cuelga vertical. La misma matriz se usa para dibujar la cabina (glMultMatrixf) y para situar la cámara a bordo."
   },
   {
    "type": "equation",
    "key": "rueda",
-   "tex": "G_i = (c_x + R\\cos\\theta_i, c_y + R\\sin\\theta_i, c_z + 0,32), \\quad \\theta_i = \\alpha + \\frac{2\\pi i}{12}"
+   "tex": "M_i = T(c)\\,R_z(\\theta_i)\\,T(r, 0, d)\\,R_z(-\\theta_i), \\quad \\theta_i = \\alpha + \\frac{2\\pi i}{n}"
   },
   {
    "type": "paragraph",
-   "text": "Los ocho caballos describen una circunferencia de radio 1,4 y oscilan verticalmente (ecuación {eq:caballo}), con $\\phi_i = 2\\pi i/8$ y $\\beta_i = \\alpha - \\phi_i$."
+   "text": "Las piezas que dependen del radio y del número de cabinas (aro, rayos, luces y base) se compilan en listas de dibujo con una clave formada por esos parámetros; al cambiarlos se libera la lista anterior y se compila la nueva."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "3.5. Carrusel"
+  },
+  {
+   "type": "paragraph",
+   "text": "El número de caballos (entre 4 y 12), la velocidad de giro, el número de gajos de la lona (entre 6 y 20) y el perfil del techo son parámetros del modelo. Los caballos describen una circunferencia de radio 1,4 m y oscilan verticalmente (ecuación {eq:caballo}), con $\\phi_i = 2\\pi i/n$ y $\\beta_i = \\alpha - \\phi_i$."
   },
   {
    "type": "equation",
@@ -633,16 +719,38 @@
   },
   {
    "type": "paragraph",
-   "text": "Ambas atracciones se arman como jerarquías de transformaciones con glPushMatrix, glTranslatef, glRotatef y glScalef. La jerarquía está expresada en las rutinas de dibujo, sin una estructura genérica de grafo de escena."
+   "text": "El perfil del techo es una Bézier cúbica de cuatro controles en el plano radio-altura: $P_0$ = (0; 3,47), $P_1$ = (0,80; 3,42), $P_2$ = (1,50; 2,90) y $P_3$ = (2,16; 2,80) en la configuración inicial. $P_0$ permanece sobre el eje y solo cambia de altura, y $P_3$ debe cubrir el círculo de caballos. El perfil se evalúa con De Casteljau en 15 valores de $v$ y se gira según la ecuación {eq:revolucion}, con 4 pasos angulares por gajo; las normales salen de la derivada del perfil (ecuación {eq:derivada}) girada con el mismo ángulo. Bajo el borde se añade un faldón vertical de 0,14 m, y las barras de los caballos se alargan hasta la altura del techo sobre su radio, 3,042 m en la configuración inicial. Los dos colores de la lona se guardan en HSV y se convierten a RGB al compilar el techo."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "3.5. Escenario y sólidos"
+   "text": "3.6. Plano del parque"
   },
   {
    "type": "paragraph",
-   "text": "Las casetas, soportes, cercas, árboles, bancos y faroles se construyen con primitivas transformadas y caras poligonales con normales. Los rieles se generan extruyendo una sección circular de ocho lados a lo largo de la trayectoria. El terreno es una malla cuya altura es casi plana dentro del área de juego y ondulada fuera de ella (ecuación {eq:terreno}), donde $w$ crece de 0 a 1 en las 13 unidades exteriores a dicha área."
+   "text": "Las atracciones conservan posiciones fijas, porque el paisaje está diseñado alrededor de ellas. El plano edita tres elementos que no entran en conflicto con el escenario. El primero es el cerco: los postes son puntos libres del plano y la reja tridimensional sigue su envolvente convexa, calculada con Graham. El borde norte se interrumpe frente a la portada, donde $|x| < 2,45$ m. Un poste que queda dentro de la envolvente no altera el cerco. Los postes se limitan a la zona llana del terreno: $x \\in [-21; 21]$ m y $z \\in [-19,5; 14,5]$ m."
+  },
+  {
+   "type": "paragraph",
+   "text": "El segundo elemento son los parterres. Cada uno tiene una forma local y una transformación propia (ecuación {eq:zona}). Su polígono transformado se recorta contra el cerco con Sutherland–Hodgman y el resultado se rellena con scan-line sobre una rejilla de 0,5 m. Cada celda del relleno se dibuja en la escena como una baldosa con una mata de flores, de modo que el borde recortado coincide con la línea del cerco."
+  },
+  {
+   "type": "equation",
+   "key": "zona",
+   "tex": "M = T(x, z)\\,R(\\theta)\\,S(s), \\quad s \\in [0,5;\\; 2,0]"
+  },
+  {
+   "type": "paragraph",
+   "text": "El tercer elemento son las casetas. El techo a dos aguas de las tres casetas es un prisma triangular guardado como B-rep: seis vértices y cinco caras orientadas hacia afuera, con nueve aristas. Se dibuja cara por cara con la normal de Newell (ecuación {eq:newell}) y su validez se comprueba con la ecuación {eq:euler}."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "3.7. Escenario y sólidos"
+  },
+  {
+   "type": "paragraph",
+   "text": "Las casetas, soportes, cercas, árboles, bancos y faroles se construyen con primitivas transformadas y caras poligonales con normales. Los rieles se generan extruyendo una sección circular de ocho lados a lo largo de la trayectoria. El terreno es una malla cuya altura es casi plana dentro del área de juego y ondulada fuera de ella (ecuación {eq:terreno}), donde $w$ crece de 0 a 1 en los 13 m exteriores a dicha área. Los senderos son cintas que siguen curvas de Bézier. La {fig:malla} permite ver la discretización poligonal de la escena."
   },
   {
    "type": "equation",
@@ -650,42 +758,16 @@
    "tex": "h(x,z) = -0,025 + w^2\\,(0,7 + 1,25\\,\\sin(0,18x + 0,08z) + 0,9\\,\\cos(0,20z + 0,05x))"
   },
   {
-   "type": "paragraph",
-   "text": "Los senderos son cintas que siguen curvas de Bézier; la fuente lanza partículas con trayectoria parabólica; y los visitantes recorren segmentos de ida y vuelta moviendo las extremidades. La {fig:malla} permite ver la discretización poligonal de la escena."
-  },
-  {
    "type": "figure",
    "key": "malla",
-   "file": "12_malla.png",
+   "file": "r_16_malla.png",
    "title": "Modo de malla: discretización poligonal del entorno y las atracciones",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
    "width": 15.0
   },
   {
-   "type": "heading",
-   "level": 3,
-   "text": "3.5.1. Toldos como superficies de Bézier"
-  },
-  {
    "type": "paragraph",
-   "text": "Cada una de las ocho franjas de un toldo es un parche bicúbico (ecuación {eq:parche}) de 4 × 4 controles. En la dirección $v$ los controles siguen el perfil inclinado de la lona; en la dirección $u$ el borde delantero y la fila anterior descienden hasta 0,043 unidades entre los soportes, lo que forma el festón. La función awning_net construye la red y la malla se evalúa en 3 × 4 celdas con la normal de la ecuación {eq:normal_parche}. La {fig:toldo} muestra el resultado."
-  },
-  {
-   "type": "figure",
-   "key": "toldo",
-   "file": "19_toldo.png",
-   "title": "Toldo del quiosco formado por parches bicúbicos de Bézier",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 12.5
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "3.5.2. Bóveda generada por CSG"
-  },
-  {
-   "type": "paragraph",
-   "text": "La bóveda peatonal se define con el árbol CSG de la ecuación {eq:boveda}: un círculo de radio 2,08, limitado al semiplano superior a la base, menos un círculo de radio 1,72. El perfil se poligoniza con celdas de 0,03 unidades, lo que produce 528 segmentos de frontera y 5318 triángulos interiores. Cada segmento se extruye entre $z$ = 8,1 y 9,75 para formar las paredes, con la normal dada por el gradiente de la distancia; los triángulos forman las dos caras frontales. El área de los triángulos difiere menos del 1 % del área exacta del semianillo, 2,149 unidades cuadradas. Las dovelas decorativas y los pilares se añaden como piezas aparte. La {fig:boveda} muestra la bóveda en la escena."
+   "text": "Cada una de las ocho franjas del toldo de una caseta es un parche bicúbico de Bézier (ecuación {eq:parche}) de 4 × 4 controles, evaluado en 3 × 4 celdas con la normal de la ecuación {eq:normal_parche}; el borde desciende entre los soportes y forma un festón ({fig:toldo}). La bóveda peatonal se define con el árbol CSG de la ecuación {eq:boveda}: un círculo de radio 2,08 m limitado al semiplano superior a la base, menos un círculo de radio 1,72 m. El perfil se poligoniza con celdas de 0,03 m, lo que produce 528 segmentos de frontera y 5318 triángulos; cada segmento se extruye entre $z$ = 8,1 y 9,75 m ({fig:boveda})."
   },
   {
    "type": "equation",
@@ -694,11 +776,19 @@
   },
   {
    "type": "figure",
+   "key": "toldo",
+   "file": "r_19_toldo.png",
+   "title": "Caseta con toldo de parches bicúbicos de Bézier y techo B-rep",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
+  },
+  {
+   "type": "figure",
    "key": "boveda",
-   "file": "18_boveda.png",
+   "file": "r_18_boveda.png",
    "title": "Bóveda peatonal generada desde su árbol CSG",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 12.5
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "chapter",
@@ -711,7 +801,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La aplicación usa Pygame para la ventana, los eventos y la carga de imágenes, y PyOpenGL para el acceso a OpenGL (Pygame, s. f.-a). La ventana inicial es de 1360 × 820 píxeles, ajustada al escritorio, y solicita 24 bits de profundidad, 8 de stencil y antialiasing multimuestreo de 4 muestras; si el equipo no lo admite, se reintenta sin multimuestreo ni stencil. El ciclo de la {fig:ciclo} se ejecuta hasta 60 veces por segundo y usa el tiempo transcurrido $\\Delta t$, por lo que la animación no depende del número de cuadros."
+   "text": "La aplicación usa Pygame para la ventana, los eventos, la tipografía y la carga de imágenes, y PyOpenGL para el acceso a OpenGL (Pygame, s. f.-a). La ventana inicial es de 1360 × 820 píxeles, ajustada al escritorio, y solicita 24 bits de profundidad, 8 de stencil y antialiasing multimuestreo de 4 muestras; si el equipo no lo admite, se reintenta sin multimuestreo ni stencil. El ciclo de la {fig:ciclo} se ejecuta hasta 60 veces por segundo y usa el tiempo transcurrido $\\Delta t$, por lo que la animación no depende del número de cuadros."
   },
   {
    "type": "figure",
@@ -723,311 +813,273 @@
   },
   {
    "type": "paragraph",
-   "text": "Las mallas que no cambian se compilan en listas de dibujo; la del riel se regenera solo cuando se reconstruye la trayectoria. Al redimensionar la ventana se mantiene un sistema de coordenadas lógico de al menos 980 × 650, al que se convierten los clics."
+   "text": "Las mallas que no cambian se compilan en listas de dibujo. Las que dependen de parámetros editables (riel, rueda, techo del carrusel, cerco y parterres) se recompilan solo cuando su clave cambia. Mientras se arrastra un control de la montaña rusa, la vista previa dibuja únicamente el eje del riel y la estructura completa se recompila al soltar. Al redimensionar la ventana se mantiene un sistema de coordenadas lógico de al menos 980 × 650, al que se convierten los clics."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "4.2. Editor bidimensional"
+   "text": "4.2. Organización de la interfaz"
   },
   {
    "type": "paragraph",
-   "text": "El editor proyecta el parque sobre el plano XZ y organiza diez capas ({tab:capas}). El modelo realiza los cálculos y studio.py convierte las coordenadas al panel y dibuja los resultados."
+   "text": "La barra superior da acceso a seis páginas ({tab:paginas}). El tema visual se concentra en theme.py: fondo gris azulado, tarjetas blancas, barra azul marino, acentos azules y naranja suave para la acción principal y para los interruptores que difieren de su valor inicial. Los títulos y las cifras usan la fuente Bahnschrift y el texto usa Segoe UI, ambas incluidas en Windows. Los botones son rectángulos redondeados que cambian de borde al pasar el ratón, y los textos que se superponen a la escena tridimensional se dibujan sobre pastillas oscuras semitransparentes para que se lean sobre cualquier fondo."
   },
   {
    "type": "table",
-   "key": "capas",
-   "title": "Capas del editor",
+   "key": "paginas",
+   "title": "Páginas de la aplicación",
    "headers": [
-    "Capa",
-    "Datos o cálculo",
-    "Acción y resultado"
+    "Página",
+    "Contenido"
    ],
    "rows": [
     [
+     "Parque",
+     "Escena 3D, tarjetas de atracciones con Ver, Subir y Editar, panel Vista y controles de simulación"
+    ],
+    [
+     "Montaña rusa",
+     "Planta del circuito, perfil de altura y velocidad, vista previa y teoría"
+    ],
+    [
+     "Rueda",
+     "Alzado rasterizado, parámetros, matrices de la cabina elegida y vista previa"
+    ],
+    [
+     "Carrusel",
+     "Alzado con el perfil del techo y De Casteljau, parámetros, color y vista previa"
+    ],
+    [
      "Plano",
-     "Controles B-spline y puntos del contorno",
-     "Arrastrar controles; agregar puntos para Graham"
+     "Vista superior con cerco, parterres y casetas, panel de selección y vista previa"
     ],
     [
-     "Rasterización",
-     "Píxeles de rectas y circunferencias",
-     "Comparar métodos y suavizado por cobertura"
-    ],
-    [
-     "Curvas",
-     "B-spline, Bézier y Koch",
-     "Comparar formas y modificar la trayectoria principal"
-    ],
-    [
-     "Matrices 2D",
-     "Contorno y matriz de 3 × 3",
-     "Recorrer traslación, giro, escala, reflexión y cizalla"
-    ],
-    [
-     "Matrices 3D",
-     "Cubo y matriz de 4 × 4",
-     "Observar traslación, rotación, escala y composición"
-    ],
-    [
-     "Color RGB y HSV",
-     "Seis muestras de tono",
-     "Relacionar canales RGB con tono, saturación y valor"
-    ],
-    [
-     "Superficie Bézier",
-     "Parche bicúbico de 4 × 4 controles",
-     "Cambiar entre colina, silla de montar y lona"
-    ],
-    [
-     "Sólidos CSG",
-     "Árbol de tres regiones del plano",
-     "Cambiar la operación y ver celdas y frontera"
-    ],
-    [
-     "Zonas",
-     "Tres zonas del parque y una ventana",
-     "Recortar con Sutherland–Hodgman y rellenar por barrido"
-    ],
-    [
-     "B-rep",
-     "Tres sólidos con semiaristas",
-     "Comprobar la fórmula de Euler y detectar aristas abiertas"
+     "Ayuda",
+     "Controles de cada página"
     ]
    ],
    "widths": [
-    3.2,
-    5.6,
-    7.0
+    3.4,
+    12.4
    ],
    "note": null
   },
   {
-   "type": "heading",
-   "level": 3,
-   "text": "4.2.1. Plano y envolvente convexa"
-  },
-  {
    "type": "paragraph",
-   "text": "La {fig:plano} distingue dos listas de puntos: los controles del circuito, que determinan la curva, y los puntos del contorno, que alimentan el algoritmo de Graham implementado en hull.py. Un clic en una zona libre agrega un punto al contorno (máximo veinte); arrastrar un control reconstruye la trayectoria, y los corchetes modifican su altura. La implementación elimina duplicados y puntos colineales intermedios, con aritmética de punto flotante."
+   "text": "En la página Parque ({fig:panel}), cada atracción tiene una tarjeta con tres acciones: Ver orienta la cámara hacia ella, Subir pasa a la cámara a bordo y Editar abre su editor. La tarjeta elegida se resalta y es la única con el botón principal en naranja. El panel Vista agrupa los seis interruptores de visualización de la sección 4.5, y el pie de página reúne la pausa y la escala de tiempo."
   },
   {
    "type": "figure",
-   "key": "plano",
-   "file": "r_05_editor_plano.png",
-   "title": "Plano con envolvente convexa, controles del circuito y perfil",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
+   "key": "panel",
+   "file": "r_05_panel.png",
+   "title": "Panel lateral de la página Parque con una atracción elegida",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 6.5
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "4.3. Editores"
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.3.1. Distribución común"
+  },
+  {
+   "type": "paragraph",
+   "text": "Los cuatro editores comparten la distribución de la {fig:editor}: a la izquierda, una vista técnica bidimensional interactiva; a la derecha, arriba, una vista previa tridimensional con cámara orbital propia, dibujada en un recorte de la ventana con glViewport y glScissor; al medio, un panel de datos o parámetros; y abajo, el panel Teoría en acción, que resume la técnica aplicada. Cada editor tiene los botones Probar, que sube a la atracción, y Restaurar, que recupera los valores iniciales."
+  },
+  {
+   "type": "figure",
+   "key": "editor",
+   "file": "06_editor_montana.png",
+   "title": "Distribución de un editor: editor de la montaña rusa",
+   "note": "Captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 15.0
+  },
+  {
+   "type": "heading",
+   "level": 3,
+   "text": "4.3.2. Editor de la montaña rusa"
+  },
+  {
+   "type": "paragraph",
+   "text": "En la planta ({fig:planta}) se arrastran los controles; un clic sobre el riel inserta un control en el lado más cercano del polígono de control, con la altura media de sus vecinos, y el clic derecho o Supr lo quita. La rueda del ratón o los corchetes cambian la altura del control elegido en pasos de 0,25 m. El riel se colorea con un tono HSV que va de 220° en la altura mínima a 0° en la máxima, y la leyenda vertical muestra la escala. Los travesaños naranjas marcan el tramo de la cadena de subida. Si el modelo detecta una subida sin energía, la planta la marca en rojo y muestra un aviso. La figura corresponde a ese caso, obtenido elevando los controles P17 a P19 a 7,6 m."
+  },
+  {
+   "type": "figure",
+   "key": "planta",
+   "file": "r_07_planta.png",
+   "title": "Planta del circuito con color por altura y una subida sin energía",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
+  },
+  {
+   "type": "paragraph",
+   "text": "El perfil ({fig:perfil}) dibuja la altura y la velocidad a lo largo del recorrido, con el tramo de la cadena sombreado, los puntos sin energía y la posición del tren. Encima se muestran la longitud, la altura máxima, la velocidad máxima y la duración de una vuelta, calculada como la suma de cada tramo dividido por su velocidad media."
+  },
+  {
+   "type": "figure",
+   "key": "perfil",
+   "file": "r_07_perfil.png",
+   "title": "Perfil de altura y velocidad del recorrido",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
    "type": "heading",
    "level": 3,
-   "text": "4.2.2. Rasterización y recorte"
+   "text": "4.3.3. Editor de la rueda"
   },
   {
    "type": "paragraph",
-   "text": "raster.py devuelve listas de píxeles calculados en Python. La {fig:raster} compara la evaluación directa, DDA, Bresenham y las dos circunferencias. La versión de Bresenham inicia con $d = 3 - 2r$ y suma $4x + 6$ si $d < 0$, o $4(x - y) + 10$ en caso contrario; la de punto medio inicia con $d = 1,25 - r$ y suma $2x + 3$ o $2(x - y) + 5$. En los dos últimos casos de cada regla disminuye $y$. La fila inferior muestra la cobertura, que puede desactivarse con la tecla F."
+   "text": "El alzado ({fig:rueda}) es una rejilla de entre 16 × 16 y 64 × 64 píxeles que cubre ±4,8 m alrededor del eje. En cada cuadro, rasterize_wheel discretiza el aro con punto medio o Bresenham, los rayos y las patas con Bresenham o DDA, y las cabinas con scan-line; encima se dibuja en naranja la geometría ideal. Con 48 píxeles y punto medio, el aro inicial ocupa 72 píxeles. Al bajar la resolución y activar el suavizado por cobertura de los rayos ({fig:aliasing}) se aprecia el aliasing y su atenuación."
   },
   {
    "type": "figure",
-   "key": "raster",
-   "file": "r_06_rasterizacion.png",
-   "title": "Rectas y circunferencias rasterizadas, con suavizado por cobertura",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 9.5
+   "key": "rueda",
+   "file": "r_08_rueda.png",
+   "title": "Alzado de la rueda rasterizado a 48 × 48 píxeles",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 12.0
+  },
+  {
+   "type": "figure",
+   "key": "aliasing",
+   "file": "r_09_aliasing.png",
+   "title": "Alzado a 16 × 16 píxeles con Bresenham, DDA y suavizado por cobertura",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 12.0
   },
   {
    "type": "paragraph",
-   "text": "El recorte de Cohen–Sutherland, en clipping.py, puede superponerse a cualquier capa. En la {fig:recorte}, el tramo resaltado es la parte del segmento interior a la ventana rectangular."
+   "text": "Un clic en una cabina, o la tecla Tab, la elige. El panel de matrices ({fig:matrices}) muestra la matriz del rayo $T(c)\\,R_z(\\theta)$ y la de la cabina de la ecuación {eq:rueda}; la columna de traslación de la segunda es la posición del ancla, que coincide con la de la vista previa."
   },
   {
    "type": "figure",
-   "key": "recorte",
-   "file": "r_11_recorte.png",
-   "title": "Recorte de un segmento contra una ventana rectangular",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 9.0
+   "key": "matrices",
+   "file": "r_08_matrices.png",
+   "title": "Matrices del rayo y de la cabina elegida",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 14.0
   },
   {
    "type": "heading",
    "level": 3,
-   "text": "4.2.3. Transformaciones bidimensionales y tridimensionales"
+   "text": "4.3.4. Editor del carrusel"
   },
   {
    "type": "paragraph",
-   "text": "La capa Matrices 2D superpone una figura y su imagen bajo identidad, traslación, rotación, escala, reflexión o cizalla, y muestra la matriz de 3 × 3 ({fig:mat2})."
+   "text": "El alzado ({fig:carrusel}) muestra la estructura de perfil y el techo como silueta: cada franja vertical es un gajo de la revolución visto de lado, con bordes en $x = R\\cos\\theta_k$. Los controles $P_0$ a $P_3$ se arrastran, y sobre la curva se dibujan los niveles de De Casteljau para el valor de $t$ elegido con la rueda del ratón o los corchetes, en pasos de 0,05. El panel de parámetros cambia los caballos, la velocidad, los gajos y el tono de cada color de la lona en pasos de 15°, y el panel de teoría muestra su conversión a RGB. La vista previa ({fig:techo3d}) muestra el techo resultante."
   },
   {
    "type": "figure",
-   "key": "mat2",
-   "file": "r_08_matrices2d.png",
-   "title": "Rotación de 35° de una figura y su matriz homogénea",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 8.0
-  },
-  {
-   "type": "paragraph",
-   "text": "La capa Matrices 3D aplica a un cubo traslación, rotación, escala o la composición de la ecuación {eq:trs} mediante transforms3d.py ({fig:mat3}). El cubo se dibuja con la proyección oblicua de la ecuación {eq:oblicua}, que conserva la forma de las caras paralelas al plano $XY$. La leyenda de la interfaz la identifica como proyección oblicua."
-  },
-  {
-   "type": "equation",
-   "key": "oblicua",
-   "tex": "x' = 2,2\\,(x - 0,58z), \\quad y' = 2,2\\,(y + 0,38z)"
+   "key": "carrusel",
+   "file": "r_12_carrusel.png",
+   "title": "Perfil del techo con la construcción de De Casteljau en t = 0,35",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "figure",
-   "key": "mat3",
-   "file": "r_09_matrices3d.png",
-   "title": "Composición T·R·S sobre un cubo y matriz de 4 × 4",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 8.0
+   "key": "techo3d",
+   "file": "r_12_vista.png",
+   "title": "Techo de revolución editado, con diez caballos y ocho gajos",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 11.0
   },
   {
    "type": "heading",
    "level": 3,
-   "text": "4.2.4. Color"
+   "text": "4.3.5. Editor del plano"
   },
   {
    "type": "paragraph",
-   "text": "color_models.py valida los rangos y convierte entre RGB y HSV con el módulo colorsys, expresando el tono en grados. La capa de color muestra seis tonos con saturación 0,72 y valor 0,92, convertidos a RGB y de vuelta a HSV ({fig:color})."
+   "text": "La vista superior ({fig:plano}) dibuja senderos, laguna, atracciones y casetas como referencia, junto con el cerco, los postes y los parterres. Un clic en un espacio vacío agrega un poste; los postes interiores a la envolvente se dibujan huecos. Un parterre se arrastra para trasladarlo, y los corchetes y las teclas − y + lo giran en pasos de 15° y lo escalan por un factor de 1,1. Su panel ({fig:parterre_panel}) muestra la matriz de la ecuación {eq:zona}, el área original, el área conservada dentro del cerco y el número de baldosas. En la escena ({fig:parterre3d}) el parterre queda cortado en la línea del cerco. La {tab:zonas} resume la configuración inicial."
   },
   {
    "type": "figure",
-   "key": "color",
-   "file": "r_10_color.png",
-   "title": "Muestras de tono definidas en HSV y convertidas a RGB",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 10.0
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.2.5. Superficie de Bézier"
-  },
-  {
-   "type": "paragraph",
-   "text": "La capa Superficie de Bézier dibuja con la proyección oblicua de la ecuación {eq:oblicua} la red de control, los dieciséis controles y nueve curvas isoparamétricas en cada dirección, evaluadas con bezier_patch_point de surfaces.py ({fig:superficie}). La tecla X alterna tres redes: colina, silla de montar y lona."
+   "key": "plano",
+   "file": "r_13_plano.png",
+   "title": "Plano con el cerco ampliado y un parterre girado y escalado",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "figure",
-   "key": "superficie",
-   "file": "r_16_superficie.png",
-   "title": "Parche bicúbico de Bézier con su red de control",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 9.0
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.2.6. Sólidos CSG"
-  },
-  {
-   "type": "paragraph",
-   "text": "La capa Sólidos CSG combina tres regiones del plano: una plaza rectangular A, una glorieta circular B y una fuente circular C. La tecla X recorre A unión B, A intersección B, A menos B y (A unión B) menos C. csg.py clasifica el centro de cada una de las 1600 celdas de 0,5 unidades y polygonize extrae la frontera ({fig:csg}). La misma función de poligonización genera la bóveda de la sección 3.5.2."
+   "key": "parterre_panel",
+   "file": "r_13_panel.png",
+   "title": "Panel del parterre seleccionado con su matriz homogénea",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "figure",
-   "key": "csg",
-   "file": "r_17_csg.png",
-   "title": "Operación (A unión B) menos C: celdas interiores y frontera extraída",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 9.0
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.2.7. Recorte de polígonos y relleno"
-  },
-  {
-   "type": "paragraph",
-   "text": "La capa Zonas recorta tres zonas del parque (una plaza, una laguna y una parcela) contra la envolvente convexa calculada en la capa Plano, con sutherland_hodgman de clipping.py. Después rellena cada zona recortada con scanline_fill de raster.py. La tecla X cambia la ventana por un rectángulo, y un clic en el plano agrega un punto al contorno, lo que modifica la ventana y el recorte al instante. En la configuración inicial se conservan 319 de las 451 unidades cuadradas de las zonas y se rellenan 331 píxeles ({fig:zonas})."
-  },
-  {
-   "type": "figure",
-   "key": "zonas",
-   "file": "r_20_zonas.png",
-   "title": "Zonas recortadas contra la envolvente del parque y rellenadas por líneas de barrido",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 9.5
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.2.8. Representación por fronteras"
-  },
-  {
-   "type": "paragraph",
-   "text": "brep.py construye cada sólido con sus vértices y caras, genera las semiaristas y comprueba si la superficie es cerrada, si está orientada de forma consistente y cuál es su género. La capa B-rep dibuja el sólido elegido con la proyección oblicua, marca en otro color las aristas abiertas y muestra el balance de Euler ({fig:brep}). La {tab:brep} resume los tres sólidos de la demostración: la caseta tiene la forma de los quioscos del parque, el bloque con túnel es un sólido de género 1 y la caja sin una cara es una malla abierta."
-  },
-  {
-   "type": "figure",
-   "key": "brep",
-   "file": "r_21_brep.png",
-   "title": "Caseta representada por fronteras y balance de la fórmula de Euler",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 9.0
+   "key": "parterre3d",
+   "file": "r_15_parterre_3d.png",
+   "title": "Parterre recortado por el cerco y rellenado con baldosas",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "table",
-   "key": "brep",
-   "title": "Sólidos de la capa B-rep",
+   "key": "zonas",
+   "title": "Parterres de la configuración inicial",
    "headers": [
-    "Sólido",
-    "V",
-    "E",
-    "F",
-    "V − E + F",
-    "Resultado"
+    "Parterre",
+    "Área original",
+    "Área dentro del cerco",
+    "Baldosas"
    ],
    "rows": [
     [
-     "Caseta (prisma pentagonal)",
-     "10",
-     "15",
-     "7",
-     "2",
-     "Cerrada y orientada, género 0"
+     "Jardín oeste",
+     "16,8 m²",
+     "12,2 m²",
+     "52"
     ],
     [
-     "Bloque con túnel",
-     "16",
-     "32",
-     "16",
-     "0",
-     "Cerrado y orientado, género 1"
+     "Jardín este",
+     "13,6 m²",
+     "9,9 m²",
+     "43"
     ],
     [
-     "Caja sin una cara",
-     "8",
-     "12",
-     "5",
-     "1",
-     "No válida: 4 aristas abiertas"
+     "Parterre sur",
+     "15,4 m²",
+     "10,2 m²",
+     "39"
     ]
    ],
    "widths": [
-    5.0,
-    1.2,
-    1.2,
-    1.2,
-    2.3,
-    4.9
+    4.8,
+    3.6,
+    4.4,
+    3.0
    ],
-   "note": null
+   "note": "Valores calculados por la batería de pruebas con el cerco inicial de ocho postes."
+  },
+  {
+   "type": "paragraph",
+   "text": "Al hacer clic en una caseta, el panel ({fig:caseta}) muestra el balance de Euler del techo B-rep descrito en la sección 3.6."
+  },
+  {
+   "type": "figure",
+   "key": "caseta",
+   "file": "r_14_caseta.png",
+   "title": "Panel de una caseta con la verificación de su techo B-rep",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "4.3. Cámaras y proyecciones"
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.3.1. Cámara orbital"
+   "text": "4.4. Cámaras y proyecciones"
   },
   {
    "type": "paragraph",
-   "text": "La vista exterior orbita alrededor de un objetivo $T$ con distancia $d$, rumbo $\\psi$ e inclinación $\\theta$. El ojo se calcula con la ecuación {eq:ojo} y gluLookAt construye la matriz de vista."
+   "text": "La vista exterior orbita alrededor de un objetivo $T$ con distancia $d$, rumbo $\\psi$ e inclinación $\\theta$. El ojo se calcula con la ecuación {eq:ojo} y gluLookAt construye la matriz de vista. Arrastrar el ratón cambia los ángulos y la rueda multiplica la distancia por 0,9 en cada paso, entre 8 y 58 m; las transiciones se suavizan con la ecuación {eq:suave}. Las vistas previas de los editores usan la misma fórmula con su propio objetivo."
   },
   {
    "type": "equation",
@@ -1035,61 +1087,50 @@
    "tex": "E = T + d\\,(\\cos\\theta\\,\\sin\\psi, \\sin\\theta, \\cos\\theta\\,\\cos\\psi)"
   },
   {
-   "type": "paragraph",
-   "text": "Arrastrar el ratón cambia los ángulos y la rueda multiplica la distancia por 0,9 en cada paso, entre 8 y 58 unidades. Las transiciones se suavizan con la ecuación {eq:suave}, aplicada a la distancia, los ángulos y el objetivo."
-  },
-  {
    "type": "equation",
    "key": "suave",
    "tex": "c \\leftarrow c + (c_{meta} - c)(1 - e^{-7\\Delta t})"
   },
   {
-   "type": "heading",
-   "level": 3,
-   "text": "4.3.2. Cámaras a bordo"
-  },
-  {
    "type": "paragraph",
-   "text": "La cámara a bordo toma la posición y orientación del asiento. En el vagón, el ojo se sitúa 0,77 sobre la pose del coche y el rumbo apunta a la posición del riel 2,25 unidades más adelante; el vector vertical se inclina un 55 % del peralte. En la rueda y el carrusel se parte de las ecuaciones {eq:rueda} y {eq:caballo}. Los campos visuales son de 65°, 70° y 66°, respectivamente. La mirada con el ratón se limita a ±1,45 radianes en horizontal y ±0,62 en vertical, y la tecla Tab cambia de cabina o caballo. La {fig:vagon} muestra la vista desde el primer vagón."
+   "text": "La cámara a bordo toma la pose del asiento. En el vagón, el ojo se sitúa 0,77 m sobre la pose del coche, el rumbo apunta a la posición del riel 2,25 m más adelante y el vector vertical se inclina un 55 % del peralte; una pastilla muestra la velocidad y la altura ({fig:vagon}). En la rueda se usa la matriz de la ecuación {eq:rueda} ({fig:cabina}) y en el carrusel la ecuación {eq:caballo}. La mirada con el ratón se limita a ±1,45 radianes en horizontal y ±0,62 en vertical, y Tab cambia de cabina o caballo dentro del número configurado."
   },
   {
    "type": "figure",
    "key": "vagon",
-   "file": "04_camara_vagon.png",
-   "title": "Vista desde el primer vagón de la montaña rusa",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 12.5
+   "file": "r_04_camara_vagon.png",
+   "title": "Vista desde el primer vagón, con velocidad y altura",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
-   "type": "heading",
-   "level": 3,
-   "text": "4.3.3. Perspectiva y ortografía"
+   "type": "figure",
+   "key": "cabina",
+   "file": "r_10_cabina.png",
+   "title": "Vista desde una cabina de la rueda ampliada",
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "paragraph",
-   "text": "La vista exterior usa gluPerspective con un campo visual de 47° y planos cercano y lejano de 0,08 y 170. La tecla O alterna con una proyección ortográfica de semialtura max(4; 0,40 d). La {fig:orto} muestra la misma escena sin reducción de tamaño por profundidad."
+   "text": "La vista exterior usa gluPerspective con un campo visual de 47° y planos cercano y lejano de 0,08 y 170. La tecla O alterna con una proyección ortográfica de semialtura max(4; 0,40 d) ({fig:orto})."
   },
   {
    "type": "figure",
    "key": "orto",
-   "file": "03_ortografica.png",
+   "file": "r_03_ortografica.png",
    "title": "Parque observado con proyección ortográfica",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 12.5
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "4.4. Renderizado y apariencia"
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.4.1. Iluminación y niebla"
+   "text": "4.5. Renderizado y apariencia"
   },
   {
    "type": "paragraph",
-   "text": "El escenario combina la configuración de la {tab:luces}. Las fuentes puntuales se atenúan con la ecuación {eq:atenua}, donde $r$ es la distancia, y la niebla lineal mezcla el color con el del horizonte según la ecuación {eq:niebla}, donde $z$ es la distancia a la cámara y $z_i$ y $z_f$ son el inicio y el fin."
+   "text": "El escenario combina la configuración de la {tab:luces}. Las fuentes puntuales se atenúan con la ecuación {eq:atenua}, donde $r$ es la distancia, y la niebla lineal mezcla el color con el del horizonte según la ecuación {eq:niebla}. La {fig:noche} muestra el modo nocturno."
   },
   {
    "type": "table",
@@ -1150,25 +1191,16 @@
    "tex": "f = \\frac{z_f - z}{z_f - z_i}, \\quad f \\in [0, 1]"
   },
   {
-   "type": "paragraph",
-   "text": "La {fig:noche} muestra el modo nocturno, con cielo estrellado, luces cálidas y bombillas emisivas."
-  },
-  {
    "type": "figure",
    "key": "noche",
-   "file": "02_parque_noche.png",
+   "file": "r_02_parque_noche.png",
    "title": "Iluminación nocturna del parque",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 15.0
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.4.2. Sombreado, visibilidad y sombras"
+   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "paragraph",
-   "text": "La tecla G alterna GL_FLAT y GL_SMOOTH, Z activa la prueba de profundidad y M muestra el modo de malla. El descarte de caras posteriores permanece activo en la escena. Las sombras de las atracciones se obtienen proyectando su geometría sobre el plano $y = 0,046$ en la dirección de la luz principal, $(-0,44;\\,0,83;\\,0,46)$, con la matriz de la ecuación {eq:sombra}. El búfer stencil marca los píxeles cubiertos para oscurecerlos una sola vez. Se dibujan de día, con profundidad activa, sin modo de malla y si hay stencil."
+   "text": "La tecla G alterna GL_FLAT y GL_SMOOTH, Z activa la prueba de profundidad y M muestra el modo de malla. Las sombras de las atracciones se obtienen proyectando su geometría sobre el plano $y = 0,046$ en la dirección de la luz principal con la matriz de la ecuación {eq:sombra}; el búfer stencil marca los píxeles cubiertos para oscurecerlos una sola vez. Los objetos fijos tienen además sombras de contacto. Ninguna de las dos técnicas calcula sombras sobre receptores arbitrarios ni iluminación global."
   },
   {
    "type": "equation",
@@ -1177,50 +1209,41 @@
   },
   {
    "type": "paragraph",
-   "text": "Además, los objetos fijos tienen sombras de contacto: discos semitransparentes bajo su base. Ninguna de las dos técnicas calcula sombras sobre receptores arbitrarios ni iluminación global."
-  },
-  {
-   "type": "heading",
-   "level": 3,
-   "text": "4.4.3. Texturas"
-  },
-  {
-   "type": "paragraph",
-   "text": "El césped, la piedra y el ladrillo se generan por código como mapas de bits de 256 o 128 píxeles de lado; si existe brick_sample.png, la función load_texture lo carga desde assets y sustituye al ladrillo generado (Pygame, s. f.-b). Si la imagen falta o está dañada, load_texture informa el error y devuelve None; la escena conserva entonces el ladrillo generado en lugar de interrumpirse. Las texturas se repiten (GL_REPEAT) y usan mipmaps con filtrado trilineal. Los textos de la interfaz y los letreros también se convierten en texturas. La tecla T permite comparar la escena con y sin material."
+   "text": "El césped, la piedra y el ladrillo se generan por código como mapas de bits; si existe brick_sample.png, load_texture lo carga y sustituye al ladrillo generado (Pygame, s. f.-b). Si la imagen falta o está dañada, la función devuelve None y la escena conserva el material generado. Las texturas se repiten (GL_REPEAT) y usan mipmaps con filtrado trilineal. La tecla T permite comparar la escena con y sin material."
   },
   {
    "type": "heading",
    "level": 2,
-   "text": "4.5. Interacción"
+   "text": "4.6. Interacción"
   },
   {
    "type": "paragraph",
-   "text": "La {tab:controles} reúne los controles; la mayoría tiene además un botón en pantalla. La selección de atracciones se hace desde el panel o con el teclado, sin selección por rayo sobre los modelos. La edición se mantiene en memoria: Restaurar recupera el modelo inicial y no hay guardado de planos."
+   "text": "La {tab:controles} reúne los controles; la mayoría tiene además un botón en pantalla. La edición se mantiene en memoria: Restaurar recupera los valores iniciales de cada editor y no hay guardado en disco."
   },
   {
    "type": "table",
    "key": "controles",
    "title": "Controles principales",
    "headers": [
-    "Vista",
+    "Página",
     "Control",
     "Acción"
    ],
    "rows": [
     [
      "Todas",
-     "P, E, A, H",
-     "Parque, editor, temario y ayuda"
+     "P; H; E",
+     "Parque; ayuda; editor de la atracción elegida"
     ],
     [
      "Parque",
      "1, 2, 3; Inicio",
-     "Enfocar atracción; vista general"
+     "Ver una atracción; vista general"
     ],
     [
      "Parque",
-     "C; Tab",
-     "Subir o bajar; cambiar de asiento"
+     "C; Tab; Esc",
+     "Subir o bajar; cambiar de asiento; bajar"
     ],
     [
      "Parque",
@@ -1234,36 +1257,51 @@
     ],
     [
      "Parque",
-     "Espacio; − y +",
-     "Pausa; ritmo del tren"
+     "Espacio; − y +; F11",
+     "Pausa; escala de tiempo; pantalla completa"
     ],
     [
-     "Parque",
-     "F11 o I",
-     "Vista inmersiva sin paneles"
+     "Montaña rusa",
+     "Arrastre; clic en el riel; clic derecho o Supr",
+     "Mover, agregar y quitar controles"
     ],
     [
-     "Editor",
-     "B; X",
-     "Cambiar capa; cambiar transformación, superficie, operación, ventana o sólido"
+     "Montaña rusa",
+     "Rueda o [ ]",
+     "Altura del control elegido"
     ],
     [
-     "Editor",
-     "V o C; F; R",
-     "Recorte; suavizado; restaurar"
+     "Rueda",
+     "Botones − y +; clic o Tab",
+     "Parámetros y algoritmos; elegir cabina"
     ],
     [
-     "Editor",
-     "Arrastre; [ y ]",
-     "Mover un control; cambiar su altura"
+     "Carrusel",
+     "Arrastre; rueda o [ ]",
+     "Perfil del techo; parámetro t"
+    ],
+    [
+     "Plano",
+     "Clic; arrastre; clic derecho o Supr",
+     "Agregar, mover y quitar postes; mover parterres"
+    ],
+    [
+     "Plano",
+     "[ ]; − y +",
+     "Girar y escalar el parterre elegido"
+    ],
+    [
+     "Editores",
+     "C; R; Esc",
+     "Probar; restaurar; volver al parque"
     ]
    ],
    "widths": [
-    2.4,
-    4.0,
-    9.4
+    2.6,
+    5.6,
+    7.6
    ],
-   "note": "Esc sale de la vista inmersiva o de la cámara a bordo; en otro caso cierra la aplicación."
+   "note": "En la página Parque, Esc baja de la atracción; si no se está a bordo, cierra la aplicación."
   },
   {
    "type": "chapter",
@@ -1276,7 +1314,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La validación combina dos procedimientos. La batería automatizada abre un contexto OpenGL real con la ventana oculta, llama a las funciones geométricas, envía eventos a los controladores y comprueba que no haya errores de OpenGL en los estados dibujados. La revisión manual observa acciones en la ventana de Windows. La versión descrita en este informe se probó el 29 de noviembre de 2026 en el entorno de la {tab:entorno}. A los sesenta casos anteriores se añadieron once para CSG, la bóveda, las superficies, el recorte de polígonos, el relleno, la B-rep, las capas nuevas, el rótulo de la proyección y las texturas dañadas."
+   "text": "La validación usa una batería automatizada que abre un contexto OpenGL real con la ventana oculta, llama a las funciones geométricas, envía eventos de teclado y ratón a la aplicación y comprueba que no queden errores de OpenGL en los estados dibujados. Los clics se envían en las coordenadas de los botones y controles dibujados, por lo que también se verifica que las áreas activas coincidan con la interfaz. La versión descrita se probó el 30 de noviembre de 2026 en el entorno de la {tab:entorno}. Además, las capturas del informe se generaron a 1360 × 820 píxeles y se revisaron también a 980 × 650, el tamaño lógico mínimo."
   },
   {
    "type": "table",
@@ -1289,11 +1327,11 @@
    "rows": [
     [
      "Fecha de validación",
-     "29 de noviembre de 2026"
+     "30 de noviembre de 2026"
     ],
     [
      "Python y Pygame",
-     "3.12.4 y 2.6.1"
+     "3.12.0 y 2.6.1"
     ],
     [
      "OpenGL y PyOpenGL",
@@ -1301,19 +1339,15 @@
     ],
     [
      "Dispositivo",
-     "Intel(R) Iris(R) Xe Graphics"
+     "Intel(R) UHD Graphics 620"
     ],
     [
      "Capturas del renderizado",
-     "1360 × 820 píxeles"
+     "19 estados a 1360 × 820 píxeles"
     ],
     [
      "Trayectoria inicial",
-     "25 controles y 501 muestras"
-    ],
-    [
-     "Longitud muestreada",
-     "104,532783 unidades de escena"
+     "25 controles y 501 muestras; 104,532783 m"
     ]
    ],
    "widths": [
@@ -1329,7 +1363,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Se aprobaron los 71 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
+   "text": "Se aprobaron los 67 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
   },
   {
    "type": "table",
@@ -1342,44 +1376,44 @@
    "rows": [
     [
      "Navegación",
-     "Parque, editor, temario, ayuda y sus botones"
+     "Barra superior, teclas de página, botones Editar y tecla E"
     ],
     [
-     "Atracciones",
-     "Selección, cámaras y ciclos completos de asientos"
-    ],
-    [
-     "Animación",
-     "Pausa, reanudación, avance y límites de velocidad"
+     "Página Parque",
+     "Ver, Subir y Bajar, ciclos de asientos, interruptores de Vista, pausa y escala de tiempo"
     ],
     [
      "Cámaras",
-     "Órbita, zoom, mirada y retorno a la vista general"
+     "Órbita, acercamiento, mirada a bordo, proyección, pantalla completa y vista general"
     ],
     [
-     "Editor",
-     "Capas, matrices, recorte, suavizado, controles y restauración"
+     "Montaña rusa",
+     "Arrastre, inserción y borrado de controles, alturas, límites, física y subidas sin energía"
     ],
     [
-     "Renderizado",
-     "Día, noche, textura, malla, proyección, profundidad, sombreado y stencil"
+     "Rueda",
+     "Matrices, rasterización en todas las resoluciones, parámetros, selección y prueba de cabina"
+    ],
+    [
+     "Carrusel",
+     "De Casteljau, derivada, perfil, parámetros, tono HSV, t y prueba de caballo"
+    ],
+    [
+     "Plano",
+     "Postes y envolvente, parterres, recorte, relleno, casetas y restauración"
     ],
     [
      "Geometría",
-     "Líneas, circunferencias, curvas, Graham, recorte, matrices y color"
+     "Rasterización, relleno, recorte, Graham, matrices, color, CSG, Bézier y B-rep"
     ],
     [
-     "Modelado",
-     "CSG, extrusión, bóveda, superficie de Bézier, recorte de polígonos, relleno, B-rep y texturas dañadas"
-    ],
-    [
-     "Ventana",
-     "Redimensionado, coordenadas lógicas y cierre"
+     "Renderizado y ventana",
+     "Estado de OpenGL, día y noche, stencil, texturas, redimensionado y salida"
     ]
    ],
    "widths": [
-    3.4,
-    12.4
+    3.6,
+    12.2
    ],
    "note": null
   },
@@ -1398,111 +1432,87 @@
    ],
    "rows": [
     [
-     "Composición 2D",
-     "Rotar (1, 0) 90° y trasladar (1, 2)",
-     "(1, 3)"
+     "Velocidad por energía",
+     "40 muestras después de la cima",
+     "Igual a la ecuación {eq:energia} (error < 1e−9)"
     ],
     [
-     "Cizalla 2D",
-     "(2, 3) con factor 1 en x",
-     "(5, 3)"
+     "Circuito inicial",
+     "Simulación de una vuelta",
+     "Máximo 10,35 m/s y vuelta de 20,3 s"
     ],
     [
-     "Composición 3D",
-     "(1, 1, 1): escala (2, 3, 4) y traslación (1, 0, 0)",
-     "(3, 3, 4)"
+     "Subida sin energía",
+     "Controles P17 a P19 a 7,6 m",
+     "Un punto detectado; velocidad ≥ 1,2 m/s"
     ],
     [
-     "Cohen–Sutherland",
-     "Segmento (−2, 0)–(2, 0), ventana [−1, 1]²",
-     "(−1, 0)–(1, 0)"
+     "Controles del circuito",
+     "Borrar 40 controles",
+     "Quedan 6 (mínimo)"
     ],
     [
-     "Cohen–Sutherland",
-     "Segmento (2, 2)–(3, 3), misma ventana",
-     "Rechazado"
+     "Cabina de la rueda",
+     "Ángulos 0°, 37° y 200°",
+     "Ancla igual a la fórmula trigonométrica; bloque 3 × 3 = I"
     ],
     [
-     "Curva de Koch",
-     "Segmento con profundidad 3",
-     "65 puntos"
+     "De Casteljau",
+     "Perfil del techo, t ∈ {0; 0,3; 0,5; 0,77; 1}",
+     "Igual a Bernstein (error < 1e−12)"
     ],
     [
-     "Límites de edición",
-     "Control en (500, −500)",
-     "(18,5; −18,5)"
+     "Derivada de Bézier",
+     "t = 0,4",
+     "Igual a la diferencia central numérica"
     ],
     [
-     "Límites de altura",
-     "999 y −999",
-     "8,30 y 1,30"
+     "Techo del carrusel",
+     "Radio 1,4 m",
+     "Altura 3,042 m"
     ],
     [
-     "Velocidad",
-     "40 pulsaciones de + y luego de −",
-     "Máximo 0,25 y mínimo 0,01"
+     "Cerco",
+     "Poste en (0; −6)",
+     "La envolvente no cambia"
     ],
     [
-     "Lista de contorno",
-     "30 puntos añadidos",
-     "Conserva 20"
+     "Parterres",
+     "Configuración inicial",
+     "Áreas de la {tab:zonas}; baldosas en la rejilla de 0,5 m"
     ],
     [
-     "Periodicidad",
-     "P(q) frente a P(q + 1)",
-     "Diferencia menor que 1e−8"
+     "Techo B-rep",
+     "Prisma triangular",
+     "V − E + F = 6 − 9 + 5 = 2; normales unitarias"
     ],
     [
-     "Conversión de color",
-     "RGB → HSV → RGB",
-     "Error menor que 1e−12"
+     "Sutherland–Hodgman",
+     "Triángulo de área 150 contra el cuadrado [0, 10]²",
+     "Área recortada 87,5"
     ],
     [
-     "CSG y marching squares",
-     "Círculo de radio 1, celdas de 0,03",
-     "Área y perímetro con error menor que 1 %"
+     "Relleno scan-line",
+     "Polígono convexo y cóncavo",
+     "Mismos píxeles que la regla par-impar"
     ],
     [
      "Bóveda CSG",
      "Árbol de la ecuación {eq:boveda}",
-     "Área del perfil con error menor que 1 %; normales unitarias"
-    ],
-    [
-     "Parche de Bézier",
-     "Red plana a altura 2",
-     "Altura 2 y normal vertical en todo punto"
+     "Área con error < 1 %; 528 segmentos y 5318 triángulos"
     ],
     [
      "Textura dañada",
      "Archivo que no es imagen y archivo ausente",
      "Devuelve None sin interrumpir"
-    ],
-    [
-     "Sutherland–Hodgman",
-     "Triángulo de área 150 contra el cuadrado [0, 10]²",
-     "Polígono recortado de área 87,5"
-    ],
-    [
-     "Relleno scan-line",
-     "Tres polígonos, uno cóncavo y una estrella",
-     "Mismos píxeles que la regla par-impar"
-    ],
-    [
-     "B-rep",
-     "Caseta, bloque con túnel y caja abierta",
-     "χ = 2, χ = 0 (género 1) y 4 aristas abiertas"
     ]
    ],
    "widths": [
-    3.6,
-    7.6,
-    4.6
+    3.8,
+    5.8,
+    6.2
    ],
    "note": null
-  },
-  {
-   "type": "paragraph",
-   "text": "Además, la primera y la última muestra del circuito coinciden y las distancias acumuladas son estrictamente crecientes."
   },
   {
    "type": "heading",
@@ -1511,19 +1521,11 @@
   },
   {
    "type": "paragraph",
-   "text": "En una revisión manual anterior, sobre la versión previa a esta revisión, se observaron once comportamientos en la ventana real: pausa, selección de la rueda, subida a la cabina, mirada por arrastre, navegación al editor, edición de un control, cambio de capa, recorte, restauración, alta de un punto del contorno y maximización. Con la herramienta de control de escritorio no se generaron eventos de teclado para C, Tab y F11; esas rutas solo están verificadas por las pruebas automatizadas. Esa revisión manual no se repitió para la versión actual; las capas nuevas están cubiertas por la batería automatizada."
+   "text": "La interfaz se revisó con capturas de todas las páginas a 1360 × 820 y 980 × 650 píxeles. A partir de esa revisión se separaron etiquetas que se superponían, se movieron los avisos al interior de los tableros y se reservó el color naranja para una sola acción principal por tarjeta. En las ventanas pequeñas, los paneles de teoría muestran solo las ideas que caben y la matriz del parterre se omite."
   },
   {
    "type": "paragraph",
-   "text": "A partir de lo observado se separaron las etiquetas de la capa de rasterización, se señalaron los botones activos y se ajustaron la luz y la niebla diurnas. La {fig:ajuste} muestra la rasterización con las etiquetas separadas y el recorte superpuesto."
-  },
-  {
-   "type": "figure",
-   "key": "ajuste",
-   "file": "r_15_raster_recorte.png",
-   "title": "Rasterización con etiquetas separadas y recorte superpuesto",
-   "note": "Recorte de una captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 9.0
+   "text": "La interacción se verificó con eventos sintéticos de Pygame enviados a los controladores, no con un teclado y un ratón físicos. Tampoco se verificó el resaltado de los botones al pasar el ratón, porque depende de la posición real del cursor. La revisión manual en Windows queda como recomendación."
   },
   {
    "type": "heading",
@@ -1532,7 +1534,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Los resultados muestran que las funciones examinadas se comportan como se definió y que los cálculos geométricos pueden verificarse sin depender de una imagen. La interpolación por longitud reduce la desigualdad de avance propia de un parámetro uniforme. Su alcance tiene los límites de la {tab:limitaciones}."
+   "text": "Los resultados muestran que las funciones examinadas se comportan como se definió y que los cálculos geométricos pueden verificarse sin depender de una imagen. Organizar la aplicación por atracciones hace que cada técnica tenga un efecto observable en la escena. Su alcance tiene los límites de la {tab:limitaciones}."
   },
   {
    "type": "table",
@@ -1545,7 +1547,7 @@
    "rows": [
     [
      "Física",
-     "El ritmo del tren es heurístico; no hay unidades, energía ni fricción"
+     "Masa puntual con rozamiento constante; sin aire, masa de vagones ni detención en el andén"
     ],
     [
      "Trayectoria",
@@ -1556,8 +1558,12 @@
      "La curva analítica es C², pero el movimiento usa una polilínea y direcciones aproximadas"
     ],
     [
+     "Plano",
+     "Las atracciones y el paisaje tienen posiciones fijas; solo se editan cerco, parterres y su forma"
+    ],
+    [
      "Modelado",
-     "CSG limitado a regiones planas y sólidos por extrusión; la B-rep cubre los sólidos de la demostración, no toda la escena"
+     "CSG limitado a regiones planas y extrusión; la B-rep cubre el techo de las casetas"
     ],
     [
      "Apariencia",
@@ -1565,15 +1571,11 @@
     ],
     [
      "Persistencia",
-     "Los planos editados no se guardan"
-    ],
-    [
-     "Superficies",
-     "Solo parches de Bézier; sin NURBS ni superficies recortadas"
+     "Las ediciones no se guardan al cerrar la aplicación"
     ],
     [
      "Validación",
-     "Un solo equipo; sin medición de cuadros por segundo, usuarios ni sesiones prolongadas"
+     "Un solo equipo; eventos sintéticos; sin medición de cuadros por segundo ni pruebas con usuarios"
     ]
    ],
    "widths": [
@@ -1594,12 +1596,12 @@
   {
    "type": "numbered",
    "items": [
-    "El editor reúne rasterización, relleno, envolvente convexa, recorte de segmentos y polígonos, transformaciones, color, superficies de Bézier, CSG y B-rep en una misma interfaz, y muestra el resultado de cada cálculo.",
-    "La B-spline cúbica periódica permite modificar localmente el circuito y su altura, y la tabla de longitudes acumuladas convierte el progreso en una posición sobre el recorrido.",
-    "Las atracciones se animan con parámetros temporales y jerarquías de transformaciones; compartir las poses de los asientos entre mallas y cámaras mantiene ambas sincronizadas.",
-    "Las superficies de Bézier y el árbol CSG forman parte de la escena: los toldos son parches bicúbicos y la bóveda se obtiene de una diferencia de regiones extruida, no de caras escritas a mano.",
-    "Los controles de proyección, profundidad, textura, iluminación, sombreado y malla permiten comparar sus efectos sobre una misma escena.",
-    "Los setenta y un casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
+    "Organizar la aplicación en una página de recorrido y un editor por atracción convierte cada técnica en una herramienta con efecto en la escena, en lugar de una demostración aislada.",
+    "La B-spline cúbica periódica permite modificar localmente el circuito, y la conservación de la energía con rozamiento produce velocidades coherentes con la altura y detecta subidas imposibles.",
+    "Las matrices homogéneas propias colocan las cabinas de la rueda; la rotación inversa del extremo del rayo explica por qué la cabina permanece vertical y el mismo resultado se ve en el panel y en la escena.",
+    "De Casteljau, la derivada de Bézier y la revolución del perfil generan el techo del carrusel y sus normales a partir de cuatro controles editables.",
+    "La envolvente convexa del cerco es también la ventana convexa que Sutherland–Hodgman necesita, y el relleno scan-line se materializa como baldosas en la escena.",
+    "Los sesenta y siete casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
    ]
   },
   {
@@ -1610,9 +1612,10 @@
   {
    "type": "bullets",
    "items": [
-    "Repetir la revisión manual en Windows sobre la versión actual, con teclado físico, otros equipos y controladores gráficos, y medir tiempos de cuadro con un protocolo definido.",
-    "Incorporar detección de cruces y radios mínimos durante la edición de la trayectoria.",
-    "Extender el modelado a CSG entre mallas tridimensionales, aplicar la B-rep a toda la escena e incorporar superficies NURBS."
+    "Realizar la revisión manual en Windows con teclado y ratón físicos, en otros equipos y controladores, y medir tiempos de cuadro con un protocolo definido.",
+    "Guardar y cargar las ediciones de cada atracción y del plano.",
+    "Incorporar detección de cruces y radios mínimos en el editor de la montaña rusa, y una detención programada en el andén.",
+    "Extender el modelado a CSG entre mallas tridimensionales y aplicar la B-rep a más elementos de la escena."
    ]
   },
   {
@@ -1641,6 +1644,10 @@
     [
      "Hachenberger, P., y Kettner, L. (s. f.).",
      "3D Boolean operations on Nef polyhedra User manual. CGAL. Recuperado el 27 de noviembre de 2026, de https://doc.cgal.org/latest/Nef_3/index.html"
+    ],
+    [
+     "Halliday, D., Resnick, R., y Walker, J. (2014).",
+     "*Fundamentals of physics* (10.ª ed.). Wiley."
     ],
     [
      "Hert, S., y Schirra, S. (s. f.).",
@@ -1708,7 +1715,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La {tab:guion} propone un orden de exposición. La ayuda de la aplicación ({fig:diag}) muestra los controles y el dispositivo OpenGL detectado."
+   "text": "La {tab:guion} propone un orden de exposición. La página de ayuda ({fig:ayuda}) resume los controles y muestra el dispositivo OpenGL detectado."
   },
   {
    "type": "table",
@@ -1720,67 +1727,63 @@
    ],
    "rows": [
     [
-     "P y arrastre exterior",
-     "Escena general y cámara orbital"
+     "Arrastre y rueda en la página Parque",
+     "Escena general, cámara orbital y perspectiva"
     ],
     [
-     "E y clic en plano",
-     "Graham y puntos del contorno"
+     "Subir en la montaña rusa",
+     "Cámara a bordo, velocidad por energía y peralte"
     ],
     [
-     "B hasta Rasterización",
-     "Líneas y circunferencias discretas"
+     "Editar la montaña rusa y mover controles",
+     "B-spline, control local y color HSV por altura"
     ],
     [
-     "B hasta Matrices 2D o 3D y X",
-     "Matriz y efecto sobre la figura"
+     "Elevar una colina tardía",
+     "Conservación de la energía y subida sin energía"
     ],
     [
-     "B hasta Superficie, CSG, Zonas o B-rep y X",
-     "Superficies, CSG, recorte de polígonos, relleno y fórmula de Euler"
+     "Editar la rueda y bajar la resolución",
+     "Bresenham, DDA, punto medio, scan-line y aliasing"
     ],
     [
-     "V y F en editor",
-     "Recorte y suavizado"
+     "Elegir una cabina y Probar cabina",
+     "Matrices jerárquicas y cabina vertical"
     ],
     [
-     "Arrastre de control y [ ]",
-     "Edición de planta y altura"
+     "Editar el carrusel y mover t",
+     "De Casteljau, revolución y conversión HSV a RGB"
     ],
     [
-     "1, 2 o 3 y C",
-     "Selección de atracción y cámara a bordo"
+     "Plano: agregar postes dentro y fuera",
+     "Envolvente convexa de Graham"
     ],
     [
-     "Tab a bordo",
-     "Cambio de cabina o caballo"
+     "Plano: girar un parterre hasta el cerco",
+     "Matrices 2D, Sutherland–Hodgman y relleno en 3D"
     ],
     [
-     "O, M, T, L, Z y G",
-     "Proyección, malla, texturas, iluminación y sombreado"
+     "Plano: clic en una caseta",
+     "B-rep y fórmula de Euler"
     ],
     [
-     "Espacio, − y +",
-     "Pausa y ritmo de animación"
-    ],
-    [
-     "A y H",
-     "Temario y diagnóstico del contexto"
+     "O, M, T, L, Z y G en la página Parque",
+     "Proyección, malla, texturas, iluminación, visibilidad y sombreado"
     ]
    ],
    "widths": [
-    6.0,
-    9.8
+    7.0,
+    8.8
    ],
    "note": null
   },
   {
    "type": "figure",
-   "key": "diag",
-   "file": "14_diagnostico.png",
-   "title": "Vista de ayuda y diagnóstico del contexto gráfico",
-   "note": "Captura de la aplicación (29 de noviembre de 2026). Elaboración propia.",
-   "width": 11.5
+   "key": "ayuda",
+   "file": "17_ayuda.png",
+   "title": "Página de ayuda con los controles de cada página",
+   "note": "Captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "width": 13.0
   },
   {
    "type": "chapter",
@@ -1793,7 +1796,7 @@
   {
    "type": "test_matrix",
    "key": "matriz",
-   "title": "Resultados de los setenta y un casos automatizados"
+   "title": "Resultados de los sesenta y siete casos automatizados"
   },
   {
    "type": "chapter",
@@ -1801,89 +1804,81 @@
   },
   {
    "type": "paragraph",
-   "text": "El código corresponde a la rama mejoras-modelado-informe del repositorio del proyecto (Grupo 09, 2026b), derivada del commit abf4f64. Incluye el bitmap de ladrillo reparado, los ajustes de presentación de la sección 5.3, la división de módulos y las capas de superficie, CSG, zonas y B-rep. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto. Las capturas se reproducen con capturar_app.py y las pruebas con validar_funciones.py, ambos en esa carpeta. La {tab:codigo} relaciona conceptos y funciones."
+   "text": "El código corresponde a la rama rediseno-editores del repositorio del proyecto (Grupo 09, 2026b), commit 4fa4682, derivada de la versión anterior del informe. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto; las versiones anteriores del informe y de su fuente están en docs/informes/historico. Las capturas se reproducen con capturar_app.py, los recortes y diagramas con generar_figuras.py y las pruebas con validar_funciones.py. La {tab:codigo} relaciona conceptos y funciones."
   },
   {
    "type": "table",
    "key": "codigo",
    "title": "Correspondencia entre conceptos y código",
    "headers": [
-    "Elemento de informe",
+    "Elemento del informe",
     "Función o archivo"
    ],
    "rows": [
     [
-     "Curva y pesos de base",
-     "geometry/curves.py: bspline_point"
+     "B-spline y muestreo",
+     "geometry/curves.py: bspline_point, sample_bspline"
     ],
     [
-     "Búsqueda por distancia",
-     "scene/park.py: track_position"
+     "De Casteljau y derivada",
+     "geometry/curves.py: de_casteljau, bezier_tangent"
     ],
     [
-     "Orientación y peralte",
-     "track_direction y track_bank"
+     "Longitud y posición",
+     "scene/park.py: rebuild_track, track_position"
     ],
     [
-     "Ritmo de avance",
-     "ride_rate y tick"
+     "Velocidad por energía",
+     "scene/park.py: _compute_speeds, speed_at, tick"
     ],
     [
-     "Transformaciones 4 × 4",
-     "geometry/transforms3d.py"
+     "Edición del circuito",
+     "scene/park.py: insert_control_point, remove_control_point"
     ],
     [
-     "Color RGB y HSV",
-     "geometry/color_models.py"
+     "Matrices de la rueda",
+     "rides/seats.py: spoke_matrix, gondola_matrix"
+    ],
+    [
+     "Alzado rasterizado",
+     "rendering/wheel_editor.py: rasterize_wheel"
+    ],
+    [
+     "Techo de revolución",
+     "rides/carousel.py: canopy_samples, _carousel_canopy"
+    ],
+    [
+     "Cerco y parterres",
+     "scene/plan.py: fence_hull, clip_zone, fill_tiles"
+    ],
+    [
+     "Techo B-rep",
+     "geometry/brep.py: gable, face_normal; scenery/architecture.py: _brep_solid"
     ],
     [
      "Bóveda CSG",
-     "scenery/architecture.py: VAULT_PROFILE, vault_mesh y _pedestrian_arch"
+     "scenery/architecture.py: VAULT_PROFILE, vault_mesh"
     ],
     [
-     "Cámara y proyección",
-     "rendering/renderer.py: onboard_view y _begin_scene"
+     "Toldos de Bézier",
+     "scenery/architecture.py: awning_net; geometry/surfaces.py"
     ],
     [
-     "Carga de bitmap",
-     "assets.py: load_texture"
+     "Distribución de editores",
+     "rendering/editor_base.py: EditorPageMixin"
     ],
     [
-     "Editor",
-     "rendering/studio.py: EditorMixin"
+     "Tema visual",
+     "rendering/theme.py; rendering/interface.py"
     ],
     [
-     "Operaciones CSG y poligonización",
-     "geometry/csg.py"
-    ],
-    [
-     "Superficie de Bézier",
-     "geometry/surfaces.py"
-    ],
-    [
-     "Toldos",
-     "scenery/architecture.py: awning_net y _awning"
-    ],
-    [
-     "Recorte de polígonos",
-     "geometry/clipping.py: sutherland_hodgman"
-    ],
-    [
-     "Relleno",
-     "geometry/raster.py: scanline_fill"
-    ],
-    [
-     "B-rep y fórmula de Euler",
-     "geometry/brep.py"
-    ],
-    [
-     "Capas del editor",
-     "rendering/studio.py: _studio_surface, _studio_csg, _studio_zones y _studio_brep"
+     "Cámaras y proyección",
+     "rendering/renderer.py: onboard_view, _begin_scene"
     ]
    ],
    "widths": [
-    6.0,
-    9.8
+    5.4,
+    10.4
    ],
    "note": "Las rutas son relativas a la carpeta park3d."
   },
@@ -1905,8 +1900,8 @@
    ],
    "rows": [
     [
-     "B-spline convertida a Bézier con De Casteljau",
-     "Base B-spline directa; Bézier separada por Bernstein"
+     "B-spline convertida a Bézier",
+     "Base B-spline directa; De Casteljau en el techo del carrusel"
     ],
     [
      "Derivada analítica y transporte paralelo",
@@ -1914,7 +1909,7 @@
     ],
     [
      "Conservación de energía y fricción",
-     "Regla heurística dependiente de pendiente y estación"
+     "Implementada con masa puntual y rozamiento constante"
     ],
     [
      "Cámara Catmull-Rom",
@@ -1922,24 +1917,20 @@
     ],
     [
      "Rueda modelada con NURBS",
-     "Aros y piezas poligonales con funciones trigonométricas"
+     "Aro poligonal; cabinas colocadas con matrices propias"
     ],
     [
      "Terreno con parches Bézier",
-     "Parches de Bézier en toldos y en el editor; terreno con altura procedural"
+     "Parches de Bézier en los toldos; terreno con altura procedural"
     ],
     [
-     "Unión, intersección y diferencia CSG",
-     "Árbol CSG en el editor y bóveda por extrusión; sin CSG entre mallas 3D"
-    ],
-    [
-     "Grafo genérico de escena",
-     "Jerarquías de transformaciones expresadas en dibujo"
+     "CSG entre sólidos",
+     "Árbol CSG de regiones planas extruido para la bóveda"
     ]
    ],
    "widths": [
-    7.4,
-    8.4
+    6.8,
+    9.0
    ],
    "note": null
   },
@@ -1950,7 +1941,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Cada tramo uniforme equivale a una Bézier cúbica con los controles de la ecuación {eq:conv}. La conversión debería validarse comparando ambas evaluaciones y registrando el error máximo."
+   "text": "Cada tramo uniforme equivale a una Bézier cúbica con los controles de la ecuación {eq:conv}. Con esa conversión, el circuito podría evaluarse con De Casteljau, como ya se hace con el techo del carrusel; la conversión debería validarse comparando ambas evaluaciones."
   },
   {
    "type": "equation",
@@ -1960,25 +1951,11 @@
   {
    "type": "heading",
    "level": 2,
-   "text": "D.2. Evaluación con De Casteljau"
+   "text": "D.2. Otras ampliaciones"
   },
   {
    "type": "paragraph",
-   "text": "De Casteljau evalúa una Bézier mediante interpolaciones lineales sucesivas (Piegl y Tiller, 1997), según la ecuación {eq:casteljau}; el punto de la curva es el último valor, $Q_0^{(3)}$."
-  },
-  {
-   "type": "equation",
-   "key": "casteljau",
-   "tex": "Q_i^{(r)} = (1 - t)\\,Q_i^{(r-1)} + t\\,Q_{i+1}^{(r-1)}"
-  },
-  {
-   "type": "heading",
-   "level": 2,
-   "text": "D.3. Otras ampliaciones"
-  },
-  {
-   "type": "paragraph",
-   "text": "El transporte paralelo reduciría el giro acumulado; Catmull-Rom daría recorridos de cámara; las NURBS, arcos exactos; un modelo físico exigiría unidades, masa, gravedad y disipación; y el CSG entre mallas tridimensionales requeriría clasificar e intersecar caras arbitrarias."
+   "text": "El transporte paralelo reduciría el giro acumulado del vagón; Catmull-Rom daría recorridos de cámara; las NURBS, arcos exactos; y el CSG entre mallas tridimensionales requeriría clasificar e intersecar caras arbitrarias. El proyecto conserva en su código el recorte de segmentos de Cohen–Sutherland y la curva fractal de Koch, pero la versión actual no los usa; podrían incorporarse como recorte de la vista del plano al acercarla y como borde de la laguna."
   },
   {
    "type": "chapter",
@@ -1986,7 +1963,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Se empleó asistencia de herramientas de inteligencia artificial para revisar el código, organizar y redactar el texto, recopilar referencias, generar los diagramas y producir el documento. Las capturas proceden de la ejecución de la aplicación y los resultados de pruebas, de su batería automatizada. Los integrantes son responsables de revisar el contenido, verificar las referencias y adecuar esta declaración a las indicaciones del docente."
+   "text": "Se empleó asistencia de herramientas de inteligencia artificial, entre ellas Claude (Anthropic), para revisar y modificar el código, reorganizar la interfaz en editores por atracción, organizar y redactar el texto, recopilar referencias, generar los diagramas y producir el documento. Las capturas proceden de la ejecución de la aplicación y los resultados de pruebas, de su batería automatizada. Los integrantes son responsables de revisar el contenido, verificar las referencias y adecuar esta declaración a las indicaciones del docente."
   }
  ],
  "evidence_code_hashes": {
@@ -1994,37 +1971,43 @@
   "main.py": "ec7e5222a8eab4b6a90753cd36349e45513b952030127fe468364f9909678155",
   "park3d/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "park3d/__main__.py": "0328c754b4fa4e2a72dc009123e06a7f10dcb5696eb4a388a15dd77d06fb6ee7",
-  "park3d/app.py": "d823f0cb81a528d88b696a0d0e5688f2c05093111ce4ac74da612f703b05ce89",
-  "park3d/assets.py": "a6e8b3561423652fffaa019958feb5d8451dc16b8f0c758ce2a8a686410edff1",
+  "park3d/app.py": "0e6128db6bf21fb36f51476fc8eeed1cd6499b12deed8cad20d680738dfb4288",
+  "park3d/assets.py": "efa889777f7c100386e000d2a4ed8865a45af6f907d40d14467a1f4dfe8bff1a",
   "park3d/geometry/__init__.py": "67f0eefc2c1c6ccb2e78b59dee38e41c602ae0e1710c959be3c447aec91574b6",
   "park3d/geometry/algorithms.py": "12c912d73c356fc8bfaa8caf3ae164f42d9f30ad5855c1e8e88d51a0fb48a441",
-  "park3d/geometry/brep.py": "686d07f15ef71b6ba73f03ecf4fd0085807a2cf3aca4d85dfb72e0e8d3c8030e",
-  "park3d/geometry/clipping.py": "610e08250f0588c183dc46f41eff2a3a573945e2755b321626b3a5abbbf63aeb",
-  "park3d/geometry/color_models.py": "f8bed9d608db52196b50404f5239dbb60156be6b72c16f8632579c2d176c85dd",
-  "park3d/geometry/csg.py": "9a7b629f45e45f59175ed5dd4e8ad3d691c3946e2bd4927e3603c147bdf6eca2",
-  "park3d/geometry/curves.py": "4528a4691d6c0105277846fd512f00650ed27319d075e068bac379c22ae308f9",
+  "park3d/geometry/brep.py": "3b2651eea1b4c0f224e7c244c81c65f34868330d0f7b6c83ace0ff6829d742c8",
+  "park3d/geometry/clipping.py": "f4177a70c685a8872ef6f96075cafedae5ec5c7ef95eb33b292f7f2558f2c329",
+  "park3d/geometry/color_models.py": "b6dd088a9a1f3a1c93b9419fa8f02f1208a6632404fbd197343adffaafab7f1a",
+  "park3d/geometry/csg.py": "edc2159676c9c2db42c238aa57e24bfdf7e823656331eb7fc648bb2f3278065a",
+  "park3d/geometry/curves.py": "e460f3324f43c191491eaf73706ad433c58b92ea5e270239943269b96cc691f0",
   "park3d/geometry/hull.py": "9199608ede8cc29180d35e5439a33263ef7eebc489ede3013fb45a5c6c6d56fb",
-  "park3d/geometry/raster.py": "d98d25e292bf3b1c5fc5a3bae26dea80522df2c13159ffc9fc9cecc1f0d4a2cd",
-  "park3d/geometry/surfaces.py": "e842c131c0e4c176afd151d1b531fe72c035487c26f8e939b1c76b122b148f1d",
+  "park3d/geometry/raster.py": "12d7613cae3edd616110273a3ca9e5e3260f0397b184ffa5b99a8f33a1c155cb",
+  "park3d/geometry/surfaces.py": "7f42eaacf0e4a3aff4864e99e2026f56e8ed47b84e1b75fe609e8b49c3d45382",
   "park3d/geometry/transforms.py": "25bc246012c8aea485b46e4c1f3d2361a36637c885075f9465eecd9f477c6fe2",
-  "park3d/geometry/transforms3d.py": "059282a751aca062fb9fcbe02b20dc060d6437d75f5a193b709f3bd9fb6b5150",
+  "park3d/geometry/transforms3d.py": "741f90e0bfad42b6f9878338403b118fd5f50760983f774b4f329549dc2f93e6",
   "park3d/rendering/__init__.py": "7132c86233cbe363f73fa71622f9dc6e20273c165bba1996d3147b416e76d780",
-  "park3d/rendering/interface.py": "71565c48fb0b3d9e106cf52384a6df25403bfb1bb3f032c8820e76b9422fe8d4",
-  "park3d/rendering/renderer.py": "7102fc9cbd32826fbf709af7722a381850d6a00645068d0b7a1b3eb3ff553059",
-  "park3d/rendering/studio.py": "1fabac13887e6aa2cedadbdf209eb1fd45ee1a7fec1bab7d186b42f61080815a",
+  "park3d/rendering/carousel_editor.py": "c2f9551494779a7472f21f43fbf1973dee93d644be9400665618fa28abab4772",
+  "park3d/rendering/coaster_editor.py": "cc9c58d0a6ffeb9093cb522e3248fde97b6a9fb35bc62bc713794e030c83200a",
+  "park3d/rendering/editor_base.py": "d576296452f87976e1c5b2ee50197a97de60f9d70f50c0d566b970b9b0ab1f8d",
+  "park3d/rendering/interface.py": "07fd86184ac114d48a45928c495bb64ea3c7c041eb81f67a36ab545b8c336583",
+  "park3d/rendering/plan_editor.py": "b7f45f55c9498ec73f97e0747cb26713f6bcc709effca0f9af5751c07b1608c4",
+  "park3d/rendering/renderer.py": "78ee77a6d78aebbca62f76a60ce987dffad780a313567efac5eb85b05d3f179a",
+  "park3d/rendering/theme.py": "0136eb6b7a127cadc52c025a8a158a740bdc27f62a0cd04c87590a255cf80b9f",
+  "park3d/rendering/wheel_editor.py": "6d078360ba31d4dd4ee2d3ea36ff8dbcd85643d165b50b55dc5103e0baedaad6",
   "park3d/rides/attractions.py": "c1977cbbe90d3e4db3571e0fe66ebc298fc00db18f653ec31348afc347974bf0",
-  "park3d/rides/carousel.py": "cd104b12aa5e0eb3ba57dada47b788155c827d5ecca498391b66bed25d5d9952",
-  "park3d/rides/coaster.py": "6c6d02d3297acb196be94c7555a362b5e6fee4bc75e7449ee38c1cc423f2b75c",
+  "park3d/rides/carousel.py": "d4701b170172a342408ddc0ad8ce15ea71a4b5fd354fff1838fc54860182592b",
+  "park3d/rides/coaster.py": "30cf8c00a9017cc15bb93a008b6ec7e724dd20e4ba16679d80bbfb6a082b4047",
   "park3d/rides/common.py": "b64954ea605111577dfef318327066cddeb231db4d9fdce2e607c7e2507a38bf",
-  "park3d/rides/seats.py": "9f400a42617125b4cfdd664d9e0a09d9b0048bba6876d63dc8ef995b71978366",
-  "park3d/rides/wheel.py": "e3da85bc06191223c4454128e65c8d7554174962413fea3eed7231da37f475b8",
+  "park3d/rides/seats.py": "48ded53616bf9e795174f97d7386ba519394c50cfcbff9feed9626ad69f68de2",
+  "park3d/rides/wheel.py": "94ac7afa7e15f9f8a5515da3ec047aeb3fb9785db4188b9b28095250f9eb11f6",
   "park3d/scene/__init__.py": "c5cfb0432752ff6c4c394429c9f49aad21d817b07ea856ded8c6f87c37c39468",
-  "park3d/scene/park.py": "a7615e3031e42eb3703c206e6685ac1fd4812c42d5a95f517e01b50768ccd302",
-  "park3d/scenery/architecture.py": "1e4f4adb5a6256179abf1430e95e2def3cb1ed389255fa4c71c2a7361fe99d19",
-  "park3d/scenery/landscape.py": "ebf798a314d716f2cce81cf7fd188b37f419a4ef4f3baac81b103769df5d0ee9",
+  "park3d/scene/park.py": "21cff3fceaa10c4daef6efb7cd68542bc7fdda31d10077874822de1366541c27",
+  "park3d/scene/plan.py": "18030aa0cfe7a9fdb1dc548745210120c2655e917590e45afa7e52e03cea45c2",
+  "park3d/scenery/architecture.py": "ae5f9faa3d061ff8fe67644045f921a73fe1675bf18d99cc6dff6fad6bca8b90",
+  "park3d/scenery/landscape.py": "acfa6768aa949859749b2631080f024f1fadd924228bb6b58ff456ea064515e8",
   "park3d/scenery/materials.py": "556aca4547ed197c12d046feccd4629ef1f22f72dfb42acbdd46413048af1c33",
-  "park3d/scenery/terrain.py": "bdd86231c7b59c843b288a14ada72694d367e25b5049d0177cfbef6c636826dd",
+  "park3d/scenery/terrain.py": "24cfd26f04665a765fd45b1de0c97efe2e29392e932f806f3f0667c18ddaa5d4",
   "requirements.txt": "f1dd41249fff16d1731d772b3170eb704ea8bd4c6432ba58b59176b852108bbc"
  },
- "revision": "Superficies, CSG, recorte de polígonos, relleno scan-line, B-rep y carga segura de texturas"
+ "revision": "Rediseño: página Parque, editores por atracción, física por energía y tema visual"
 }

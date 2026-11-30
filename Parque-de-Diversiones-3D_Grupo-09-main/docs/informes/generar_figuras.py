@@ -1,10 +1,17 @@
-"""Crea los diagramas del informe y los recortes legibles de las capturas originales (requiere Pillow)."""
+"""Crea los diagramas del informe y los recortes legibles de las capturas originales (requiere Pillow).
+
+Uso: python docs/informes/generar_figuras.py   (después de capturar_app.py)
+Los recortes no alteran los píxeles: solo seleccionan zonas de las capturas de 1360 × 820.
+"""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 FIGURES = Path(__file__).resolve().parent / 'fuente' / 'figuras'
-INK, FILL, SOFT = (20, 30, 40), (232, 239, 247), (246, 246, 246)
+INK, FILL, SOFT, ACCENT = (16, 41, 74), (227, 238, 250), (245, 248, 252), (253, 239, 228)
+WIDTH, HEIGHT = 1360, 820
+SCENE = (0, 64, 1060, 768)          # vista 3D de la página Parque, sin paneles
+SIDEBAR = (1060, 64, 1360, 610)     # tarjetas de atracciones y panel Vista
 
 
 def font(size, bold=False):
@@ -36,17 +43,17 @@ def canvas(height):
 
 def architecture():
     """Flechas = dependencias de importación entre capas."""
-    image, draw = canvas(760)
+    image, draw = canvas(800)
     box(draw, (550, 20, 1050, 150), 'Coordinación', ('main.py, app.py',))
-    box(draw, (40, 260, 500, 420), 'Estado de la escena', ('scene/park.py',))
-    box(draw, (570, 260, 1030, 420), 'Presentación', ('rendering/',))
-    box(draw, (1100, 260, 1560, 420), 'Modelos 3D', ('rides/, scenery/',))
-    box(draw, (40, 560, 500, 720), 'Geometría', ('geometry/ (sin OpenGL)',), SOFT)
-    box(draw, (570, 560, 1030, 720), 'OpenGL y Pygame', ('bibliotecas externas',), SOFT)
-    box(draw, (1100, 560, 1560, 720), 'Recursos', ('assets.py, assets/',), SOFT)
-    for start, end in (((700, 150), (300, 260)), ((800, 150), (800, 260)), ((270, 420), (270, 560)),
-                       ((800, 420), (800, 560)), ((1030, 340), (1100, 340)), ((600, 420), (440, 560)),
-                       ((1330, 420), (1330, 560)), ((1150, 420), (980, 560))):
+    box(draw, (20, 250, 500, 450), 'Estado de la escena', ('scene/park.py', 'scene/plan.py'))
+    box(draw, (560, 250, 1040, 450), 'Presentación', ('rendering/: páginas,', 'editores y tema'))
+    box(draw, (1100, 250, 1580, 450), 'Modelos 3D', ('rides/, scenery/',))
+    box(draw, (20, 600, 500, 760), 'Geometría', ('geometry/ (sin OpenGL)',), SOFT)
+    box(draw, (560, 600, 1040, 760), 'OpenGL y Pygame', ('bibliotecas externas',), SOFT)
+    box(draw, (1100, 600, 1580, 760), 'Recursos', ('assets.py, assets/',), SOFT)
+    for start, end in (((700, 150), (300, 250)), ((800, 150), (800, 250)), ((260, 450), (260, 600)),
+                       ((800, 450), (800, 600)), ((1040, 350), (1100, 350)), ((600, 450), (440, 600)),
+                       ((1340, 450), (1340, 600)), ((1150, 450), (980, 600)), ((560, 350), (500, 350))):
         arrow(draw, start, end)
     image.save(FIGURES / 'd1_arquitectura.png')
 
@@ -54,7 +61,7 @@ def architecture():
 def frame_flow():
     image, draw = canvas(280)
     steps = (('Reloj', ('Δt; hasta 60', 'cuadros/s')), ('Eventos', ('teclado y ratón',)),
-             ('Actualización', ('ParkModel.tick', 'y cámara')), ('Dibujo', ('vista activa',)),
+             ('Actualización', ('ParkModel.tick', 'y cámara')), ('Dibujo', ('página activa',)),
              ('Presentación', ('display.flip',)))
     for index, (title, lines) in enumerate(steps):
         x = 15 + index * 320
@@ -66,49 +73,63 @@ def frame_flow():
 
 def coaster_chain():
     image, draw = canvas(550)
-    top = (('25 controles', ('(x, z) y altura',)), ('B-spline cúbica', ('periódica',)),
-           ('501 muestras', ('polilínea 3D',)), ('Distancias', ('longitud acumulada',)))
+    top = (('Controles', ('(x, z) y altura',)), ('B-spline cúbica', ('periódica',)),
+           ('Muestras', ('polilínea 3D',)), ('Distancias', ('longitud acumulada',)))
     for index, (title, lines) in enumerate(top):
         x = 15 + index * 405
         box(draw, (x, 30, x + 355, 190), title, lines)
         if index:
             arrow(draw, (x - 50, 110), (x, 110))
-    bottom = (('Progreso q', ('ritmo según', 'pendiente y estación')), ('Posición', ('interpolación',)),
-              ('Orientación', ('rumbo, pendiente', 'y peralte')), ('Representación', ('tres vagones y', 'cámara a bordo')))
+    bottom = (('Velocidad v(s)', ('cadena, energía', 'y frenos')), ('Progreso q', ('avance v·Δt / L',)),
+              ('Posición', ('rumbo, pendiente', 'y peralte')), ('Representación', ('tres vagones y', 'cámara a bordo')))
     for index, (title, lines) in enumerate(bottom):
         x = 15 + index * 405
-        box(draw, (x, 340, x + 355, 520), title, lines, SOFT)
+        box(draw, (x, 340, x + 355, 520), title, lines, ACCENT if index == 0 else SOFT)
         if index:
             arrow(draw, (x - 50, 430), (x, 430))
-    draw.line(((1408, 190), (1408, 265), (598, 265)), fill=INK, width=4)
-    arrow(draw, (598, 265), (598, 340))
+    draw.line(((1408, 190), (1408, 265), (192, 265)), fill=INK, width=4)
+    arrow(draw, (192, 265), (192, 340))
     image.save(FIGURES / 'd3_montana.png')
 
 
+def frames(middle_share, preview_share):
+    """Misma distribución que EditorPageMixin.editor_frames a 1360 × 820."""
+    margin, top, bottom = 24, 138, HEIGHT - 22
+    split = round(WIDTH * 0.56)
+    board = (margin, top, split, bottom)
+    column_x = split + 14
+    total = bottom - top
+    preview_h, middle_h = round(total * preview_share), round(total * middle_share)
+    preview = (column_x, top, WIDTH - margin, top + preview_h)
+    middle = (column_x, top + preview_h + 10, WIDTH - margin, top + preview_h + 10 + middle_h)
+    info = (column_x, middle[3] + 10, WIDTH - margin, bottom)
+    return board, preview, middle, info
+
+
 def crops():
-    """Recorta la zona útil del editor (capturas de 1360 × 820) sin alterar sus píxeles."""
-    board, profile, matrix = (190, 190, 812, 778), (1018, 536, 1320, 782), (1018, 662, 1320, 772)
-    for name, side in (('05_editor_plano', profile), ('07_curvas', profile), ('08_matrices2d', matrix),
-                       ('09_matrices3d', matrix), ('06_rasterizacion', None), ('15_raster_recorte', None),
-                       ('11_recorte', None), ('10_color', None),
-                       ('16_superficie', None), ('17_csg', None),
-                       ('20_zonas', None), ('21_brep', None)):
-        source = Image.open(FIGURES / f'{name}.png').convert('RGB')
-        left = source.crop((190, 190, 812, 560) if name == '10_color' else board)
-        result = left
-        if side == matrix:
-            # La matriz se amplía y se coloca debajo del plano.
-            extra = source.crop(side)
-            extra = extra.resize((left.width, round(extra.height * left.width / extra.width)), Image.LANCZOS)
-            result = Image.new('RGB', (left.width, left.height + extra.height + 8), (17, 24, 22))
-            result.paste(left, (0, 0))
-            result.paste(extra, (0, left.height + 8))
-        elif side:
-            extra = source.crop(side)
-            result = Image.new('RGB', (left.width + extra.width + 12, left.height), (17, 24, 22))
-            result.paste(left, (0, 0))
-            result.paste(extra, (left.width + 12, left.height - extra.height))
-        result.save(FIGURES / f'r_{name}.png')
+    def open_(name):
+        return Image.open(FIGURES / f'{name}.png').convert('RGB')
+
+    coaster, wheel = frames(0.29, 0.44), frames(0.28, 0.38)
+    carousel, plan = frames(0.28, 0.40), frames(0.30, 0.40)
+    for name in ('02_parque_noche', '03_ortografica', '04_camara_vagon', '10_cabina', '15_parterre_3d',
+                 '16_malla', '18_boveda', '19_toldo'):
+        open_(name).crop(SCENE).save(FIGURES / f'r_{name}.png')
+    open_('05_parque_seleccion').crop(SIDEBAR).save(FIGURES / 'r_05_panel.png')
+    image = open_('07_montana_sin_energia')
+    image.crop(coaster[0]).save(FIGURES / 'r_07_planta.png')
+    image.crop(coaster[2]).save(FIGURES / 'r_07_perfil.png')
+    image = open_('08_editor_rueda')
+    image.crop(wheel[0]).save(FIGURES / 'r_08_rueda.png')
+    image.crop(wheel[3]).save(FIGURES / 'r_08_matrices.png')
+    open_('09_rueda_baja_resolucion').crop(wheel[0]).save(FIGURES / 'r_09_aliasing.png')
+    image = open_('12_carrusel_editado')
+    image.crop(carousel[0]).save(FIGURES / 'r_12_carrusel.png')
+    image.crop(carousel[1]).save(FIGURES / 'r_12_vista.png')
+    image = open_('13_editor_plano')
+    image.crop(plan[0]).save(FIGURES / 'r_13_plano.png')
+    image.crop(plan[2]).save(FIGURES / 'r_13_panel.png')
+    open_('14_plano_caseta').crop(plan[2]).save(FIGURES / 'r_14_caseta.png')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,36 @@
+{
+  "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+  "pygame": "2.6.1",
+  "opengl": "4.6.0",
+  "gpu": "Intel(R) UHD Graphics 620",
+  "size": [
+    1360,
+    820
+  ],
+  "captures": [
+    "01_parque_dia",
+    "02_parque_noche",
+    "03_ortografica",
+    "04_camara_vagon",
+    "05_parque_seleccion",
+    "16_malla",
+    "06_editor_montana",
+    "07_montana_sin_energia",
+    "08_editor_rueda",
+    "09_rueda_baja_resolucion",
+    "10_cabina",
+    "11_editor_carrusel",
+    "12_carrusel_editado",
+    "13_editor_plano",
+    "14_plano_caseta",
+    "15_parterre_3d",
+    "17_ayuda",
+    "18_boveda",
+    "19_toldo"
+  ],
+  "track_length": 104.53278339605664,
+  "controls": 25,
+  "samples": 501,
+  "stencil": true,
+  "revision": "Rediseño: página Parque, editores por atracción y tema visual"
+}
