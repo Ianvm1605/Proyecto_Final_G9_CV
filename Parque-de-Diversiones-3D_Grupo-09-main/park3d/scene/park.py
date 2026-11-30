@@ -5,16 +5,15 @@ from __future__ import annotations
 from bisect import bisect_right
 from dataclasses import dataclass, field
 from itertools import accumulate
-from math import atan2, dist, hypot, pi, sin, tau
+from math import atan2, ceil, dist, hypot, pi, sqrt, tau
 
 from park3d.geometry.algorithms import graham_scan, sample_bspline
 
 Point3 = tuple[float, float, float]
 
-DEFAULT_RIDE_SPEED = 0.034
 TRACK_EDIT_LIMIT = 18.5
 MIN_CONTROL_HEIGHT, MAX_CONTROL_HEIGHT = 1.30, 8.30
-STATION_PARAMETER = 0.95
+MIN_CONTROL_POINTS, MAX_CONTROL_POINTS = 6, 40
 # Coordenadas X, Z y altura de cada punto de control de la B-spline periódica.
 DEFAULT_TRACK = (
     (-12.7, -1.5, 1.65), (-13.3, -5.4, 1.84), (-13.8, -10.5, 4.80),
@@ -28,6 +27,25 @@ DEFAULT_TRACK = (
     (-11.5, 1.6, 1.72),
 )
 
+# Física del tren (unidades del parque = metros).
+GRAVITY = 9.81            # m/s²
+LIFT_SPEED = 2.4          # velocidad constante de la cadena de subida
+STATION_SPEED = 1.5       # velocidad al pasar por el andén
+MIN_SPEED = 1.2           # si la energía no alcanza, las ruedas impulsoras mantienen este mínimo
+FRICTION = 0.010          # coeficiente de rozamiento equivalente (rodadura + aire)
+BRAKE_DECELERATION = 2.6  # m/s² de los frenos antes del andén
+LAUNCH_ACCELERATION = 1.2  # m/s² al salir del andén hacia la cadena
+DEFAULT_TIME_SCALE = 1.0
+MIN_TIME_SCALE, MAX_TIME_SCALE = 0.25, 3.0
+
+
+def _segment_distance(point, start, end) -> float:
+    (px, pz), (ax, az), (bx, bz) = point, start, end
+    dx, dz = bx - ax, bz - az
+    length = dx * dx + dz * dz
+    t = 0.0 if length < 1e-12 else max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / length))
+    return hypot(px - (ax + t * dx), pz - (az + t * dz))
+
 
 @dataclass
 class ParkModel:
@@ -40,7 +58,7 @@ class ParkModel:
         default_factory=lambda: [(-17, -12), (-17, 10), (-8, 13), (9, 13), (19, 8), (19, -16), (-5, -18)]
     )
     ride_progress: float = 0.95
-    ride_speed: float = DEFAULT_RIDE_SPEED
+    time_scale: float = DEFAULT_TIME_SCALE
     wheel_angle: float = 0.0
     carousel_angle: float = 0.0
     paused: bool = False
@@ -56,8 +74,11 @@ class ParkModel:
             raise ValueError("Cada punto de control debe tener una altura.")
         self.rebuild_track()
 
+    # ------------------------------------------------------------------ trazado
     def rebuild_track(self) -> None:
-        samples = max(240, len(self.control_points) * 20)
+        count = len(self.control_points)
+        per_segment = max(20, ceil(240 / count))
+        samples = count * per_segment
         self.track_2d = sample_bspline(self.control_points, samples=samples, closed=True)
         height_spline = sample_bspline([(height, 0.0) for height in self.track_heights], samples=samples, closed=True)
         self.track_3d = [(x, y, z) for (x, z), (y, _) in zip(self.track_2d, height_spline)]
@@ -65,33 +86,112 @@ class ParkModel:
             (dist(a, b) for a, b in zip(self.track_3d, self.track_3d[1:])), initial=0.0
         ))
         self.track_length = self.track_distances[-1]
-        self.station_progress = self.track_distances[round(STATION_PARAMETER * samples)] / max(1e-9, self.track_length)
+        # El andén queda entre los dos últimos puntos de control (parámetro (n − 1.25) / n).
+        self.station_index = round((count - 1.25) * per_segment) % samples
+        self.station_progress = self.track_distances[self.station_index] / max(1e-9, self.track_length)
+        self._compute_speeds()
+
+    def _compute_speeds(self) -> None:
+        """Velocidad en cada muestra por conservación de la energía con rozamiento.
+
+        Cadena:   desde el andén hasta el punto más alto, a velocidad constante.
+        Caída:    v² = v₀² + 2g(h₀ − h) − 2μg·s   (s = distancia recorrida desde la cima).
+        Frenos:   antes del andén, v ≤ √(v_andén² + 2a·d)   (d = distancia al andén).
+        """
+        samples = len(self.track_3d) - 1
+        heights = [point[1] for point in self.track_3d[:samples]]
+        steps = [self.track_distances[i + 1] - self.track_distances[i] for i in range(samples)]
+        station = self.station_index
+        peak = max(range(samples), key=heights.__getitem__)
+        speeds = [0.0] * samples
+
+        index, travelled = station, 0.0
+        while index != peak:
+            speeds[index] = min(LIFT_SPEED, sqrt(STATION_SPEED ** 2 + 2 * LAUNCH_ACCELERATION * travelled))
+            travelled += steps[index]
+            index = (index + 1) % samples
+        self.lift_range = (station, peak)
+        self.lift_progress = (self.station_progress, self.track_distances[peak] / max(1e-9, self.track_length))
+
+        self.stall_indices: list[int] = []
+        start_speed, start_height, travelled = LIFT_SPEED, heights[peak], 0.0
+        stalled = False
+        index = peak
+        while True:
+            squared = (start_speed ** 2 + 2 * GRAVITY * (start_height - heights[index])
+                       - 2 * FRICTION * GRAVITY * travelled)
+            if squared < MIN_SPEED ** 2:
+                if not stalled:
+                    self.stall_indices.append(index)
+                stalled = True
+                start_speed, start_height, travelled = MIN_SPEED, heights[index], 0.0
+                squared = MIN_SPEED ** 2
+            else:
+                stalled = False
+            speeds[index] = sqrt(squared)
+            travelled += steps[index]
+            index = (index + 1) % samples
+            if index == station:
+                break
+
+        distance = 0.0
+        index = (station - 1) % samples
+        while index != station:
+            distance += steps[index]
+            cap = sqrt(STATION_SPEED ** 2 + 2 * BRAKE_DECELERATION * distance)
+            if speeds[index] <= cap:
+                break
+            speeds[index] = cap
+            index = (index - 1) % samples
+        speeds[station] = STATION_SPEED
+        self.track_speeds = [*speeds, speeds[0]]
 
     @property
     def hull(self) -> list[tuple[float, float]]:
         return graham_scan(self.user_points)
 
+    # ------------------------------------------------------------------ animación
     def tick(self, seconds: float) -> None:
         if self.paused:
             return
-        self.ride_progress = (self.ride_progress + self.ride_rate * seconds) % 1.0
+        seconds *= self.time_scale
+        if self.track_length > 1e-9:
+            advance = self.speed_at(self.ride_progress) * seconds / self.track_length
+            self.ride_progress = (self.ride_progress + advance) % 1.0
         self.wheel_angle = (self.wheel_angle + 10 * seconds) % 360
         self.carousel_angle = (self.carousel_angle + 24 * seconds) % 360
         self.fountain_phase = (self.fountain_phase + 1.5 * seconds) % 1.0
         self.elapsed += seconds
 
-    def track_position(self, progress: float) -> Point3:
-        """Interpola por longitud de arco para recorrer distancias comparables."""
-        if self.track_length < 1e-9:
-            return self.track_3d[0]
+    def _sample_at(self, progress: float) -> tuple[int, int, float]:
         distance = (progress % 1.0) * self.track_length
         end = bisect_right(self.track_distances, distance, hi=len(self.track_distances) - 1)
         start = end - 1
         step = self.track_distances[end] - self.track_distances[start]
-        fraction = (distance - self.track_distances[start]) / step if step > 0 else 0.0
+        return start, end, (distance - self.track_distances[start]) / step if step > 0 else 0.0
+
+    def track_position(self, progress: float) -> Point3:
+        """Interpola por longitud de arco para recorrer distancias comparables."""
+        if self.track_length < 1e-9:
+            return self.track_3d[0]
+        start, end, fraction = self._sample_at(progress)
         x0, y0, z0 = self.track_3d[start]
         x1, y1, z1 = self.track_3d[end]
         return x0 + fraction * (x1 - x0), y0 + fraction * (y1 - y0), z0 + fraction * (z1 - z0)
+
+    def speed_at(self, progress: float) -> float:
+        if self.track_length < 1e-9:
+            return 0.0
+        start, end, fraction = self._sample_at(progress)
+        return self.track_speeds[start] + fraction * (self.track_speeds[end] - self.track_speeds[start])
+
+    @property
+    def current_speed(self) -> float:
+        return self.speed_at(self.ride_progress)
+
+    @property
+    def max_speed(self) -> float:
+        return max(self.track_speeds)
 
     def track_direction(self, progress: float) -> tuple[float, float]:
         span = min(0.015, 0.43 / max(1e-9, self.track_length))
@@ -110,14 +210,6 @@ class ParkModel:
         turn = (after - before + pi) % tau - pi
         return max(-0.28, min(0.28, -0.80 * turn))
 
-    @property
-    def ride_rate(self) -> float:
-        """Ritmo positivo con desaceleración en el andén y cambios en pendientes."""
-        _, pitch = self.track_direction(self.ride_progress)
-        gap = abs((self.ride_progress - self.station_progress + 0.5) % 1.0 - 0.5)
-        station_factor = 0.68 + 0.32 * min(1.0, gap / 0.046)
-        return self.ride_speed * station_factor * (1.0 - 0.53 * sin(pitch))
-
     def coaster_pose(self, progress: float | None = None) -> tuple[Point3, float, float]:
         if progress is None:
             progress = self.ride_progress
@@ -129,6 +221,7 @@ class ParkModel:
         point, yaw, _ = self.coaster_pose()
         return point, yaw
 
+    # ------------------------------------------------------------------ edición
     def add_editor_point(self, point: tuple[float, float]) -> None:
         if len(self.user_points) >= 20:
             self.user_points.pop(0)
@@ -142,4 +235,37 @@ class ParkModel:
 
     def move_control_height(self, index: int, height: float) -> None:
         self.track_heights[index] = max(MIN_CONTROL_HEIGHT, min(MAX_CONTROL_HEIGHT, height))
+        self.rebuild_track()
+
+    def nearest_control_edge(self, point: tuple[float, float]) -> tuple[int, float]:
+        """Lado del polígono de control más cercano: (índice del primer punto, distancia)."""
+        count = len(self.control_points)
+        return min(((i, _segment_distance(point, self.control_points[i], self.control_points[(i + 1) % count]))
+                    for i in range(count)), key=lambda item: item[1])
+
+    def insert_control_point(self, point: tuple[float, float]) -> int | None:
+        """Inserta un punto en el lado más cercano; su altura es el promedio de los vecinos."""
+        if len(self.control_points) >= MAX_CONTROL_POINTS:
+            return None
+        edge, _ = self.nearest_control_edge(point)
+        after = (edge + 1) % len(self.control_points)
+        height = (self.track_heights[edge] + self.track_heights[after]) / 2
+        x, z = point
+        clamped = (max(-TRACK_EDIT_LIMIT, min(TRACK_EDIT_LIMIT, x)), max(-TRACK_EDIT_LIMIT, min(TRACK_EDIT_LIMIT, z)))
+        self.control_points.insert(edge + 1, clamped)
+        self.track_heights.insert(edge + 1, height)
+        self.rebuild_track()
+        return edge + 1
+
+    def remove_control_point(self, index: int) -> bool:
+        if len(self.control_points) <= MIN_CONTROL_POINTS:
+            return False
+        del self.control_points[index]
+        del self.track_heights[index]
+        self.rebuild_track()
+        return True
+
+    def reset_track(self) -> None:
+        self.control_points = [(x, z) for x, z, _ in DEFAULT_TRACK]
+        self.track_heights = [y for _, _, y in DEFAULT_TRACK]
         self.rebuild_track()

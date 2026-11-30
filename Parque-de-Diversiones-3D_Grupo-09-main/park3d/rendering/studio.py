@@ -580,9 +580,9 @@ class EditorMixin:
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         self._overlay_begin()
         self.rect(0, 0, self.width, self.height, INK)
-        self._navigation("editor")
+        self._navigation("lab")
         left, top, right, bottom, _, _ = self._studio_frames()
-        self.text("Editor del parque", left, 91, 28, CREAM)
+        self.text("Laboratorio de algoritmos", left, 91, 28, CREAM)
         if self.height >= 590:
             guides = (
                 "Arrastra los puntos del circuito o haz clic en el plano para ampliar su contorno.",

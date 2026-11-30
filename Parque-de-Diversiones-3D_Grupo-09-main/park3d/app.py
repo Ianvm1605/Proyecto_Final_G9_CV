@@ -7,8 +7,18 @@ from math import exp, pi
 import pygame
 
 from park3d.rendering import Renderer
+from park3d.rendering.interface import RIDE_EDITORS
 from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET, RIDE_VIEWS
 from park3d.scene import ParkModel
+from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE
+
+PAGES = ("park", "coaster", "lab", "help")
+VIEW_SETTINGS = {
+    "lighting": "day_mode", "texture": "show_texture", "projection": "perspective",
+    "mesh": "wireframe", "aa": "antialias", "depth": "depth_test", "shade": "smooth_shading",
+}
+MINUS_KEYS = (pygame.K_LEFTBRACKET, pygame.K_MINUS, pygame.K_KP_MINUS)
+PLUS_KEYS = (pygame.K_RIGHTBRACKET, pygame.K_EQUALS, pygame.K_PLUS, pygame.K_KP_PLUS)
 
 
 class ParkApplication:
@@ -40,11 +50,12 @@ class ParkApplication:
         self.running = True
         self.rider_camera = False
         self.clip_demo = False
-        self.drag_control: int | None = None
-        self.dragging_camera = False
+        self.drag_control: int | None = None      # punto arrastrado en el laboratorio o el editor
+        self.dragging_camera = False               # órbita del parque o de la vista previa
         self.camera = {**CAMERA_HOME, "target": OVERVIEW_TARGET}
         self.camera_goal = self.camera.copy()
 
+    # ------------------------------------------------------------------ acciones
     def _editor_control_at(self, position: tuple[float, float]) -> int | None:
         nearest, best_distance = None, 12**2
         for index, point in enumerate(self.park.control_points):
@@ -64,26 +75,34 @@ class ParkApplication:
             target, yaw, pitch, distance = RIDE_VIEWS[index]
             self.camera_goal = {"yaw": yaw, "pitch": pitch, "distance": distance, "target": target}
 
+    def _board(self, index: int) -> None:
+        """Sube a la atracción o baja si ya se está en ella."""
+        if self.rider_camera and self.renderer.onboard_ride == index:
+            self.rider_camera = False
+        else:
+            self._focus(index)
+            self.rider_camera = True
+        self.renderer.reset_onboard_look()
+
+    def _open(self, page: str) -> None:
+        self.view = page
+        self.drag_control, self.dragging_camera = None, False
+        self.renderer.coaster_draft = False
+        if page != "park":
+            self.renderer.immersive = False
+
     def _act(self, action: str) -> None:
-        settings = {
-            "lighting": "day_mode", "texture": "show_texture", "projection": "perspective",
-            "mesh": "wireframe", "aa": "antialias", "depth": "depth_test", "shade": "smooth_shading",
-        }
-        if action in ("park", "editor", "lessons", "help"):
-            self.view = action
-            self.drag_control, self.dragging_camera = None, False
-            if action != "park":
-                self.renderer.immersive = False
-        elif action in settings:
-            attribute = settings[action]
+        if action in PAGES:
+            self._open(action)
+        elif action in VIEW_SETTINGS:
+            attribute = VIEW_SETTINGS[action]
             if action == "projection" and self.rider_camera:
                 self.rider_camera = False
                 self.renderer.perspective = False
                 return
             setattr(self.renderer, attribute, not getattr(self.renderer, attribute))
         elif action == "camera":
-            self.rider_camera = not self.rider_camera
-            self.renderer.reset_onboard_look()
+            self._board(self.renderer.onboard_ride)
         elif action == "seat" and self.rider_camera:
             self.renderer.next_onboard_seat()
         elif action == "immersive":
@@ -91,12 +110,30 @@ class ParkApplication:
         elif action == "pause":
             self.park.paused = not self.park.paused
         elif action in ("slower", "faster"):
-            speed = self.park.ride_speed + (0.01 if action == "faster" else -0.01)
-            self.park.ride_speed = min(0.25, max(0.01, speed))
+            scale = self.park.time_scale + (0.25 if action == "faster" else -0.25)
+            self.park.time_scale = min(MAX_TIME_SCALE, max(MIN_TIME_SCALE, scale))
         elif action == "overview":
             self._focus(None)
         elif action.startswith("ride"):
             self._focus(int(action[-1]))
+        elif action.startswith("board"):
+            self._board(int(action[-1]))
+        elif action.startswith("edit"):
+            page = RIDE_EDITORS.get(int(action[-1]))
+            if page:
+                self._open(page)
+        # Editor de la montaña rusa
+        elif action == "test":
+            self._open("park")
+            self._board(0)
+        elif action == "reset_track":
+            self.park.reset_track()
+            self.renderer.coaster_selected = None
+        elif action == "remove_point":
+            selected = self.renderer.coaster_selected
+            if selected is not None and self.park.remove_control_point(selected):
+                self.renderer.coaster_selected = None
+        # Laboratorio (vista anterior, se retira cuando cada tema tenga su editor)
         elif action == "clip":
             self.clip_demo = not self.clip_demo
         elif action == "layer":
@@ -108,35 +145,134 @@ class ParkApplication:
             self.clip_demo = False
             self.renderer.reset_editor_demos()
 
+    def _adjust_coaster_height(self, change: float) -> None:
+        selected = self.renderer.coaster_selected
+        if selected is not None:
+            self.park.move_control_height(selected, self.park.track_heights[selected] + change)
+
+    # ------------------------------------------------------------------ teclado
     def _handle_key(self, key: int) -> None:
-        general = {pygame.K_p: "park", pygame.K_e: "editor", pygame.K_a: "lessons", pygame.K_h: "help"}
-        park_actions = {
-            pygame.K_c: "camera", pygame.K_SPACE: "pause", pygame.K_t: "texture", pygame.K_l: "lighting",
-            pygame.K_o: "projection", pygame.K_m: "mesh", pygame.K_z: "depth", pygame.K_g: "shade",
-            pygame.K_HOME: "overview", pygame.K_1: "ride0", pygame.K_2: "ride1", pygame.K_3: "ride2",
-            pygame.K_TAB: "seat", pygame.K_F11: "immersive", pygame.K_i: "immersive",
+        general = {pygame.K_p: "park", pygame.K_e: "coaster", pygame.K_h: "help"}
+        page_actions = {
+            "park": {
+                pygame.K_c: "camera", pygame.K_SPACE: "pause", pygame.K_t: "texture", pygame.K_l: "lighting",
+                pygame.K_o: "projection", pygame.K_m: "mesh", pygame.K_z: "depth", pygame.K_g: "shade",
+                pygame.K_HOME: "overview", pygame.K_1: "ride0", pygame.K_2: "ride1", pygame.K_3: "ride2",
+                pygame.K_TAB: "seat", pygame.K_F11: "immersive",
+            },
+            "coaster": {pygame.K_c: "test", pygame.K_r: "reset_track", pygame.K_DELETE: "remove_point",
+                        pygame.K_BACKSPACE: "remove_point"},
+            "lab": {pygame.K_v: "clip", pygame.K_f: "aa", pygame.K_b: "layer", pygame.K_x: "transform",
+                    pygame.K_r: "reset"},
         }
-        editor_actions = {pygame.K_v: "clip", pygame.K_c: "clip", pygame.K_f: "aa",
-                          pygame.K_b: "layer", pygame.K_x: "transform", pygame.K_r: "reset"}
-        current_actions = park_actions if self.view == "park" else editor_actions if self.view == "editor" else {}
-        action = general.get(key) or current_actions.get(key)
+        action = general.get(key) or page_actions.get(self.view, {}).get(key)
         if key == pygame.K_ESCAPE:
             if self.renderer.immersive:
                 self.renderer.immersive = False
             elif self.view == "park" and self.rider_camera:
                 self._act("camera")
+            elif self.view != "park":
+                self._open("park")
             else:
                 self.running = False
         elif action:
             self._act(action)
-        elif self.view == "park" and key in (pygame.K_LEFTBRACKET, pygame.K_MINUS, pygame.K_KP_MINUS):
-            self._act("slower")
-        elif self.view == "park" and key in (pygame.K_RIGHTBRACKET, pygame.K_EQUALS, pygame.K_PLUS, pygame.K_KP_PLUS):
-            self._act("faster")
-        elif self.view == "editor" and key in (pygame.K_LEFTBRACKET, pygame.K_MINUS, pygame.K_KP_MINUS):
-            self.renderer.adjust_editor_height(self.park, -0.25)
-        elif self.view == "editor" and key in (pygame.K_RIGHTBRACKET, pygame.K_EQUALS, pygame.K_PLUS, pygame.K_KP_PLUS):
-            self.renderer.adjust_editor_height(self.park, 0.25)
+        elif key in MINUS_KEYS or key in PLUS_KEYS:
+            sign = 1 if key in PLUS_KEYS else -1
+            if self.view == "park":
+                self._act("faster" if sign > 0 else "slower")
+            elif self.view == "coaster":
+                self._adjust_coaster_height(0.25 * sign)
+            elif self.view == "lab":
+                self.renderer.adjust_editor_height(self.park, 0.25 * sign)
+
+    # ------------------------------------------------------------------ mouse
+    def _coaster_press(self, position, button: int) -> None:
+        renderer, park = self.renderer, self.park
+        if renderer.in_coaster_preview(position) and button == 1:
+            self.dragging_camera = True
+            return
+        if not renderer.in_coaster_board(position):
+            return
+        index = renderer.coaster_point_at(park, position)
+        if button == 3:
+            if index is not None and park.remove_control_point(index):
+                renderer.coaster_selected = None
+            return
+        if index is None and renderer.coaster_near_track(park, position):
+            index = park.insert_control_point(renderer.coaster_to_world(position))
+        renderer.coaster_selected = index
+        self.drag_control = index
+
+    def _handle_press(self, event) -> None:
+        position = self.renderer.logical_position(event.pos)
+        if self.view == "coaster":
+            if event.button == 1:
+                action = self.renderer.action_at(position, self.view) or self.renderer.coaster_action_at(position)
+                if action:
+                    self._act(action)
+                    return
+            self._coaster_press(position, event.button)
+            return
+        if event.button != 1:
+            return
+        action = None if self.renderer.immersive else self.renderer.action_at(position, self.view, self.rider_camera)
+        if not action and self.view == "lab":
+            action = self.renderer.editor_action_at(position)
+        if action:
+            self._act(action)
+            return
+        if self.view == "lab":
+            left, top, right, bottom = self.renderer.editor_bounds
+            inside = left <= position[0] <= right and top <= position[1] <= bottom
+            if self.renderer.editor_layer in (0, 2) and inside:
+                self.drag_control = self._editor_control_at(position)
+                self.renderer.editor_selected_control = self.drag_control
+                if self.drag_control is None and self.renderer.editor_layer == 0:
+                    self.park.add_editor_point(self.renderer.editor_to_world(position))
+            elif self.renderer.editor_layer == 8 and inside:
+                # En la capa de zonas, ampliar el contorno cambia la ventana de recorte.
+                self.park.add_editor_point(self.renderer.editor_to_world(position))
+        elif self.view == "park" and (self.renderer.immersive or (
+                position[0] < self.renderer.scene_width
+                and self.renderer.header_height <= position[1] < self.renderer.height - self.renderer.footer_height)):
+            self.dragging_camera = True
+
+    def _handle_motion(self, event) -> None:
+        position = self.renderer.logical_position(event.pos)
+        dx, dy = event.rel
+        if self.view == "coaster":
+            if self.drag_control is not None:
+                self.renderer.coaster_draft = True
+                self.park.move_control_point(self.drag_control, self.renderer.coaster_to_world(position))
+            elif self.dragging_camera:
+                camera = self.renderer.coaster_preview_camera
+                camera["yaw"] += dx * 0.010
+                camera["pitch"] = max(0.12, min(pi * 0.47, camera["pitch"] - dy * 0.010))
+        elif self.view == "lab" and self.drag_control is not None:
+            self.park.move_control_point(self.drag_control, self.renderer.editor_to_world(position))
+        elif self.view == "park" and self.dragging_camera:
+            if self.rider_camera:
+                yaw = self.renderer.onboard_yaw - dx * 0.008
+                pitch = self.renderer.onboard_pitch - dy * 0.008
+                self.renderer.onboard_yaw = max(-1.45, min(1.45, yaw))
+                self.renderer.onboard_pitch = max(-0.62, min(0.62, pitch))
+            else:
+                self.camera["yaw"] += dx * 0.010
+                self.camera["pitch"] = max(0.10, min(pi * 0.47, self.camera["pitch"] - dy * 0.010))
+                self.camera_goal.update(yaw=self.camera["yaw"], pitch=self.camera["pitch"])
+
+    def _handle_wheel(self, event) -> None:
+        if self.view == "park" and not self.rider_camera:
+            distance = self.camera_goal["distance"] * 0.90**event.y
+            self.camera_goal["distance"] = max(8.0, min(58.0, distance))
+        elif self.view == "coaster":
+            position = self.renderer.logical_position(pygame.mouse.get_pos())
+            if self.renderer.in_coaster_preview(position):
+                camera = self.renderer.coaster_preview_camera
+                camera["distance"] = max(12.0, min(70.0, camera["distance"] * 0.90**event.y))
+            else:
+                self._adjust_coaster_height(0.25 * event.y)
 
     def _handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
@@ -146,49 +282,16 @@ class ParkApplication:
         elif event.type == pygame.KEYDOWN:
             self._handle_key(event.key)
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1:
-                position = self.renderer.logical_position(event.pos)
-                action = None if self.renderer.immersive else self.renderer.action_at(position, self.view, self.rider_camera)
-                if not action and self.view == "editor":
-                    action = self.renderer.editor_action_at(position)
-                if action:
-                    self._act(action)
-                    return
-                if self.view == "editor":
-                    left, top, right, bottom = self.renderer.editor_bounds
-                    if self.renderer.editor_layer in (0, 2) and left <= position[0] <= right and top <= position[1] <= bottom:
-                        self.drag_control = self._editor_control_at(position)
-                        self.renderer.editor_selected_control = self.drag_control
-                        if self.drag_control is None and self.renderer.editor_layer == 0:
-                            self.park.add_editor_point(self.renderer.editor_to_world(position))
-                    elif self.renderer.editor_layer == 8 and left <= position[0] <= right and top <= position[1] <= bottom:
-                        # En la capa de zonas, ampliar el contorno cambia la ventana de recorte.
-                        self.park.add_editor_point(self.renderer.editor_to_world(position))
-                elif self.view == "park" and (self.renderer.immersive or (
-                        position[0] < self.renderer.scene_width
-                        and self.renderer.header_height <= position[1] < self.renderer.height - self.renderer.footer_height)):
-                    self.dragging_camera = True
+            self._handle_press(event)
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self.drag_control, self.dragging_camera = None, False
+            self.renderer.coaster_draft = False
         elif event.type == pygame.MOUSEMOTION:
-            if self.view == "editor" and self.drag_control is not None:
-                position = self.renderer.logical_position(event.pos)
-                self.park.move_control_point(self.drag_control, self.renderer.editor_to_world(position))
-            elif self.view == "park" and self.dragging_camera:
-                dx, dy = event.rel
-                if self.rider_camera:
-                    yaw = self.renderer.onboard_yaw - dx * 0.008
-                    pitch = self.renderer.onboard_pitch - dy * 0.008
-                    self.renderer.onboard_yaw = max(-1.45, min(1.45, yaw))
-                    self.renderer.onboard_pitch = max(-0.62, min(0.62, pitch))
-                else:
-                    self.camera["yaw"] += dx * 0.010
-                    self.camera["pitch"] = max(0.10, min(pi * 0.47, self.camera["pitch"] - dy * 0.010))
-                    self.camera_goal.update(yaw=self.camera["yaw"], pitch=self.camera["pitch"])
-        elif event.type == pygame.MOUSEWHEEL and self.view == "park" and not self.rider_camera:
-            distance = self.camera_goal["distance"] * 0.90**event.y
-            self.camera_goal["distance"] = max(8.0, min(58.0, distance))
+            self._handle_motion(event)
+        elif event.type == pygame.MOUSEWHEEL:
+            self._handle_wheel(event)
 
+    # ------------------------------------------------------------------ ciclo
     def _update_camera(self, seconds: float) -> None:
         blend = 1 - exp(-7 * seconds)
         for value in ("pitch", "distance"):
@@ -200,10 +303,10 @@ class ParkApplication:
     def _draw(self) -> None:
         if self.view == "park":
             self.renderer.render_park(self.park, self.camera, self.rider_camera)
-        elif self.view == "editor":
+        elif self.view == "coaster":
+            self.renderer.render_coaster_editor(self.park)
+        elif self.view == "lab":
             self.renderer.render_editor(self.park, self.clip_demo)
-        elif self.view == "lessons":
-            self.renderer.render_lessons()
         else:
             self.renderer.render_help()
         pygame.display.flip()

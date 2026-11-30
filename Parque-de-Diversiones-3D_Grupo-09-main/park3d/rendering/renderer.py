@@ -9,6 +9,7 @@ import pygame
 from OpenGL.GL import *  # noqa: F403
 from OpenGL.GLU import gluCylinder, gluDisk, gluLookAt, gluNewQuadric, gluPerspective
 
+from park3d.rendering.coaster_editor import CoasterEditorMixin
 from park3d.rendering.interface import INK, PAPER, InterfaceMixin
 from park3d.rendering.studio import EditorMixin
 from park3d.rides.attractions import AttractionsMixin
@@ -27,7 +28,7 @@ DAY_HAZE = (0.76, 0.84, 0.84)
 NIGHT_HAZE = (0.16, 0.22, 0.35)
 
 
-class Renderer(InterfaceMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
+class Renderer(InterfaceMixin, CoasterEditorMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
     def __init__(self, size: tuple[int, int]) -> None:
         self.width, self.height = size
         self.fonts = {}
@@ -41,6 +42,7 @@ class Renderer(InterfaceMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
         self.immersive = False
         self.onboard_seats = [0, 2, 0]
         self.onboard_yaw = self.onboard_pitch = 0.0
+        self.coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
         self.gl_version = (glGetString(GL_VERSION) or b"").decode(errors="replace").split(" ")[0]
         self.gl_device = (glGetString(GL_RENDERER) or b"").decode(errors="replace")[:44]
         self.quadric = gluNewQuadric()

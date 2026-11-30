@@ -159,16 +159,21 @@ class CoasterMixin:
             for x in (-0.25, 0.25):
                 self._ride_sphere(x, 0.23, 0.51, (0.069, 0.047, 0.025), IVORY)
 
-    def draw_coaster(self, park: ParkModel) -> None:
+    def draw_coaster(self, park: ParkModel, draft: bool = False) -> None:
         if park.track_length < 1e-6:
             return
-        if getattr(self, "_coaster_track", None) is not park.track_3d:
+        if draft:
+            # Mientras se arrastra un punto se dibuja solo el eje del riel; la estructura
+            # completa (durmientes, soportes y andén) se recompila al soltar.
+            self._closed_ride_pipe(park.track_3d[:-1], 0.14, TERRACOTTA, sides=6)
+        elif getattr(self, "_coaster_track", None) is not park.track_3d:
             display_lists = getattr(self, "_ride_lists", {})
             old = display_lists.pop("coaster_track", None)
             if old:
                 glDeleteLists(old, 1)
             self._coaster_track = park.track_3d
-        self._ride_list("coaster_track", lambda: self._track_structure(park))
+        if not draft:
+            self._ride_list("coaster_track", lambda: self._track_structure(park))
 
         for i in range(3):
             progress = park.ride_progress - i * 1.12 / park.track_length
