@@ -13,7 +13,9 @@ from OpenGL.GL import (
 from park3d.geometry.algorithms import sample_bezier
 from park3d.geometry.color_models import hsv_to_rgb
 from park3d.rendering.editor_base import EditorPageMixin
-from park3d.rendering.interface import CORAL, GOLD, INK, MINT, MUTED, PAPER
+from park3d.rendering.theme import (
+    BLUE_DARK, CORAL, NAVY, ON_DARK, ORANGE, ORANGE_DARK, OVERLAY, SURFACE, TEXT, TEXT_MUTED,
+)
 from park3d.rides.seats import CAROUSEL_CENTER, WHEEL_BASE
 from park3d.scene.plan import GATE_GAP, TILE, point_in_polygon, zone_report
 from park3d.scenery.architecture import KIOSK_ROOF, KIOSKS
@@ -113,25 +115,25 @@ class PlanEditorMixin(EditorPageMixin):
 
     def _plan_context(self, park: ParkModel) -> None:
         left, top, side = self.plan_square()
-        self.rect(left, top, side, side, (0.20, 0.28, 0.17, 1))
+        self.rect(left, top, side, side, (0.86, 0.92, 0.84, 1))
         for width, points in PATH_BRANCHES:
-            self._plan_ribbon(sample_bezier(list(points), 20), width, (0.62, 0.56, 0.45, 1))
+            self._plan_ribbon(sample_bezier(list(points), 20), width, (0.96, 0.93, 0.87, 1))
         for x, z, rx, rz in PLAZAS:
-            self._plan_ellipse((x, z), rx, rz, (0.62, 0.56, 0.45, 1))
+            self._plan_ellipse((x, z), rx, rz, (0.96, 0.93, 0.87, 1))
         lx, lz, lrx, lrz = LAGOON
-        self._plan_ellipse((lx, lz), lrx, lrz, (0.30, 0.52, 0.58, 1))
+        self._plan_ellipse((lx, lz), lrx, lrz, (0.64, 0.82, 0.90, 1))
         track = [self.plan_to_screen((x, z)) for x, _, z in park.track_3d]
-        self.line2(track, (*CORAL[:3], 0.55), 2.0)
-        self._plan_ellipse((CAROUSEL_CENTER[0], CAROUSEL_CENTER[2]), 2.29, 2.29, (0.36, 0.30, 0.26, 1))
+        self.line2(track, (*CORAL[:3], 0.6), 2.0)
+        self._plan_ellipse((CAROUSEL_CENTER[0], CAROUSEL_CENTER[2]), 2.29, 2.29, (0.78, 0.81, 0.86, 1))
         wx, wz = WHEEL_BASE
         (ax, ay), (bx, by) = self.plan_to_screen((wx - park.wheel_radius, wz + 0.7)), \
             self.plan_to_screen((wx + park.wheel_radius, wz - 0.7))
-        self.rect(ax, ay, bx - ax, by - ay, (0.36, 0.30, 0.26, 1))
+        self.rect(ax, ay, bx - ax, by - ay, (0.78, 0.81, 0.86, 1))
         for name, (x, z) in (("Rueda", (wx, wz - 1.3)), ("Carrusel", (CAROUSEL_CENTER[0], CAROUSEL_CENTER[2]))):
             sx, sy = self.plan_to_screen((x, z))
-            self.text(name, sx - self._font(11).size(name)[0] / 2, sy - 7, 11, PAPER)
+            self.text(name, sx - self._font(11).size(name)[0] / 2, sy - 7, 11, TEXT)
         gx, gy = self.plan_to_screen((0, 13.6))
-        self.text("Entrada", gx - 22, gy - 18, 11, PAPER)
+        self.text("Entrada", gx - 22, gy - 18, 11, TEXT)
 
     def _plan_fence(self, park: ParkModel) -> None:
         hull = park.hull
@@ -143,23 +145,22 @@ class PlanEditorMixin(EditorPageMixin):
                 px, pz = x + (tx - x) * i / steps, z + (tz - z) * i / steps
                 if abs(px) < GATE_GAP and pz > 11.0:
                     if len(run) > 1:
-                        self.line2(run, GOLD, 3.0)
+                        self.line2(run, BLUE_DARK, 3.0)
                     run = []
                 else:
                     run.append(self.plan_to_screen((px, pz)))
             if len(run) > 1:
-                self.line2(run, GOLD, 3.0)
+                self.line2(run, BLUE_DARK, 3.0)
         selected = self.plan_selection
         for index, post in enumerate(park.fence_posts):
             sx, sy = self.plan_to_screen(post)
             active = selected == ("post", index)
             size = 12 if active else 9
             if post in on_hull:
-                self.rect(sx - size / 2 - 1.5, sy - size / 2 - 1.5, size + 3, size + 3, INK)
-                self.rect(sx - size / 2, sy - size / 2, size, size, PAPER if active else GOLD)
+                self.rounded_rect(sx - size / 2 - 2, sy - size / 2 - 2, size + 4, size + 4, 3, NAVY)
+                self.rounded_rect(sx - size / 2, sy - size / 2, size, size, 2, ORANGE if active else SURFACE)
             else:
-                self._outline(sx - size / 2, sy - size / 2, size, size, PAPER if active else GOLD)
-                self._outline(sx - size / 2 + 1, sy - size / 2 + 1, size - 2, size - 2, INK)
+                self.rounded_outline(sx - size / 2, sy - size / 2, size, size, 2, ORANGE if active else NAVY, 1.5)
 
     def _plan_zones(self, park: ParkModel) -> None:
         hull = park.hull
@@ -171,18 +172,18 @@ class PlanEditorMixin(EditorPageMixin):
                 sx, sy = self.plan_to_screen((x, z))
                 self.rect(sx - cell * 0.45, sy - cell * 0.45, cell * 0.9, cell * 0.9, (*color, 0.85))
             original = [self.plan_to_screen(point) for point in zone.polygon()]
-            self.line2(original, (0.85, 0.88, 0.82, 0.55), 1.2, closed=True)
+            self.line2(original, (*NAVY[:3], 0.35), 1.2, closed=True)
             if report["clipped"]:
                 self.line2([self.plan_to_screen(point) for point in report["clipped"]], CORAL, 2.2, closed=True)
             sx, sy = self.plan_to_screen((zone.x, zone.z))
             if self.plan_selection == ("zone", index):
                 self._outline(min(p[0] for p in original) - 4, min(p[1] for p in original) - 4,
                               max(p[0] for p in original) - min(p[0] for p in original) + 8,
-                              max(p[1] for p in original) - min(p[1] for p in original) + 8, PAPER)
+                              max(p[1] for p in original) - min(p[1] for p in original) + 8, ORANGE_DARK)
             label = zone.name
             self.rect(sx - self._font(11).size(label)[0] / 2 - 5, sy - 9, self._font(11).size(label)[0] + 10, 18,
-                      (*INK[:3], 0.75))
-            self.text(label, sx - self._font(11).size(label)[0] / 2, sy - 8, 11, PAPER)
+                      OVERLAY)
+            self.text(label, sx - self._font(11).size(label)[0] / 2, sy - 8, 11, ON_DARK)
 
     def _plan_kiosks(self) -> None:
         for index, (x, z, color, label) in enumerate(KIOSKS):
@@ -190,20 +191,20 @@ class PlanEditorMixin(EditorPageMixin):
                 self.plan_to_screen((x + KIOSK_HALF[0], z - KIOSK_HALF[1]))
             self.rect(ax, ay, bx - ax, by - ay, (*color, 1))
             active = self.plan_selection == ("kiosk", index)
-            self._outline(ax, ay, bx - ax, by - ay, PAPER if active else INK)
-            self.line2([((ax + bx) / 2, ay), ((ax + bx) / 2, by)], (*INK[:3], 0.6), 1.0)
+            self._outline(ax, ay, bx - ax, by - ay, ORANGE_DARK if active else NAVY)
+            self.line2([((ax + bx) / 2, ay), ((ax + bx) / 2, by)], (*NAVY[:3], 0.6), 1.0)
 
     def _plan_board(self, park: ParkModel) -> None:
         board, *_ = self.plan_frames()
         x, y, w, h = board
-        self._panel(board, "PLANO DEL PARQUE (VISTA SUPERIOR)")
+        self._panel(board, "Plano del parque · vista superior")
         bounds = (x + w - 12 - 118, y + 9, 118, 28)
-        self.button(bounds, "Restaurar", "R", accent=GOLD)
+        self.button(bounds, "Restaurar", "R")
         legend_x = x + 16
-        for color, label in ((GOLD, "Cerco (envolvente)"), (CORAL, "Parterre recortado"),
-                             ((0.85, 0.88, 0.82, 1), "Forma original"), (MINT, "Baldosas scan-line")):
+        for color, label in ((BLUE_DARK, "Cerco (envolvente)"), (CORAL, "Parterre recortado"),
+                             ((*NAVY[:3], 0.35), "Forma original"), (ORANGE, "Baldosas scan-line")):
             self.rect(legend_x, y + 48, 8, 8, color)
-            self.text(label, legend_x + 13, y + 43, 11, MUTED)
+            self.text(label, legend_x + 13, y + 43, 11, TEXT_MUTED)
             legend_x += self._font(11).size(label)[0] + 28
         self._plan_context(park)
         self._plan_zones(park)
@@ -211,7 +212,7 @@ class PlanEditorMixin(EditorPageMixin):
         self._plan_fence(park)
         hint = ("Arrastra postes o parterres   ·   clic en un espacio vacío agrega un poste   ·   "
                 "clic derecho quita   ·   clic en una caseta muestra su B-rep")
-        self.text_wrapped(hint, x + 16, y + h - 40, w - 32, 12, MINT, 16, 2)
+        self.text_wrapped(hint, x + 18, y + h - 40, w - 36, 12, TEXT_MUTED, 16, 2)
 
     def plan_action_at(self, park: ParkModel, position) -> str | None:
         (x, y, w, _), *_ = self.plan_frames()
@@ -241,52 +242,52 @@ class PlanEditorMixin(EditorPageMixin):
         if kind == "zone":
             zone = park.zones[index]
             report = zone_report(zone, park.hull)
-            self._panel(rect, f"PARTERRE · {zone.name.upper()}")
-            self.text(f"Centro ({zone.x:.1f}, {zone.z:.1f}) m · arrástralo", x + 16, y + 36, 12, MUTED)
+            self._panel(rect, f"Parterre · {zone.name}")
+            self.text(f"Centro ({zone.x:.1f}, {zone.z:.1f}) m · arrástralo", x + 18, y + 36, 12, TEXT_MUTED)
             row_h = min(30, (h - 44) / 4)
             for row, (label, value) in enumerate((("Rotación", f"{zone.angle:.0f}°"), ("Escala", f"{zone.scale:.2f}"))):
                 ry = y + 64 + row * row_h + (row_h - 6 - 17) / 2
-                self.text(label, x + 16, ry, 12, MUTED)
-                self.text(value, x + 92, ry, 12, PAPER)
+                self.text(label, x + 18, ry, 12, TEXT_MUTED)
+                self.text(value, x + 94, ry, 12, TEXT, role="strong")
             for _, bounds, label in self._plan_controls(park):
                 self.button(bounds, label, size=12 if len(label) > 2 else 15)
             matrix_x = x + 230
             if w - (matrix_x - x) > 170:
-                self.text("M = T(x, z) · R(θ) · S(s)", matrix_x, y + 62, 12, GOLD)
+                self.text("M = T(x, z) · R(θ) · S(s)", matrix_x, y + 62, 12, BLUE_DARK, role="strong")
                 column = 52
-                self.rect(matrix_x, y + 84, 1, 3 * 16 + 4, PAPER)
-                self.rect(matrix_x + 3 * column + 6, y + 84, 1, 3 * 16 + 4, PAPER)
+                self.rect(matrix_x, y + 84, 1.5, 3 * 16 + 4, NAVY)
+                self.rect(matrix_x + 3 * column + 6, y + 84, 1.5, 3 * 16 + 4, NAVY)
                 for row, values in enumerate(zone.matrix()):
                     for col, value in enumerate(values):
                         label = _matrix_text(value)
                         self.text(label, matrix_x + 8 + col * column + column - 12 - self._font(12).size(label)[0],
-                                  y + 86 + row * 16, 12, MINT if col == 2 and row < 2 else PAPER)
+                                  y + 86 + row * 16, 12, ORANGE_DARK if col == 2 and row < 2 else TEXT)
                 self.text(f"Área {report['area']:.1f} m² → {report['kept']:.1f} m² dentro del cerco",
-                          matrix_x, y + 142, 12, PAPER)
-                self.text(f"{len(report['tiles'])} baldosas de {TILE:.1f} m", matrix_x, y + 160, 12, MUTED)
+                          matrix_x, y + 142, 12, TEXT)
+                self.text(f"{len(report['tiles'])} baldosas de {TILE:.1f} m", matrix_x, y + 160, 12, TEXT_MUTED)
         elif kind == "kiosk":
             label = KIOSKS[index][3]
             report = KIOSK_ROOF.report()
-            self._panel(rect, f"CASETA · {label}")
+            self._panel(rect, f"Caseta · {label.title()}")
             lines = (
-                ("Techo a dos aguas: prisma triangular guardado como B-rep (vértices + caras).", PAPER),
-                (f"V − A + C = {report['V']} − {report['E']} + {report['F']} = {report['chi']}", GOLD),
+                ("Techo a dos aguas: prisma triangular guardado como B-rep (vértices + caras).", TEXT),
+                (f"V − A + C = {report['V']} − {report['E']} + {report['F']} = {report['chi']}", BLUE_DARK),
                 ("Cerrado (cada arista tiene dos caras) y orientado (normales hacia afuera)."
-                 if report['valid'] else "B-rep no válido", MUTED),
-                ("El 3D dibuja cada cara con su normal calculada por el método de Newell.", MUTED),
+                 if report['valid'] else "B-rep no válido", TEXT_MUTED),
+                ("El 3D dibuja cada cara con su normal calculada por el método de Newell.", TEXT_MUTED),
             )
             line_y = y + 36
             for text, color in lines:
-                line_y = self.text_wrapped(text, x + 16, line_y, w - 32, 13 if color is GOLD else 12, color, 18, 2) + 4
+                line_y = self.text_wrapped(text, x + 16, line_y, w - 32, 13 if color is BLUE_DARK else 12, color, 18, 2) + 4
         else:
             hull = park.hull
-            self._panel(rect, "CERCO DEL PARQUE")
+            self._panel(rect, "Cerco del parque")
             inside = len(park.fence_posts) - len(hull)
             text = (f"{len(park.fence_posts)} postes: {len(hull)} forman la envolvente y {inside} quedan dentro "
                     f"(se dibujan huecos y no aportan al cerco).")
-            line_y = self.text_wrapped(text, x + 16, y + 36, w - 32, 12, PAPER, 17, 3)
+            line_y = self.text_wrapped(text, x + 18, y + 38, w - 36, 13, TEXT, 18, 3)
             self.text_wrapped("Selecciona un parterre para girarlo o escalarlo, o una caseta para ver su B-rep.",
-                              x + 16, line_y + 6, w - 32, 12, MUTED, 17, 3)
+                              x + 18, line_y + 6, w - 36, 12, TEXT_MUTED, 17, 3)
 
     # ------------------------------------------------------------------ teoría
     def _plan_theory(self, park: ParkModel) -> None:

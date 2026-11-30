@@ -12,9 +12,9 @@ from OpenGL.GL import (
 )
 from OpenGL.GLU import gluLookAt, gluPerspective
 
-from park3d.rendering.interface import DEEP, DIM, INK, MUTED, PANEL, PAPER
+from park3d.rendering.theme import BG, BLUE_DARK, BORDER, ON_DARK, OVERLAY, RADIUS, RED, TEXT, TEXT_MUTED
 
-RED = (0.93, 0.36, 0.33, 1)
+__all__ = ["EditorPageMixin", "RED"]
 
 
 class EditorPageMixin:
@@ -24,8 +24,8 @@ class EditorPageMixin:
     al medio un panel de datos o parámetros y abajo el panel de teoría.
     """
 
-    def editor_frames(self, middle_share: float = 0.29, preview_share: float = 0.47):
-        margin, top, bottom = 24, 146, self.height - 24
+    def editor_frames(self, middle_share: float = 0.29, preview_share: float = 0.44):
+        margin, top, bottom = 24, 138, self.height - 22
         split = round(self.width * 0.56)
         board = (margin, top, split - margin, bottom - top)
         column_x = split + 14
@@ -70,26 +70,25 @@ class EditorPageMixin:
 
     def _panel(self, rect, title) -> None:
         x, y, w, h = rect
-        self.rect(x, y, w, h, PANEL)
-        self._outline(x, y, w, h)
-        self.text(title, x + 16, y + 13, 12, MUTED)
+        self.card(x, y, w, h)
+        self.section_label(title, x + 18, y + 14)
 
     def _page_header(self, page, title, subtitle) -> None:
-        self.rect(0, 0, self.width, self.height, INK)
+        self.rect(0, 0, self.width, self.height, BG)
         self._navigation(page)
-        self.text(title, 24, 88, 28, PAPER)
-        self.text(subtitle, 25, 124, 14, MUTED)
+        self.text(title, 24, 76, 26, TEXT)
+        self.text(subtitle, 25, 109, 13, TEXT_MUTED)
 
     def _theory_panel(self, rect, items) -> None:
         x, y, w, h = rect
-        self._panel(rect, "TEORÍA EN ACCIÓN")
-        line_y = y + 36
-        label_w = max(self._font(13).size(title)[0] for title, _ in items) + 18
+        self._panel(rect, "Teoría en acción")
+        line_y = y + 38
+        label_w = max(self._font(13, "strong").size(title)[0] for title, _ in items) + 18
         for title, body in items:
             if line_y > y + h - 18:
                 break
-            self.text(title, x + 16, line_y, 13, (0.947, 0.767, 0.461, 1))
-            line_y = self.text_wrapped(body, x + 16 + label_w, line_y, w - 32 - label_w, 13, PAPER, 17, 3) + 6
+            self.text(title, x + 18, line_y, 13, BLUE_DARK, role="strong")
+            line_y = self.text_wrapped(body, x + 18 + label_w, line_y, w - 36 - label_w, 13, TEXT, 18, 3) + 7
 
     # ------------------------------------------------------------------ vista previa 3D
     def _preview_scene(self, park, target, camera, draw_rides, frames=None) -> tuple:
@@ -126,13 +125,30 @@ class EditorPageMixin:
         glViewport(0, 0, *self.physical_size)
         return eye
 
+    def _round_corners(self, rect, radius=RADIUS) -> None:
+        """Recorta las esquinas de la vista 3D pintando el fondo de la página encima."""
+        x, y, w, h = rect
+        for cx, cy, start in ((x + radius, y + radius, 180), (x + w - radius, y + radius, 270),
+                              (x + w - radius, y + h - radius, 0), (x + radius, y + h - radius, 90)):
+            corner = (cx + radius * cos(tau * (start + 45) / 360) * 1.42,
+                      cy + radius * sin(tau * (start + 45) / 360) * 1.42)
+            glColor4f(*BG)
+            glBegin(GL_TRIANGLE_FAN)
+            glVertex2f(*corner)
+            for i in range(9):
+                angle = tau * (start + 90 * i / 8) / 360
+                glVertex2f(cx + radius * cos(angle), cy + radius * sin(angle))
+            glEnd()
+        self.rounded_outline(x, y, w, h, radius, BORDER)
+
     def _preview_frame(self, caption: str | None = None, frames=None) -> None:
-        _, (x, y, w, h), *_ = frames or self.editor_frames()
-        self._outline(x, y, w, h)
-        self.rect(x + 1, y + 1, w - 2, 28, (*DEEP[:3], 0.82))
-        self.text("VISTA PREVIA 3D", x + 14, y + 7, 12, MUTED)
+        _, rect, *_ = frames or self.editor_frames()
+        x, y, w, h = rect
+        self._round_corners(rect)
+        self.overlay_pill("Vista previa 3D", x + 12, y + 12, 12)
         hint = "Arrastra para girar · rueda para acercar"
-        self.text(hint, x + w - 14 - self._font(11).size(hint)[0], y + 8, 11, DIM)
+        width = self._font(11).size(hint)[0] + 20
+        self.rounded_rect(x + w - 12 - width, y + 15, width, 24, 12, OVERLAY)
+        self.text(hint, x + w - 2 - width, y + 18, 11, ON_DARK)
         if caption:
-            self.rect(x + 10, y + h - 36, self._font(13).size(caption)[0] + 20, 26, (*DEEP[:3], 0.86))
-            self.text(caption, x + 20, y + h - 32, 13, PAPER)
+            self.overlay_pill(caption, x + 12, y + h - 42, 13)

@@ -10,7 +10,10 @@ from OpenGL.GL import GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_QUAD_STRIP, g
 from park3d.geometry.color_models import hsv_to_rgb
 from park3d.geometry.curves import de_casteljau
 from park3d.rendering.editor_base import EditorPageMixin
-from park3d.rendering.interface import CORAL, DIM, GOLD, INK, LINE, MINT, MUTED, PAPER
+from park3d.rendering.theme import (
+    BLUE, BORDER, CORAL, NAVY, ON_DARK, ORANGE, ORANGE_DARK, OVERLAY, SURFACE_ALT, TEXT, TEXT_FAINT,
+    TEXT_MUTED,
+)
 from park3d.rides.carousel import PROFILE_STEPS, SECTOR_STEPS, canopy_height_at, canopy_samples
 from park3d.rides.common import CANOPY
 from park3d.rides.seats import CANOPY_VALANCE, CAROUSEL_CENTER, CAROUSEL_RING
@@ -19,7 +22,7 @@ if TYPE_CHECKING:
     from park3d.scene.park import ParkModel
 
 VIEW_X, VIEW_Y = (-3.0, 3.0), (-0.15, 4.55)    # el alzado muestra x ∈ [−3, 3] m e y ∈ [−0.15, 4.55] m
-LEVEL_COLORS = ((0.80, 0.67, 0.46, 0.55), MINT, GOLD)
+LEVEL_COLORS = ((0.55, 0.63, 0.74, 0.7), BLUE, ORANGE_DARK)
 
 
 def _rgb255(color) -> str:
@@ -80,14 +83,14 @@ class CarouselEditorMixin(EditorPageMixin):
     def _carousel_structure(self, park: ParkModel) -> None:
         profile = park.canopy_profile
         apex = profile[0][1]
-        self._box(VIEW_X[0], VIEW_Y[0], VIEW_X[1], 0, (0.13, 0.19, 0.13, 1))
+        self._box(VIEW_X[0], VIEW_Y[0], VIEW_X[1], 0, (0.86, 0.92, 0.84, 1))
         self._box(-2.29, 0, 2.29, 0.17, (0.51, 0.45, 0.36, 1))
         self._box(-2.07, 0.17, 2.07, 0.37, (*CANOPY, 1))
-        self._box(-0.16, 0.37, 0.16, apex - 0.06, (*GOLD[:3], 0.9))
+        self._box(-0.16, 0.37, 0.16, apex - 0.06, (0.85, 0.66, 0.32, 1))
         pole_top = canopy_height_at(profile, CAROUSEL_RING)
         for side in (-1, 1):
             x = side * CAROUSEL_RING
-            self._box(x - 0.03, 0.37, x + 0.03, pole_top, (*GOLD[:3], 0.9))
+            self._box(x - 0.03, 0.37, x + 0.03, pole_top, (0.85, 0.66, 0.32, 1))
             cx, cy = self.carousel_to_screen((x, 1.19))
             _, _, scale = self._carousel_view()
             self._disc((cx, cy), 0.17 * scale, (0.76, 0.54, 0.38, 1))
@@ -124,7 +127,7 @@ class CarouselEditorMixin(EditorPageMixin):
             glEnd()
         outline = [self.carousel_to_screen((-r, y)) for r, y in reversed(samples)] + \
                   [self.carousel_to_screen(point) for point in samples]
-        self.line2(outline, INK, 1.4)
+        self.line2(outline, NAVY, 1.4)
 
     def _carousel_construction(self, park: ParkModel) -> None:
         profile = park.canopy_profile
@@ -132,8 +135,8 @@ class CarouselEditorMixin(EditorPageMixin):
         _, axis_top = self.carousel_to_screen((0, VIEW_Y[1]))
         _, axis_bottom = self.carousel_to_screen((0, 0))
         for y in range(int(axis_top), int(axis_bottom), 10):
-            self.rect(axis_x - 0.5, y, 1, 5, (*PAPER[:3], 0.45))
-        self.text("eje de revolución", axis_x + 6, axis_top + 2, 11, DIM)
+            self.rect(axis_x - 0.5, y, 1, 5, (*NAVY[:3], 0.45))
+        self.text("eje de revolución", axis_x + 6, axis_top + 2, 11, TEXT_FAINT)
 
         levels = de_casteljau(profile, self.carousel_t)
         for depth, level in enumerate(levels[:-1]):
@@ -145,39 +148,39 @@ class CarouselEditorMixin(EditorPageMixin):
         curve = [self.carousel_to_screen(point) for point, _ in canopy_samples(profile, 40)]
         self.line2(curve, CORAL, 2.6)
         final = self.carousel_to_screen(levels[-1][0])
-        self._disc(final, 6, INK)
-        self._disc(final, 4.5, CORAL)
+        self._disc(final, 7, SURFACE_ALT)
+        self._disc(final, 5, CORAL)
         label = f"C({self.carousel_t:.2f})"
-        self.rect(final[0] - 12 - self._font(12).size(label)[0], final[1] + 6, self._font(12).size(label)[0] + 8, 18, (*INK[:3], 0.85))
-        self.text(label, final[0] - 8 - self._font(12).size(label)[0], final[1] + 6, 12, CORAL)
+        width = self._font(12).size(label)[0] + 16
+        self.rounded_rect(final[0] - 10 - width, final[1] + 6, width, 22, 11, OVERLAY)
+        self.text(label, final[0] - 2 - width, final[1] + 8, 12, ON_DARK)
 
         for index, point in enumerate(profile):
             sx, sy = self.carousel_to_screen(point)
             selected = index == self.carousel_selected
             size = 13 if selected else 10
-            self.rect(sx - size / 2 - 1.5, sy - size / 2 - 1.5, size + 3, size + 3, INK)
-            self.rect(sx - size / 2, sy - size / 2, size, size, PAPER if selected else (*GOLD[:3], 1))
-            self.text(f"P{index}", sx + 9, sy - 24, 12, PAPER if selected else GOLD)
+            self.rounded_rect(sx - size / 2 - 2, sy - size / 2 - 2, size + 4, size + 4, 3, NAVY)
+            self.rounded_rect(sx - size / 2, sy - size / 2, size, size, 2, ORANGE if selected else SURFACE_ALT)
+            self.text(f"P{index}", sx + 10, sy - 24, 12, ORANGE_DARK if selected else NAVY, role="strong")
 
     def _carousel_board(self, park: ParkModel) -> None:
         board, *_ = self.carousel_frames()
         x, y, w, h = board
-        self._panel(board, "ALZADO Y PERFIL DEL TECHO")
+        self._panel(board, "Alzado y perfil del techo")
         for action, label, key, bounds in self._carousel_buttons():
-            self.button(bounds, label, key, active=action == "car_test",
-                        accent=MINT if action == "car_test" else GOLD)
+            self.button(bounds, label, key, style="primary" if action == "car_test" else "secondary")
         legend_x = x + 16
-        for color, label in ((CORAL, "Perfil Bézier C(v)"), (GOLD, "Puntos de control"),
+        for color, label in ((CORAL, "Perfil Bézier C(v)"), (NAVY, "Puntos de control"),
                              (LEVEL_COLORS[1], "De Casteljau: 1.er nivel"), (LEVEL_COLORS[2], "2.º nivel")):
-            self.rect(legend_x, y + 48, 8, 8, color)
-            self.text(label, legend_x + 13, y + 43, 11, MUTED)
+            self.rounded_rect(legend_x, y + 48, 9, 9, 2, color)
+            self.text(label, legend_x + 14, y + 43, 11, TEXT_MUTED)
             legend_x += self._font(11).size(label)[0] + 30
         self._carousel_structure(park)
         self._carousel_canopy_side(park)
         self._carousel_construction(park)
         hint = ("Arrastra P0 – P3 para dar forma al techo   ·   rueda del mouse o [ ] mueve t   ·   "
                 "la vista 3D gira el perfil 360°")
-        self.text_wrapped(hint, x + 16, y + h - 44, w - 32, 12, MINT, 16, 2)
+        self.text_wrapped(hint, x + 18, y + h - 44, w - 36, 12, TEXT_MUTED, 16, 2)
 
     # ------------------------------------------------------------------ parámetros
     def _carousel_layout(self):
@@ -208,7 +211,7 @@ class CarouselEditorMixin(EditorPageMixin):
 
     def _carousel_parameters(self, park: ParkModel) -> None:
         _, _, rect, _ = self.carousel_frames()
-        self._panel(rect, "PARÁMETROS")
+        self._panel(rect, "Parámetros")
         x, y, _, h, row_h, half, right = self._carousel_layout()
         values = (
             ("Caballos", f"{park.carousel_horses}"),
@@ -218,18 +221,18 @@ class CarouselEditorMixin(EditorPageMixin):
         )
         for row, (label, value) in enumerate(values):
             ry = y + 36 + row * row_h + (row_h - 6 - 17) / 2
-            self.text(label, x + 16, ry, 12, MUTED)
-            self.text(value, x + 92, ry, 12, PAPER)
+            self.text(label, x + 18, ry, 12, TEXT_MUTED)
+            self.text(value, x + 94, ry, 12, TEXT, role="strong")
         for row, (label, color) in enumerate(zip(("Lona A", "Lona B"), park.canopy_colors)):
             ry = y + 36 + row * row_h
-            self.text(label, right, ry + (row_h - 6 - 17) / 2, 12, MUTED)
+            self.text(label, right, ry + (row_h - 6 - 17) / 2, 12, TEXT_MUTED)
             self.rect(right + 54, ry + 2, 22, row_h - 10, (*hsv_to_rgb(color), 1))
-            self._outline(right + 54, ry + 2, 22, row_h - 10, LINE)
-            self.text(f"H {color[0]:.0f}°", right + 84, ry + (row_h - 6 - 17) / 2, 12, PAPER)
+            self.rounded_outline(right + 54, ry + 2, 22, row_h - 10, 4, BORDER)
+            self.text(f"H {color[0]:.0f}°", right + 84, ry + (row_h - 6 - 17) / 2, 12, TEXT, role="strong")
         ry = y + 36 + 2 * row_h
         self.text_wrapped("El tono (H) cambia; la saturación y el valor se conservan.",
-                          right, ry + 2, half - 6, 11, DIM, 14, 2)
-        self.rect(x + 22 + half, y + 34, 1, h - 44, LINE)
+                          right, ry + 2, half - 6, 11, TEXT_FAINT, 14, 2)
+        self.rect(x + 22 + half, y + 36, 1, h - 48, BORDER)
         for _, bounds, label in self._carousel_controls():
             self.button(bounds, label, size=15)
 

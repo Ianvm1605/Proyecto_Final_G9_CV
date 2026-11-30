@@ -1,20 +1,21 @@
-"""Navegación, panel del parque y página de ayuda."""
+"""Navegación, componentes de la interfaz, panel del parque y página de ayuda."""
 
 from __future__ import annotations
 
-from math import cos, pi, sin
+from math import cos, pi, radians, sin
 
-INK = (0.062, 0.100, 0.099, 1)
-DEEP = (0.043, 0.075, 0.074, 1)
-PANEL = (0.082, 0.131, 0.124, 1)
-TILE = (0.112, 0.174, 0.157, 1)
-LINE = (0.176, 0.252, 0.223, 1)
-PAPER = (0.950, 0.942, 0.875, 1)
-MUTED = (0.714, 0.790, 0.746, 1)
-DIM = (0.42, 0.50, 0.47, 1)
-MINT = (0.617, 0.815, 0.699, 1)
-GOLD = (0.947, 0.767, 0.461, 1)
-CORAL = (0.952, 0.595, 0.470, 1)
+import pygame
+from OpenGL.GL import GL_POLYGON, glBegin, glColor4f, glEnd, glVertex2f
+
+from park3d.rendering.theme import (
+    BG, BLUE, BLUE_DARK, BLUE_SOFT, BORDER, BORDER_STRONG, BUTTON_RADIUS, CORAL, HEADER, HEADER_ACTIVE, NAVY,
+    ON_DARK, ON_DARK_MUTED, ORANGE, ORANGE_DARK, ORANGE_SOFT, OVERLAY, RADIUS, RIDE_COLORS, SURFACE, SURFACE_ALT,
+    TEXT, TEXT_FAINT, TEXT_MUTED,
+)
+
+# Nombres usados por los editores (semántica del tema claro).
+PAPER, MUTED, DIM = TEXT, TEXT_MUTED, TEXT_FAINT
+MINT, GOLD, LINE, PANEL, TILE, DEEP, INK = BLUE, ORANGE, BORDER, SURFACE, BLUE_SOFT, OVERLAY, NAVY
 
 # Páginas de la barra superior: (vista, título, tecla).
 NAVIGATION = (
@@ -27,11 +28,10 @@ NAVIGATION = (
 )
 
 RIDES = (
-    ("Montaña rusa", "B-spline y conservación de la energía", CORAL, "coaster"),
-    ("Rueda panorámica", "Cabinas suspendidas en jerarquía", MINT, "wheel"),
-    ("Carrusel", "Techo de revolución y caballos", GOLD, "carousel"),
+    ("Montaña rusa", "B-spline y conservación de la energía", RIDE_COLORS[0], "coaster"),
+    ("Rueda panorámica", "Cabinas suspendidas en jerarquía", RIDE_COLORS[1], "wheel"),
+    ("Carrusel", "Techo de revolución y caballos", RIDE_COLORS[2], "carousel"),
 )
-# Atracción → vista de su editor. Las demás se agregan cuando su editor exista.
 RIDE_EDITORS = {0: "coaster", 1: "wheel", 2: "carousel"}
 
 VIEW_TOGGLES = (
@@ -47,80 +47,160 @@ VIEW_TOGGLES = (
 TOGGLE_DEFAULTS = {"day_mode": True, "perspective": True, "show_texture": True, "wireframe": False,
                    "depth_test": True, "smooth_shading": True}
 
+CARD_TOP, CARD_HEIGHT, CARD_GAP = 108, 94, 10
+VIEW_TOP = CARD_TOP + 3 * (CARD_HEIGHT + CARD_GAP) + 34
+
+
+def _soft(accent):
+    return ORANGE_SOFT if accent in (ORANGE, ORANGE_DARK, CORAL) else BLUE_SOFT
+
+
+def _strong(accent):
+    return ORANGE_DARK if accent in (ORANGE, ORANGE_DARK, CORAL) else BLUE_DARK
+
 
 class InterfaceMixin:
-    """Controles visibles con las mismas áreas activas que usa el mouse."""
+    """Componentes visibles con las mismas áreas activas que usa el mouse."""
 
-    header_height = 74
-    footer_height = 48
+    header_height = 64
+    footer_height = 52
 
     @property
     def scene_width(self) -> int:
-        return self.width - (288 if self.width >= 1080 else 256)
+        return self.width - (300 if self.width >= 1080 else 264)
 
-    # ------------------------------------------------------------------ navegación
-    def _navigation_items(self):
-        widths = [self._font(15).size(label)[0] + (42 if key else 24) for _, label, key in NAVIGATION]
-        x = max(300, (self.width - sum(widths) - 6 * (len(widths) - 1)) / 2)
-        for (action, label, key), width in zip(NAVIGATION, widths):
-            yield action, label, key, (x, 19, width, 36)
-            x += width + 6
+    # ------------------------------------------------------------------ componentes
+    def _corner_points(self, x, y, w, h, radius):
+        r = max(0.0, min(radius, w / 2, h / 2))
+        points = []
+        for cx, cy, start in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0),
+                              (x + r, y + h - r, 90), (x + r, y + r, 180)):
+            for i in range(7):
+                angle = radians(start + 90 * i / 6)
+                points.append((cx + r * cos(angle), cy + r * sin(angle)))
+        return points
 
-    def _navigation(self, active):
-        self.rect(0, 0, self.width, self.header_height, DEEP)
-        self.rect(0, self.header_height - 1, self.width, 1, LINE)
-        self.rect(24, 21, 32, 32, TILE)
-        self.line2([(29, 44), (36, 32), (42, 40), (49, 28)], GOLD, 2)
-        self.line2([(29, 48), (50, 48)], MINT, 1)
-        self.text("Mirador del Valle", 68, 13, 23, PAPER)
-        self.text("Parque Visual 3D", 69, 43, 13, MUTED)
-        for action, label, key, (x, y, w, h) in self._navigation_items():
-            if action == active:
-                self.rect(x, y, w, h, TILE)
-                self.rect(x, y + h - 2, w, 2, MINT)
-            self.text(label, x + 12, y + 9, 15, PAPER if action == active else MUTED)
-            if key:
-                self.text(key, x + w - 20, y + 11, 12, MINT)
-        if self.width >= 1180:
-            self.text("Computación Visual", self.width - 165, 28, 15, MUTED)
+    def rounded_rect(self, x, y, w, h, radius, color) -> None:
+        glColor4f(*color)
+        glBegin(GL_POLYGON)
+        for point in self._corner_points(x, y, w, h, radius):
+            glVertex2f(*point)
+        glEnd()
 
-    def _outline(self, x, y, w, h, color=LINE):
+    def rounded_outline(self, x, y, w, h, radius, color, width=1.0) -> None:
+        self.line2(self._corner_points(x + 0.5, y + 0.5, w - 1, h - 1, radius), color, width, closed=True)
+
+    def card(self, x, y, w, h, fill=SURFACE, border=BORDER, radius=RADIUS, shadow=True) -> None:
+        if shadow:
+            self.rounded_rect(x, y + 2, w, h, radius, (*NAVY[:3], 0.05))
+        self.rounded_rect(x, y, w, h, radius, fill)
+        self.rounded_outline(x, y, w, h, radius, border)
+
+    def _outline(self, x, y, w, h, color=BORDER):
         self.rect(x, y, w, 1, color)
         self.rect(x, y + h - 1, w, 1, color)
         self.rect(x, y, 1, h, color)
         self.rect(x + w - 1, y, 1, h, color)
 
-    def button(self, bounds, label, key="", active=False, enabled=True, accent=MINT, size=13):
+    def hovered(self, bounds) -> bool:
+        if not pygame.display.get_init() or not pygame.mouse.get_focused():
+            return False
+        mx, my = self.logical_position(pygame.mouse.get_pos())
         x, y, w, h = bounds
-        self.rect(x, y, w, h, TILE if active else PANEL)
-        self._outline(x, y, w, h, accent if active else LINE)
-        color = PAPER if enabled else DIM
-        label_width = self._font(size).size(label)[0]
-        if key:
-            self.text(label, x + 9, y + (h - size - 5) / 2, size, color)
-            self.text(key, x + w - 9 - self._font(12).size(key)[0], y + (h - 17) / 2, 12, accent if enabled else DIM)
+        return x <= mx < x + w and y <= my < y + h
+
+    def key_badge(self, key, x, y, color=TEXT_MUTED, fill=SURFACE_ALT) -> float:
+        width = max(18, self._font(11).size(key)[0] + 10)
+        self.rounded_rect(x, y, width, 18, 4, fill)
+        self.text(key, x + (width - self._font(11).size(key)[0]) / 2, y + 1, 11, color)
+        return width
+
+    def button(self, bounds, label, key="", active=False, enabled=True, accent=BLUE, size=13, style="secondary"):
+        """Botón redondeado: secundario, activo (relleno suave del acento) o principal (naranja)."""
+        x, y, w, h = bounds
+        hover = enabled and self.hovered(bounds)
+        if style == "primary" and enabled:
+            fill, border, color, key_color = (ORANGE_DARK if hover else ORANGE), None, ON_DARK, ON_DARK
+        elif active and enabled:
+            fill, border, color, key_color = _soft(accent), accent, _strong(accent), _strong(accent)
         else:
-            self.text(label, x + (w - label_width) / 2, y + (h - size - 5) / 2, size, color)
+            fill = SURFACE_ALT if hover else SURFACE
+            border = BORDER_STRONG if hover else BORDER
+            color = TEXT if enabled else TEXT_FAINT
+            key_color = TEXT_MUTED
+        self.rounded_rect(x, y, w, h, BUTTON_RADIUS, fill)
+        if border:
+            self.rounded_outline(x, y, w, h, BUTTON_RADIUS, border)
+        text_y = y + (h - self._font(size, "strong").get_linesize()) / 2
+        if key:
+            self.text(label, x + 11, text_y, size, color, role="strong")
+            badge_w = max(18, self._font(11).size(key)[0] + 10)
+            badge_fill = (*ON_DARK[:3], 0.25) if style == "primary" else (*key_color[:3], 0.10)
+            self.key_badge(key, x + w - 8 - badge_w, y + (h - 18) / 2, key_color, badge_fill)
+        else:
+            self.text(label, x + (w - self._font(size, "strong").size(label)[0]) / 2, text_y, size, color, role="strong")
+
+    def section_label(self, label, x, y, color=TEXT_MUTED) -> None:
+        self.text(label.upper(), x, y, 11, color, role="strong")
+
+    def overlay_pill(self, text, x, y, size=13) -> None:
+        width = self._font(size).size(text)[0] + 24
+        self.rounded_rect(x, y, width, 30, 15, OVERLAY)
+        self.text(text, x + 12, y + (30 - self._font(size).get_linesize()) / 2, size, ON_DARK)
+
+    # ------------------------------------------------------------------ barra superior
+    def _navigation_items(self):
+        widths = [self._font(14).size(label)[0] + (44 if key else 28) for _, label, key in NAVIGATION]
+        x = max(330, (self.width - sum(widths) - 4 * (len(widths) - 1)) / 2)
+        for (action, label, key), width in zip(NAVIGATION, widths):
+            yield action, label, key, (x, 15, width, 34)
+            x += width + 4
+
+    def _logo(self, x, y) -> None:
+        self.rounded_rect(x, y, 34, 34, 8, ORANGE)
+        self.line2([(x + 7, y + 24), (x + 13, y + 12), (x + 19, y + 20), (x + 27, y + 9)], ON_DARK, 2.2)
+        self.rect(x + 7, y + 27, 20, 2, (*ON_DARK[:3], 0.7))
+
+    def _navigation(self, active):
+        self.rect(0, 0, self.width, self.header_height, HEADER)
+        self._logo(22, 15)
+        self.text("Mirador del Valle", 66, 12, 20, ON_DARK)
+        self.text("Parque Visual 3D", 67, 37, 12, ON_DARK_MUTED)
+        for action, label, key, bounds in self._navigation_items():
+            x, y, w, h = bounds
+            selected = action == active
+            hover = self.hovered(bounds)
+            if selected or hover:
+                self.rounded_rect(x, y, w, h, 6, HEADER_ACTIVE if selected else (*HEADER_ACTIVE[:3], 0.6))
+            if selected:
+                self.rounded_rect(x + 12, self.header_height - 3, w - 24, 3, 1.5, ORANGE)
+            text_y = y + (h - self._font(14).get_linesize()) / 2
+            self.text(label, x + 14, text_y, 14, ON_DARK if selected or hover else ON_DARK_MUTED)
+            if key:
+                self.text(key, x + w - 22, text_y + 2, 11, ON_DARK_MUTED)
+        if self.width >= 1200:
+            label = "Computación Visual · 2026"
+            self.text(label, self.width - 22 - self._font(12).size(label)[0], 25, 12, ON_DARK_MUTED)
 
     # ------------------------------------------------------------------ página Parque
     def _park_items(self, rider_camera=False):
-        left, width = self.scene_width + 16, self.width - self.scene_width - 32
+        left, width = self.scene_width + 18, self.width - self.scene_width - 36
         if self.selected_ride is not None or rider_camera:
-            yield "overview", (left + width - 100, 92, 100, 26)
+            yield "overview", (left + width - 110, CARD_TOP - 32, 110, 24)
         for index in range(len(RIDES)):
-            y = 128 + index * 94
-            yield f"ride{index}", (left, y, width, 48)
-            third = (width - 20 - 12) / 3
+            y = CARD_TOP + index * (CARD_HEIGHT + CARD_GAP)
+            yield f"ride{index}", (left, y, width, 52)
+            third = (width - 24 - 12) / 3
             for column, name in enumerate(("ride", "board", "edit")):
-                yield f"{name}{index}", (left + 10 + column * (third + 6), y + 52, third, 24)
+                yield f"{name}{index}", (left + 12 + column * (third + 6), y + 56, third, 28)
         half = (width - 8) / 2
         for index, (action, *_rest) in enumerate(VIEW_TOGGLES):
-            yield action, (left + index % 2 * (half + 8), 442 + index // 2 * 42, half, 34)
+            yield action, (left + index % 2 * (half + 8), VIEW_TOP + 24 + index // 2 * 40, half, 32)
         footer = self.height - self.footer_height
-        right = self.width - 16
-        yield "faster", (right - 30, footer + 9, 30, 30)
-        yield "slower", (right - 30 - 64 - 30, footer + 9, 30, 30)
-        yield "pause", (right - 30 - 64 - 30 - 10 - 100, footer + 9, 100, 30)
+        right = self.width - 18
+        yield "faster", (right - 32, footer + 10, 32, 32)
+        yield "slower", (right - 32 - 60 - 32, footer + 10, 32, 32)
+        yield "pause", (right - 32 - 60 - 32 - 12 - 104, footer + 10, 104, 32)
 
     def action_at(self, position, view, rider_camera=False):
         items = [(name, bounds) for name, _, _, bounds in self._navigation_items()]
@@ -132,20 +212,19 @@ class InterfaceMixin:
 
     def _ride_icon(self, kind, x, y, color):
         if kind == "wheel":
-            rim = [(x + 10 * cos(i * pi / 12), y + 10 * sin(i * pi / 12)) for i in range(24)]
-            self.line2(rim, color, 1.4, closed=True)
+            rim = [(x + 9 * cos(i * pi / 12), y + 9 * sin(i * pi / 12)) for i in range(24)]
+            self.line2(rim, color, 1.6, closed=True)
             for i in range(0, 24, 4):
-                self.line2([(x, y), rim[i]], color, 1)
+                self.line2([(x, y), rim[i]], color, 1.2)
         elif kind == "carousel":
-            self.line2([(x - 11, y - 1), (x, y - 9), (x + 11, y - 1),
-                        (x - 11, y - 1)], color, 1.5)
-            self.line2([(x, y - 1), (x, y + 8)], color, 1.5)
-            self.line2([(x - 9, y + 8), (x + 9, y + 8)], color, 1.5)
+            self.line2([(x - 10, y - 1), (x, y - 9), (x + 10, y - 1), (x - 10, y - 1)], color, 1.7)
+            self.line2([(x, y - 1), (x, y + 8)], color, 1.7)
+            self.line2([(x - 8, y + 8), (x + 8, y + 8)], color, 1.7)
         else:
-            self.line2([(x - 11, y + 6), (x - 7, y - 4), (x - 3, y - 7),
-                        (x + 3, y + 4), (x + 7, y + 4), (x + 11, y - 2)], color, 1.7)
-            self.line2([(x - 7, y - 4), (x - 7, y + 8)], color)
-            self.line2([(x, y), (x, y + 8)], color)
+            self.line2([(x - 10, y + 6), (x - 6, y - 4), (x - 2, y - 7),
+                        (x + 3, y + 4), (x + 6, y + 4), (x + 10, y - 2)], color, 1.9)
+            self.line2([(x - 6, y - 4), (x - 6, y + 8)], color, 1.2)
+            self.line2([(x, y), (x, y + 8)], color, 1.2)
 
     def _rider_caption(self, park) -> str:
         ride = self.onboard_ride
@@ -154,93 +233,83 @@ class InterfaceMixin:
             speed = park.current_speed
             return f"Primer vagón   ·   {speed:.1f} m/s ({speed * 3.6:.0f} km/h)   ·   altura {height:.1f} m"
         seat_label = "Cabina" if ride == 1 else "Caballo"
-        return f"{seat_label} {self.onboard_seat(park) + 1:02d} / {self.seat_count(park)}"
+        return f"{seat_label} {self.onboard_seat(park) + 1:02d} de {self.seat_count(park)}"
 
     def _draw_park_hud(self, park, rider_camera):
         self._overlay_begin()
         self._navigation("park")
         panel_x = self.scene_width
-        self.rect(panel_x, self.header_height, self.width - panel_x, self.height - self.header_height, INK)
-        self.rect(panel_x, self.header_height, 1, self.height - self.header_height, LINE)
-        self.text("Atracciones", panel_x + 16, 92, 20, PAPER)
+        self.rect(panel_x, self.header_height, self.width - panel_x, self.height - self.header_height, SURFACE)
+        self.rect(panel_x, self.header_height, 1, self.height - self.header_height, BORDER)
+        left = panel_x + 18
+        self.section_label("Atracciones", left, CARD_TOP - 26)
         riding = self.onboard_ride if rider_camera else None
-        labels = {"overview": "‹ Vista general"}
-        for action, bounds in self._park_items(rider_camera):
-            x, y, w, h = bounds
-            kind, index = action.rstrip("012"), action[-1]
-            if action == "overview":
-                self.button(bounds, labels[action], size=12)
-            elif kind == "ride" and h == 48:
-                ride = int(index)
-                name, detail, color, icon = RIDES[ride]
-                active = self.selected_ride == ride or riding == ride
-                self.rect(x, y, w, 84, TILE if active else PANEL)
-                self._outline(x, y, w, 84, color if active else LINE)
-                self._ride_icon(icon, x + 22, y + 24, color)
-                self.text(name, x + 42, y + 7, 16, PAPER)
-                self.text_wrapped(detail, x + 42, y + 28, w - 52, 12, MUTED, max_lines=1)
-                self.text(str(ride + 1), x + w - 17, y + 9, 11, color)
-            elif kind == "ride":
-                self.button(bounds, "Ver", size=12)
-            elif kind == "board":
-                ride = int(index)
-                on_board = riding == ride
-                self.button(bounds, "Bajar" if on_board else "Subir", active=on_board, size=12)
-            elif kind == "edit":
-                ride = int(index)
-                available = ride in RIDE_EDITORS
-                self.button(bounds, "Editar" if available else "Pronto", enabled=available, size=12)
-        self.text("Vista", panel_x + 16, 412, 20, PAPER)
+        items = dict(self._park_items(rider_camera))
+        if "overview" in items:
+            self.button(items["overview"], "‹ Vista general", size=12)
+        width = self.width - panel_x - 36
+        for ride, (name, detail, color, icon) in enumerate(RIDES):
+            x, y, w = left, CARD_TOP + ride * (CARD_HEIGHT + CARD_GAP), width
+            active = self.selected_ride == ride or riding == ride
+            self.card(x, y, w, CARD_HEIGHT, BLUE_SOFT if active else SURFACE, BLUE if active else BORDER, shadow=not active)
+            self.rounded_rect(x + 12, y + 12, 34, 34, 17, (*color[:3], 0.14))
+            self._ride_icon(icon, x + 29, y + 29, color)
+            self.text(name, x + 56, y + 10, 15, TEXT)
+            self.text_wrapped(detail, x + 56, y + 31, w - 66, 12, TEXT_MUTED, max_lines=1)
+            self.text(str(ride + 1), x + w - 18, y + 10, 11, TEXT_FAINT)
+            on_board = riding == ride
+            self.button(items[f"ride{ride}"], "Ver", size=12)
+            self.button(items[f"board{ride}"], "Bajar" if on_board else "Subir", size=12,
+                        style="primary" if active else "secondary")
+            available = ride in RIDE_EDITORS
+            self.button(items[f"edit{ride}"], "Editar" if available else "Pronto", enabled=available, size=12)
+        self.section_label("Vista", left, VIEW_TOP)
         for action, attribute, on_label, off_label, key in VIEW_TOGGLES:
-            bounds = dict(self._park_items(rider_camera))[action]
             value = getattr(self, attribute)
             if action == "projection" and rider_camera:
                 value = True
             changed = value != TOGGLE_DEFAULTS[attribute]
-            self.button(bounds, on_label if value else off_label, key, active=changed, accent=GOLD, size=12)
+            self.button(items[action], on_label if value else off_label, key, active=changed, accent=ORANGE, size=12)
 
         footer = self.height - self.footer_height
-        self.rect(0, footer, self.width, self.footer_height, DEEP)
-        self.rect(0, footer, self.width, 1, LINE)
+        self.rect(0, footer, self.width, self.footer_height, SURFACE)
+        self.rect(0, footer, self.width, 1, BORDER)
         if rider_camera:
-            caption = self._rider_caption(park)
-            width = self._font(14).size(caption)[0] + 26
-            self.rect(18, footer - 50, width, 34, DEEP)
-            self.text(caption, 31, footer - 42, 14, PAPER)
+            self.overlay_pill(self._rider_caption(park), 18, footer - 44, 14)
             seat_hint = "   ·   Tab cambia de asiento" if self.onboard_ride else ""
             hint = f"Arrastra para mirar   ·   C o Esc para bajar{seat_hint}   ·   F11 pantalla completa"
         else:
             hint = "Arrastra para orbitar   ·   Rueda para acercar   ·   C para subir   ·   F11 pantalla completa"
-        self.text(hint, 23, footer + 14, 14, MUTED)
-        items = dict(self._park_items(rider_camera))
+        self.text(hint, 22, footer + (self.footer_height - self._font(13).get_linesize()) / 2, 13, TEXT_MUTED)
         self.button(items["pause"], "Reanudar" if park.paused else "Pausar",
-                    active=park.paused, accent=GOLD, size=13)
+                    active=park.paused, accent=ORANGE, size=13)
         self.button(items["slower"], "−", size=15)
         self.button(items["faster"], "+", size=15)
-        fx, fy, _, _ = items["slower"]
-        scale = f"{park.time_scale:.2g} ×"
-        self.text(scale, fx + 30 + (64 - self._font(15).size(scale)[0]) / 2, fy + 5, 15, PAPER)
+        fx, fy, _, fh = items["slower"]
+        scale = f"{park.time_scale:.2g}×"
+        self.text(scale, fx + 32 + (60 - self._font(16).size(scale)[0]) / 2,
+                  fy + (fh - self._font(16).get_linesize()) / 2, 16, TEXT, role="display")
         self._overlay_end()
 
     # ------------------------------------------------------------------ página Ayuda
     def render_help(self):
         self._begin_panel("help")
-        self.text("Cómo usar el parque", 32, 96, 30, PAPER)
-        self.text("Recorre el parque, súbete a las atracciones y modifícalas en su editor.", 33, 138, 16, MUTED)
+        self.text("Cómo usar el parque", 32, 86, 28, TEXT)
+        self.text("Recorre el parque, súbete a las atracciones y modifícalas en su editor.", 33, 122, 14, TEXT_MUTED)
         groups = (
             ("Parque", (
                 ("Arrastrar", "Orbitar la cámara"),
-                ("Rueda del mouse", "Acercar o alejar"),
-                ("1 · 2 · 3", "Ver una atracción"),
+                ("Rueda", "Acercar o alejar"),
+                ("1 2 3", "Ver una atracción"),
                 ("Inicio", "Volver a la vista general"),
                 ("Espacio", "Pausar la simulación"),
-                ("− / +", "Cambiar la velocidad de la simulación"),
+                ("− +", "Cambiar la velocidad de la simulación"),
             )),
             ("Subirse a una atracción", (
-                ("C o «Subir»", "Subir a la atracción elegida"),
+                ("C", "Subir a la atracción elegida (o botón Subir)"),
                 ("Arrastrar", "Mirar alrededor"),
                 ("Tab", "Cambiar de cabina o de caballo"),
-                ("C o Esc", "Bajar"),
+                ("Esc", "Bajar"),
                 ("F11", "Pantalla completa"),
             )),
             ("Panel Vista", (
@@ -251,29 +320,28 @@ class InterfaceMixin:
                 ("Z", "Con o sin Z-buffer"),
                 ("G", "Sombreado suave (Gouraud) o plano"),
             )),
-            ("Editores (E abre el de la atracción elegida)", (
+            ("Editores", (
+                ("E", "Abrir el editor de la atracción elegida"),
                 ("Montaña rusa", "Arrastra puntos; clic en el riel agrega, clic derecho quita"),
-                ("", "Rueda del mouse o [ ] cambia la altura del punto"),
-                ("Rueda", "Botones − / + cambian radio, cabinas y velocidad"),
-                ("", "Clic en una cabina o Tab muestra su matriz"),
-                ("Carrusel", "Arrastra P0 – P3 del techo; rueda o [ ] mueve t"),
-                ("Plano", "Arrastra postes y parterres; [ ] gira y − / + escala"),
-                ("C · R · Esc", "Probar · restaurar · volver al parque"),
+                ("Rueda", "Radio, cabinas y algoritmos; clic en una cabina ve su matriz"),
+                ("Carrusel", "Arrastra P0–P3 del techo; rueda del mouse mueve t"),
+                ("Plano", "Arrastra postes y parterres; [ ] gira y − + escala"),
+                ("C  R  Esc", "Probar · restaurar · volver al parque"),
             )),
         )
-        w = (self.width - 76) / 2
-        h = (self.height - 236) / 2
+        w = (self.width - 80) / 2
+        h = (self.height - 206) / 2
         for index, (title, rows) in enumerate(groups):
-            x, y = 32 + index % 2 * (w + 12), 176 + index // 2 * (h + 12)
-            self.rect(x, y, w, h, PANEL)
-            self._outline(x, y, w, h)
-            self.text(title, x + 17, y + 12, 19, MINT)
-            key_width = max(self._font(14).size(key)[0] for key, _ in rows) + 24
-            row_height = min(26, (h - 52) / len(rows))
+            x, y = 32 + index % 2 * (w + 16), 156 + index // 2 * (h + 16)
+            self.card(x, y, w, h)
+            self.text(title, x + 20, y + 16, 16, BLUE_DARK)
+            key_width = max(max(18, self._font(11).size(key)[0] + 10) for key, _ in rows) + 16
+            row_height = min(30, (h - 58) / len(rows))
             for row, (key, detail) in enumerate(rows):
-                self.text(key, x + 17, y + 48 + row_height * row, 14, GOLD)
-                self.text(detail, x + 17 + key_width, y + 48 + row_height * row, 14, PAPER)
-        self.text(f"OpenGL {self.gl_version}  ·  {self.gl_device}", 33, self.height - 40, 12, DIM)
+                ry = y + 52 + row_height * row
+                self.key_badge(key, x + 20, ry + 1, TEXT, BLUE_SOFT)
+                self.text(detail, x + 20 + key_width, ry, 13, TEXT)
+        self.text(f"OpenGL {self.gl_version}  ·  {self.gl_device}", 33, self.height - 26, 11, TEXT_FAINT)
         self._overlay_end()
 
     def _begin_panel(self, view):
@@ -281,5 +349,5 @@ class InterfaceMixin:
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         self._overlay_begin()
-        self.rect(0, 0, self.width, self.height, INK)
+        self.rect(0, 0, self.width, self.height, BG)
         self._navigation(view)

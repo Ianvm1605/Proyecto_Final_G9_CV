@@ -11,7 +11,8 @@ from OpenGL.GLU import gluCylinder, gluDisk, gluLookAt, gluNewQuadric, gluPerspe
 
 from park3d.rendering.carousel_editor import CarouselEditorMixin
 from park3d.rendering.coaster_editor import CoasterEditorMixin
-from park3d.rendering.interface import INK, PAPER, InterfaceMixin
+from park3d.rendering.interface import InterfaceMixin
+from park3d.rendering.theme import BG, BODY_FONT, DISPLAY_FONT, STRONG_FONT, TEXT
 from park3d.rendering.plan_editor import PlanEditorMixin
 from park3d.rendering.wheel_editor import WheelEditorMixin
 from park3d.rides.attractions import AttractionsMixin
@@ -52,7 +53,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         self.gl_device = (glGetString(GL_RENDERER) or b"").decode(errors="replace")[:44]
         self.quadric = gluNewQuadric()
         self.stencil_available = glGetIntegerv(GL_STENCIL_BITS) > 0
-        glClearColor(*INK)
+        glClearColor(*BG)
         glEnable(GL_DEPTH_TEST)
         glEnable(GL_CULL_FACE)
         glEnable(GL_BLEND)
@@ -83,17 +84,25 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
             glEndList()
         return model
 
-    def _font(self, size: int):
-        if size not in self.fonts:
-            family = "georgia" if size >= 22 else "segoeui"
-            self.fonts[size] = pygame.font.SysFont(family, size, bold=size >= 16)
-        return self.fonts[size]
+    @staticmethod
+    def font_role(size: int) -> str:
+        """Títulos y cifras grandes en Bahnschrift; rótulos medianos en seminegrita; el resto normal."""
+        return "display" if size >= 20 else "strong" if size >= 15 else "body"
 
-    def _text_texture(self, value, size, color):
+    def _font(self, size: int, role: str | None = None):
+        role = role or self.font_role(size)
+        key = (size, role)
+        if key not in self.fonts:
+            families = {"display": DISPLAY_FONT, "strong": STRONG_FONT, "body": BODY_FONT}[role]
+            path = next((found for found in map(pygame.font.match_font, families) if found), None)
+            self.fonts[key] = pygame.font.Font(path, size)
+        return self.fonts[key]
+
+    def _text_texture(self, value, size, color, role=None):
         rgb = tuple(round(channel * 255) for channel in color[:3])
-        key = (value, size, rgb)
+        key = (value, size, rgb, role)
         if key not in self.textures:
-            surface = self._font(size).render(value, True, rgb)
+            surface = self._font(size, role).render(value, True, rgb)
             # Tanto el HUD como los letreros asignan V=0 al borde superior.
             data = pygame.image.tobytes(surface, "RGBA", False)
             texture = glGenTextures(1)
@@ -152,8 +161,8 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         glEnd()
         glDisable(GL_LINE_SMOOTH)
 
-    def text(self, value, x, y, size=15, color=PAPER):
-        texture, width, height = self._text_texture(value, size, color)
+    def text(self, value, x, y, size=15, color=TEXT, role=None):
+        texture, width, height = self._text_texture(value, size, color, role)
         x, y = round(x), round(y)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, texture)
@@ -165,7 +174,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         glEnd()
         glDisable(GL_TEXTURE_2D)
 
-    def text_wrapped(self, value, x, y, max_width, size=14, color=PAPER,
+    def text_wrapped(self, value, x, y, max_width, size=14, color=TEXT,
                      line_height=None, max_lines=None):
         """Distribuye el texto según las medidas reales de la fuente."""
         font = self._font(size)

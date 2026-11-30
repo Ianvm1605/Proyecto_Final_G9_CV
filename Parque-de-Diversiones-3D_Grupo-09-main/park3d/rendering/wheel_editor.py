@@ -11,7 +11,9 @@ from park3d.geometry.raster import (
     bresenham_circle, bresenham_line, coverage_line, dda_line, midpoint_circle, scanline_fill,
 )
 from park3d.rendering.editor_base import EditorPageMixin
-from park3d.rendering.interface import CORAL, GOLD, LINE, MINT, MUTED, PAPER
+from park3d.rendering.theme import (
+    BLUE, BLUE_DARK, BORDER, NAVY, ON_DARK, ORANGE, ORANGE_DARK, OVERLAY, SURFACE_ALT, TEXT, TEXT_MUTED,
+)
 from park3d.rides.common import GONDOLA_COLORS
 from park3d.rides.seats import (
     WHEEL_HUB_CLEARANCE, gondola_matrix, spoke_matrix, wheel_center, wheel_gondola_anchor, wheel_theta,
@@ -173,10 +175,9 @@ class WheelEditorMixin(EditorPageMixin):
     def _wheel_board(self, park: ParkModel) -> None:
         board, *_ = self.wheel_frames()
         x, y, w, h = board
-        self._panel(board, "ALZADO EN PÍXELES")
+        self._panel(board, "Alzado en píxeles")
         for action, label, key, bounds in self._wheel_buttons():
-            self.button(bounds, label, key, active=action == "wheel_test",
-                        accent=MINT if action == "wheel_test" else GOLD)
+            self.button(bounds, label, key, style="primary" if action == "wheel_test" else "secondary")
         size = RESOLUTIONS[self.wheel_resolution]
         raster = self._wheel_raster(park)
         left, top, side = self.wheel_square()
@@ -186,30 +187,30 @@ class WheelEditorMixin(EditorPageMixin):
         gondola_pixels = sum(len(cells) for cells in raster["gondolas"])
         summary = (f"Aro: {circle_name} · {len(raster['rim'])} px     Rayos: {line_name} · {len(raster['spokes'])} px"
                    f"     Cabinas: scan-line · {gondola_pixels} px")
-        self.text(summary, x + 16, y + 44, 12, PAPER)
+        self.text(summary, x + 18, y + 44, 12, TEXT_MUTED)
 
-        self.rect(left, top, side, side, (0.071, 0.109, 0.100, 1))
+        self.rect(left, top, side, side, SURFACE_ALT)
         ground_row = raster["ground"]
         if ground_row > 0:
             ground_top = top + (size - ground_row) * cell
-            self.rect(left, min(top + side, ground_top), side, max(0, top + side - ground_top), (0.13, 0.19, 0.13, 1))
+            self.rect(left, min(top + side, ground_top), side, max(0, top + side - ground_top), (0.88, 0.93, 0.86, 1))
         if cell >= 7:
             for i in range(size + 1):
-                self.rect(left + i * cell, top, 1, side, (0.095, 0.140, 0.128, 1))
-                self.rect(left, top + i * cell, side, 1, (0.095, 0.140, 0.128, 1))
+                self.rect(left + i * cell, top, 1, side, (0.88, 0.91, 0.95, 1))
+                self.rect(left, top + i * cell, side, 1, (0.88, 0.91, 0.95, 1))
 
         def paint(px, py, color):
             self.rect(left + px * cell + 0.5, top + (size - 1 - py) * cell + 0.5, cell - 1, cell - 1, color)
 
         for px, py in raster["legs"]:
-            paint(px, py, (0.33, 0.40, 0.40, 1))
+            paint(px, py, (0.62, 0.68, 0.75, 1))
         for px, py, coverage in raster["spokes"]:
-            paint(px, py, (0.72, 0.80, 0.80, coverage))
+            paint(px, py, (0.36, 0.45, 0.57, coverage))
         for px, py in raster["rim"]:
-            paint(px, py, (0.62, 0.86, 0.76, 1))
+            paint(px, py, BLUE)
         for index, cells in enumerate(raster["gondolas"]):
             color = GONDOLA_COLORS[index % len(GONDOLA_COLORS)]
-            light = tuple(min(1.0, 0.25 + channel * 1.25) for channel in color)
+            light = tuple(min(1.0, 0.12 + channel * 1.15) for channel in color)
             for px, py in cells:
                 paint(px, py, (*light, 1))
 
@@ -217,32 +218,32 @@ class WheelEditorMixin(EditorPageMixin):
         center = self._pixel_to_screen((raster["center"], raster["center"]), size)
         radius = raster["radius_px"] * cell
         ring = [(center[0] + radius * cos(tau * i / 90), center[1] - radius * sin(tau * i / 90)) for i in range(90)]
-        self.line2(ring, (*CORAL[:3], 0.7), 1.2, closed=True)
+        self.line2(ring, (*ORANGE[:3], 0.9), 1.4, closed=True)
         for ax, ay in raster["anchors"]:
-            self.line2([center, self._pixel_to_screen((ax, ay), size)], (*CORAL[:3], 0.55), 1.0)
+            self.line2([center, self._pixel_to_screen((ax, ay), size)], (*ORANGE[:3], 0.75), 1.1)
 
         selected = self.wheel_selected % park.wheel_gondolas
         ax, ay = raster["anchors"][selected]
         sx, sy = self._pixel_to_screen((ax, ay - 0.39 / raster["pixel"]), size)
         half = 0.42 / raster["pixel"] * cell
-        self._outline(sx - half, sy - half, 2 * half, 2 * half, GOLD)
+        self.rounded_outline(sx - half, sy - half, 2 * half, 2 * half, 3, ORANGE_DARK, 2.0)
         label = f"Cabina {selected + 1:02}"
-        self.rect(sx + half + 4, sy - 11, self._font(12).size(label)[0] + 12, 20, (0.043, 0.075, 0.074, 0.92))
-        self.text(label, sx + half + 10, sy - 9, 12, GOLD)
+        self.rounded_rect(sx + half + 6, sy - 11, self._font(12).size(label)[0] + 16, 22, 11, OVERLAY)
+        self.text(label, sx + half + 14, sy - 9, 12, ON_DARK)
 
         theory = [CIRCLE_THEORY[circle_name], LINE_THEORY[LINE_ALGORITHMS[self.wheel_line][0]]]
         if self.wheel_antialias:
             theory[1] = AA_THEORY
         line_y = top + side + 10
         for sentence in theory:
-            line_y = self.text_wrapped(sentence, x + 16, line_y, w - 32, 12, MUTED, 16, 2) + 2
-        self.text("Clic en una cabina (o Tab) para ver su matriz   ·   línea coral: la geometría ideal",
-                  x + 16, y + h - 22, 12, MINT)
+            line_y = self.text_wrapped(sentence, x + 18, line_y, w - 36, 12, TEXT, 16, 2) + 2
+        self.text("Clic en una cabina (o Tab) para ver su matriz   ·   línea naranja: la geometría ideal",
+                  x + 18, y + h - 24, 12, TEXT_MUTED)
 
     # ------------------------------------------------------------------ parámetros
     def _wheel_parameters(self, park: ParkModel) -> None:
         _, _, rect, _ = self.wheel_frames()
-        self._panel(rect, "PARÁMETROS")
+        self._panel(rect, "Parámetros")
         x, y, _, h, row_h, half, right = self._wheel_layout()
         size = RESOLUTIONS[self.wheel_resolution]
         values = (
@@ -254,47 +255,48 @@ class WheelEditorMixin(EditorPageMixin):
         selected = self.wheel_selected % park.wheel_gondolas
         for row, (label, value) in enumerate(values):
             ry = y + 36 + row * row_h + (row_h - 6 - 17) / 2
-            self.text(label, x + 16, ry, 12, MUTED)
-            self.text(value, x + 84, ry, 12, PAPER)
+            self.text(label, x + 18, ry, 12, TEXT_MUTED)
+            self.text(value, x + 86, ry, 12, TEXT, role="strong")
         for row, label in enumerate(("Aro", "Rayos", "Antialiasing", "Cabina")):
             ry = y + 36 + row * row_h + (row_h - 6 - 17) / 2
-            self.text(label, right, ry, 12, MUTED)
+            self.text(label, right, ry, 12, TEXT_MUTED)
         ry = y + 36 + 3 * row_h + (row_h - 6 - 17) / 2
-        self.text(f"{selected + 1:02} / {park.wheel_gondolas}", right + 62, ry, 12, PAPER)
-        self.rect(x + 22 + half, y + 34, 1, h - 44, LINE)
+        self.text(f"{selected + 1:02} / {park.wheel_gondolas}", right + 62, ry, 12, TEXT, role="strong")
+        self.rect(x + 22 + half, y + 36, 1, h - 48, BORDER)
         for _, bounds, label in self._wheel_controls(park):
             self.button(bounds, label, size=12 if len(label) > 2 else 15)
 
     # ------------------------------------------------------------------ matrices
     def _matrix(self, matrix, x, y, title, caption, width) -> None:
-        self.text(title, x, y, 13, GOLD)
-        self.text(caption, x, y + 18, 11, MUTED)
+        self.text(title, x, y, 13, BLUE_DARK, role="strong")
+        self.text(caption, x, y + 18, 11, TEXT_MUTED)
         column = (width - 16) / 4
-        self.rect(x, y + 38, 1, 4 * 15 + 4, PAPER)
-        self.rect(x + width - 6, y + 38, 1, 4 * 15 + 4, PAPER)
+        self.rect(x, y + 38, 1.5, 4 * 15 + 4, NAVY)
+        self.rect(x + width - 6, y + 38, 1.5, 4 * 15 + 4, NAVY)
         for row, values in enumerate(matrix):
             for col, value in enumerate(values):
                 label = _format(value)
                 cx = x + 8 + col * column + column - 8 - self._font(12).size(label)[0]
                 highlight = col == 3 and row < 3
-                self.text(label, cx, y + 40 + row * 15, 12, MINT if highlight else PAPER)
+                self.text(label, cx, y + 40 + row * 15, 12, ORANGE_DARK if highlight else TEXT,
+                          role="strong" if highlight else None)
 
     def _wheel_matrices(self, park: ParkModel) -> None:
         *_, rect = self.wheel_frames()
         x, y, w, h = rect
         selected = self.wheel_selected % park.wheel_gondolas
         theta = wheel_theta(park.wheel_angle, selected, park.wheel_gondolas) % 360
-        self._panel(rect, f"MATRICES DE LA CABINA {selected + 1:02}   ·   θ = {theta:.0f}°")
+        self._panel(rect, f"Matrices de la cabina {selected + 1:02}   ·   θ = {theta:.0f}°")
         width = min(200, (w - 48) / 2)
         spoke = spoke_matrix(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas)
         cabin = gondola_matrix(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas)
-        self._matrix(spoke, x + 16, y + 34, "Rayo: gira", "T(c) · Rz(θ)", width)
-        self._matrix(cabin, x + 32 + width, y + 34, "Cabina: no gira", "T(c) · Rz(θ) · T(r, 0, d) · Rz(−θ)", width)
+        self._matrix(spoke, x + 18, y + 36, "Rayo: gira", "T(c) · Rz(θ)", width)
+        self._matrix(cabin, x + 34 + width, y + 36, "Cabina: no gira", "T(c) · Rz(θ) · T(r, 0, d) · Rz(−θ)", width)
         explanation = ("La cabina hereda la posición del extremo del rayo, pero Rz(−θ) anula el giro: su bloque "
-                       "3 × 3 es la identidad y por eso cuelga vertical. En verde, la posición del ancla.")
-        lines = int((y + h - 8 - (y + 146)) // 16)
+                       "3 × 3 es la identidad y por eso cuelga vertical. En naranja, la posición del ancla.")
+        lines = int((y + h - 8 - (y + 148)) // 16)
         if lines >= 1:
-            self.text_wrapped(explanation, x + 16, y + 146, w - 32, 12, MUTED, 16, lines)
+            self.text_wrapped(explanation, x + 18, y + 148, w - 36, 12, TEXT_MUTED, 16, lines)
 
     # ------------------------------------------------------------------ página
     def render_wheel_editor(self, park: ParkModel) -> None:
@@ -314,7 +316,7 @@ class WheelEditorMixin(EditorPageMixin):
             self.draw_wheel(park)
             self.draw_carousel(park)
             glDisable(GL_LIGHTING)
-            self._ride_sphere(anchor[0], anchor[1] + 0.22, anchor[2] + 0.1, (0.13, 0.13, 0.13), GOLD[:3])
+            self._ride_sphere(anchor[0], anchor[1] + 0.22, anchor[2] + 0.1, (0.13, 0.13, 0.13), ORANGE[:3])
             glEnable(GL_LIGHTING)
 
         cx, cy, cz = wheel_center(park.wheel_radius)
