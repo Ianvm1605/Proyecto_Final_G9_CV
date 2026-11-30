@@ -12,8 +12,8 @@ from OpenGL.GLU import gluCylinder, gluDisk, gluLookAt, gluNewQuadric, gluPerspe
 from park3d.rendering.carousel_editor import CarouselEditorMixin
 from park3d.rendering.coaster_editor import CoasterEditorMixin
 from park3d.rendering.interface import INK, PAPER, InterfaceMixin
+from park3d.rendering.plan_editor import PlanEditorMixin
 from park3d.rendering.wheel_editor import WheelEditorMixin
-from park3d.rendering.studio import EditorMixin
 from park3d.rides.attractions import AttractionsMixin
 from park3d.rides.seats import carousel_horse_frame, wheel_gondola_anchor
 from park3d.scenery.landscape import LandscapeMixin
@@ -30,7 +30,7 @@ DAY_HAZE = (0.76, 0.84, 0.84)
 NIGHT_HAZE = (0.16, 0.22, 0.35)
 
 
-class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEditorMixin, EditorMixin, AttractionsMixin, LandscapeMixin):
+class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEditorMixin, PlanEditorMixin, AttractionsMixin, LandscapeMixin):
     def __init__(self, size: tuple[int, int]) -> None:
         self.width, self.height = size
         self.fonts = {}
@@ -47,6 +47,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         self.coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
         self.wheel_preview_camera = {"yaw": 0.15, "pitch": 0.30, "distance": 13.5}
         self.carousel_preview_camera = {"yaw": 2.4, "pitch": 0.30, "distance": 8.5}
+        self.plan_preview_camera = {"yaw": 0.62, "pitch": 0.62, "distance": 50.0}
         self.gl_version = (glGetString(GL_VERSION) or b"").decode(errors="replace").split(" ")[0]
         self.gl_device = (glGetString(GL_RENDERER) or b"").decode(errors="replace")[:44]
         self.quadric = gluNewQuadric()
@@ -65,7 +66,6 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         self.physical_size = size
         scale = min(1.0, size[0] / 980, size[1] / 650)
         self.width, self.height = (round(dimension / scale) for dimension in size)
-        self.editor_bounds = self.editor_layout()
         glViewport(0, 0, *size)
 
     def logical_position(self, position):
@@ -259,20 +259,6 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
             glRotatef(180, 1, 0, 0)
         gluCylinder(self.quadric, radius, radius, length, slices, 1)
         glPopMatrix()
-
-    def world_to_editor(self, point):
-        left, top, right, bottom = self.editor_bounds
-        x, z = point
-        span = self.editor_extent
-        return (left + (x + span) / (2 * span) * (right - left),
-                bottom - (z + span) / (2 * span) * (bottom - top))
-
-    def editor_to_world(self, point):
-        left, top, right, bottom = self.editor_bounds
-        x, y = point
-        span = self.editor_extent
-        return ((x - left) / (right - left) * (2 * span) - span,
-                (bottom - y) / (bottom - top) * (2 * span) - span)
 
     def _sky_geometry(self):
         """Cúpula graduada con velos de nubes o estrellas según la hora."""
@@ -476,6 +462,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         if key not in self._landscape_lists:
             self._landscape_lists[key] = self._compile(self.draw_landscape)
         glCallList(self._landscape_lists[key])
+        self.draw_plan_features(park)
         self.draw_coaster(park)
         self.draw_wheel(park)
         self.draw_carousel(park)

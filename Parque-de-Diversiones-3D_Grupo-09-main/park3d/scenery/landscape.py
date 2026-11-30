@@ -10,12 +10,15 @@ from math import atan2, degrees, hypot, sin
 from pathlib import Path
 
 from OpenGL.GL import (
-    GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_FRONT_AND_BACK, GL_LIGHTING_BIT, GL_SHININESS, GL_SPECULAR,
-    glColorMaterial, glEnable, glMaterialf, glMaterialfv, glPopAttrib, glPopMatrix, glPushAttrib,
-    glPushMatrix, glRotatef, glScalef, glTranslatef,
+    GL_AMBIENT_AND_DIFFUSE, GL_COLOR_MATERIAL, GL_FRONT_AND_BACK, GL_LIGHTING_BIT, GL_QUADS, GL_SHININESS,
+    GL_SPECULAR, glBegin, glCallList, glColor3f, glColorMaterial, glDeleteLists, glEnable, glEnd, glMaterialf,
+    glMaterialfv, glNormal3f, glPopAttrib, glPopMatrix, glPushAttrib, glPushMatrix, glRotatef, glScalef,
+    glTranslatef, glVertex3f,
 )
 
 from park3d.assets import load_texture
+from park3d.geometry.color_models import hsv_to_rgb
+from park3d.scene.plan import TILE, clip_zone, fill_tiles
 from park3d.scenery.architecture import KIOSKS, OVERLOOK
 from park3d.scenery.materials import LETTERING
 from park3d.scenery.terrain import LAGOON
@@ -85,6 +88,46 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
                 self._sphere(side * 0.201, 0.725, -foot, 0.033, 0.047, 0.032, skin, 6)
             glPopMatrix()
 
+    def _keyed_list(self, kind: str, key, draw) -> None:
+        """Lista de visualización que se recompila cuando cambia su clave."""
+        lists = self.__dict__.setdefault("_keyed_lists", {})
+        old = lists.get(kind)
+        if old and old[0] != key:
+            glDeleteLists(old[1], 1)
+            old = None
+        if not old:
+            lists[kind] = (key, self._compile(draw))
+        glCallList(lists[kind][1])
+
+    def _zone_tiles(self, park) -> None:
+        """Cada celda del relleno scan-line es una baldosa con una mata de flores."""
+        hull = park.hull
+        half = TILE * 0.46
+        for zone in park.zones:
+            for index, (x, z) in enumerate(fill_tiles(clip_zone(zone, hull))):
+                hue = (zone.hue + 18 * sin(index * 1.3)) % 360
+                value = 0.72 + 0.12 * sin(x * 3.1 + z * 1.7)
+                glColor3f(*hsv_to_rgb((hue, 0.50, value)))
+                glBegin(GL_QUADS)
+                glNormal3f(0, 1, 0)
+                for dx, dz in ((-half, -half), (-half, half), (half, half), (half, -half)):
+                    glVertex3f(x + dx, 0.042, z + dz)
+                glEnd()
+                if index % 2 == 0:
+                    self._sphere(x, 0.11, z, 0.15, 0.10, 0.15, (0.22, 0.38, 0.17), 7)
+                    self._sphere(x + 0.04, 0.19, z - 0.03, 0.08, 0.07, 0.08, hsv_to_rgb((hue, 0.70, 0.95)), 6)
+
+    def draw_plan_features(self, park) -> None:
+        """Cerco (envolvente de Graham) y parterres (recorte + scan-line) del plano editable."""
+        glPushAttrib(GL_LIGHTING_BIT)
+        glEnable(GL_COLOR_MATERIAL)
+        glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
+        glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, (0.10, 0.10, 0.08, 1))
+        hull = tuple(park.hull)
+        self._keyed_list("fence", hull, lambda: self._fences(list(hull)))
+        self._keyed_list("zones", park.plan_key(), lambda: self._zone_tiles(park))
+        glPopAttrib()
+
     def draw_landscape(self) -> None:
         glPushAttrib(GL_LIGHTING_BIT)
         glEnable(GL_COLOR_MATERIAL)
@@ -95,7 +138,6 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         self._paths()
         self._lagoon(*LAGOON)
         self._contact_shadows()
-        self._fences()
         self._planting()
         self._fountain()
         self._pedestrian_arch()

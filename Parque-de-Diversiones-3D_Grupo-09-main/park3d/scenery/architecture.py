@@ -11,9 +11,11 @@ from OpenGL.GL import (
     glPushMatrix, glRotatef, glTexCoord2f, glTranslatef, glVertex3f,
 )
 
+from park3d.geometry.brep import face_normal, gable
 from park3d.geometry.csg import Circle, HalfPlane, gradient, polygonize
 from park3d.geometry.surfaces import bezier_patch_normal, bezier_patch_point
 from park3d.scenery.materials import COPPER, IRON, IVORY, LETTERING, WOOD
+from park3d.scene.plan import GATE_GAP
 
 OVERLOOK = (14.6, 8.9)
 KIOSKS = (
@@ -25,6 +27,7 @@ KIOSKS = (
 VAULT_BASE, VAULT_OUTER, VAULT_INNER, VAULT_DEPTH = 0.46, 2.08, 1.72, (8.1, 9.75)
 VAULT_PROFILE = (Circle(0.0, VAULT_BASE, VAULT_OUTER) & HalfPlane(VAULT_BASE)) - Circle(0.0, VAULT_BASE, VAULT_INNER)
 VAULT_STEP = 0.03
+KIOSK_ROOF = gable()       # B-rep del techo a dos aguas, compartido por las tres casetas
 
 
 @lru_cache(maxsize=1)
@@ -45,22 +48,38 @@ def awning_net(left, right, z):
 class ArchitectureMixin:
     """Arquitectura del parque: cercas, mobiliario, quioscos, portada y bóveda."""
 
-    def _fences(self) -> None:
-        perimeter = ((-2.5, 12.9), (-5.0, 13.9), (-15.6, 13.9), (-18.0, 11.6), (-18.0, -15.3),
-                     (-15.5, -18.4), (16.4, -18.4), (20.0, -15.0), (20.0, 11.6), (17.6, 13.9),
-                     (5.5, 13.9), (2.5, 12.9))
-        for (x, z), (tx, tz) in zip(perimeter, perimeter[1:]):
+    def _fences(self, hull) -> None:
+        """Cerco sobre la envolvente convexa de los postes, abierto frente a la portada."""
+        def at_gate(x, z):
+            return abs(x) < GATE_GAP and z > 11.0
+
+        for (x, z), (tx, tz) in zip(hull, hull[1:] + hull[:1]):
             count = max(1, round(hypot(tx - x, tz - z) / 1.45))
-            for y in (0.40, 0.69):
-                self.tube((x, y, z), (tx, y, tz), 0.022, IRON, 5)
-            for index in range(count + 1):
-                t = index / count
-                px, pz = x * (1 - t) + tx * t, z * (1 - t) + tz * t
+            points = [(x + (tx - x) * i / count, z + (tz - z) * i / count) for i in range(count + 1)]
+            for (ax, az), (bx, bz) in zip(points, points[1:]):
+                if at_gate((ax + bx) / 2, (az + bz) / 2):
+                    continue
+                for y in (0.40, 0.69):
+                    self.tube((ax, y, az), (bx, y, bz), 0.022, IRON, 5)
+                for i in range(1, 5):
+                    self.cylinder(ax + (bx - ax) * i / 5, 0.36, az + (bz - az) * i / 5, 0.014, 0.36, IRON, 5)
+            for px, pz in points:
+                if at_gate(px, pz):
+                    continue
                 self.box(px, 0.4, pz, 0.065, 0.39, 0.065, IRON)
                 self.box(px, 0.81, pz, 0.085, 0.032, 0.085, COPPER)
-                for i in range(1, 5) if index < count else ():
-                    self.cylinder(px + (tx - x) * i / (5 * count), 0.36,
-                                  pz + (tz - z) * i / (5 * count), 0.014, 0.36, IRON, 5)
+
+    def _brep_solid(self, solid, offset, color) -> None:
+        """Dibuja un sólido B-rep cara por cara con la normal de Newell de cada cara."""
+        ox, oy, oz = offset
+        glColor3f(*color)
+        for face in solid.faces:
+            glBegin(GL_TRIANGLES if len(face) == 3 else GL_QUADS)
+            glNormal3f(*face_normal(solid, face))
+            for index in face:
+                x, y, z = solid.vertices[index]
+                glVertex3f(ox + x, oy + y, oz + z)
+            glEnd()
 
     def _bench(self, x: float, z: float, angle: float) -> None:
         glPushMatrix()
@@ -158,13 +177,7 @@ class ArchitectureMixin:
         self.box(x, 1.87, z + 1.006, 1.03, 0.12, 0.022, IRON)
         self.world_label(label, x, 1.87, z + 1.032, 1.53, LETTERING)
         self._awning(x, z, color)
-        glColor3f(*color)
-        glBegin(GL_TRIANGLES)
-        glNormal3f(0, 0, 1)
-        glVertex3f(x - 1.31, 1.98, z + 0.99); glVertex3f(x + 1.31, 1.98, z + 0.99); glVertex3f(x, 2.62, z + 0.99)
-        glNormal3f(0, 0, -1)
-        glVertex3f(x + 1.31, 1.98, z - 0.99); glVertex3f(x - 1.31, 1.98, z - 0.99); glVertex3f(x, 2.62, z - 0.99)
-        glEnd()
+        self._brep_solid(KIOSK_ROOF, (x - 1.31, 1.98, z - 0.99), color)
         for side in (-1, 1):
             glPushMatrix()
             glTranslatef(x + 0.66 * side, 2.29, z)

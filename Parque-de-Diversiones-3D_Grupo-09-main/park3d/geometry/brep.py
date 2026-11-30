@@ -102,3 +102,20 @@ def frame(outer: float = 4.0, inner: float = 2.0, depth: float = 1.0) -> BRep:
         faces.append((j, i, 4 + i, 4 + j))                 # cara trasera (z = 0)
         faces.append((8 + i, 8 + j, 12 + j, 12 + i))       # cara delantera
     return BRep(vertices, faces)
+
+
+def face_normal(solid: BRep, face: tuple[int, ...]) -> Point3:
+    """Normal exterior de una cara por el método de Newell (válido para polígonos planos)."""
+    nx = ny = nz = 0.0
+    for a, b in zip(face, face[1:] + face[:1]):
+        (x0, y0, z0), (x1, y1, z1) = solid.vertices[a], solid.vertices[b]
+        nx += (y0 - y1) * (z0 + z1)
+        ny += (z0 - z1) * (x0 + x1)
+        nz += (x0 - x1) * (y0 + y1)
+    length = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1.0
+    return nx / length, ny / length, nz / length
+
+
+def gable(width: float = 2.62, rise: float = 0.64, depth: float = 1.98) -> BRep:
+    """Techo a dos aguas de las casetas: prisma triangular (V = 6, E = 9, F = 5)."""
+    return prism([(0, 0), (width, 0), (width / 2, rise)], depth)

@@ -22,7 +22,7 @@ NAVIGATION = (
     ("coaster", "Montaña rusa", ""),
     ("wheel", "Rueda", ""),
     ("carousel", "Carrusel", ""),
-    ("lab", "Laboratorio", ""),
+    ("plan", "Plano", ""),
     ("help", "Ayuda", "H"),
 )
 
@@ -257,6 +257,7 @@ class InterfaceMixin:
                 ("Rueda", "Botones − / + cambian radio, cabinas y velocidad"),
                 ("", "Clic en una cabina o Tab muestra su matriz"),
                 ("Carrusel", "Arrastra P0 – P3 del techo; rueda o [ ] mueve t"),
+                ("Plano", "Arrastra postes y parterres; [ ] gira y − / + escala"),
                 ("C · R · Esc", "Probar · restaurar · volver al parque"),
             )),
         )

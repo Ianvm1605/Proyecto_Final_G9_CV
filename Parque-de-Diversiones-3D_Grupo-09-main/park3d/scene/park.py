@@ -7,7 +7,11 @@ from dataclasses import dataclass, field
 from itertools import accumulate
 from math import atan2, ceil, dist, hypot, pi, sqrt, tau
 
-from park3d.geometry.algorithms import graham_scan, sample_bspline
+from park3d.geometry.algorithms import sample_bspline
+from park3d.scene.plan import (
+    DEFAULT_FENCE, MIN_FENCE_POSTS, PLAN_LIMIT_X, PLAN_LIMIT_Z, ZONE_SCALE_RANGE, Zone, default_zones,
+    fence_hull,
+)
 from park3d.rides.seats import (
     CANOPY_COLORS, CANOPY_LIMITS, CANOPY_PROFILE, CAROUSEL_HORSE_RANGE, CAROUSEL_HORSES, CAROUSEL_SECTOR_RANGE,
     CAROUSEL_SECTORS, CAROUSEL_SPEED, CAROUSEL_SPEED_RANGE, WHEEL_GONDOLA_RANGE, WHEEL_GONDOLAS, WHEEL_RADIUS, WHEEL_RADIUS_RANGE, WHEEL_SPEED, WHEEL_SPEED_RANGE,
@@ -58,9 +62,8 @@ class ParkModel:
     control_points: list[tuple[float, float]] = field(
         default_factory=lambda: [(x, z) for x, z, _ in DEFAULT_TRACK]
     )
-    user_points: list[tuple[float, float]] = field(
-        default_factory=lambda: [(-17, -12), (-17, 10), (-8, 13), (9, 13), (19, 8), (19, -16), (-5, -18)]
-    )
+    fence_posts: list[tuple[float, float]] = field(default_factory=lambda: list(DEFAULT_FENCE))
+    zones: list[Zone] = field(default_factory=default_zones)
     ride_progress: float = 0.95
     time_scale: float = DEFAULT_TIME_SCALE
     wheel_angle: float = 0.0
@@ -160,7 +163,7 @@ class ParkModel:
 
     @property
     def hull(self) -> list[tuple[float, float]]:
-        return graham_scan(self.user_points)
+        return fence_hull(self.fence_posts)
 
     # ------------------------------------------------------------------ animación
     def tick(self, seconds: float) -> None:
@@ -234,11 +237,6 @@ class ParkModel:
         return point, yaw
 
     # ------------------------------------------------------------------ edición
-    def add_editor_point(self, point: tuple[float, float]) -> None:
-        if len(self.user_points) >= 20:
-            self.user_points.pop(0)
-        self.user_points.append(point)
-
     def move_control_point(self, index: int, point: tuple[float, float]) -> None:
         x, z = point
         self.control_points[index] = (max(-TRACK_EDIT_LIMIT, min(TRACK_EDIT_LIMIT, x)),
@@ -319,3 +317,41 @@ class ParkModel:
         self.carousel_sectors = CAROUSEL_SECTORS
         self.canopy_profile = list(CANOPY_PROFILE)
         self.canopy_colors = list(CANOPY_COLORS)
+
+    # ------------------------------------------------------------------ plano
+    @staticmethod
+    def _inside_plan(point: tuple[float, float]) -> tuple[float, float]:
+        x, z = point
+        return (round(max(PLAN_LIMIT_X[0], min(PLAN_LIMIT_X[1], x)), 2),
+                round(max(PLAN_LIMIT_Z[0], min(PLAN_LIMIT_Z[1], z)), 2))
+
+    def move_fence_post(self, index: int, point: tuple[float, float]) -> None:
+        self.fence_posts[index] = self._inside_plan(point)
+
+    def add_fence_post(self, point: tuple[float, float]) -> int:
+        self.fence_posts.append(self._inside_plan(point))
+        return len(self.fence_posts) - 1
+
+    def remove_fence_post(self, index: int) -> bool:
+        if len(self.fence_posts) <= MIN_FENCE_POSTS:
+            return False
+        del self.fence_posts[index]
+        return True
+
+    def move_zone(self, index: int, point: tuple[float, float]) -> None:
+        self.zones[index].x, self.zones[index].z = self._inside_plan(point)
+
+    def rotate_zone(self, index: int, degrees: float) -> None:
+        self.zones[index].angle = (self.zones[index].angle + degrees) % 360
+
+    def scale_zone(self, index: int, factor: float) -> None:
+        zone = self.zones[index]
+        zone.scale = round(max(ZONE_SCALE_RANGE[0], min(ZONE_SCALE_RANGE[1], zone.scale * factor)), 3)
+
+    def reset_plan(self) -> None:
+        self.fence_posts = list(DEFAULT_FENCE)
+        for zone in self.zones:
+            zone.reset()
+
+    def plan_key(self) -> tuple:
+        return (tuple(self.hull), tuple(zone.key() for zone in self.zones))

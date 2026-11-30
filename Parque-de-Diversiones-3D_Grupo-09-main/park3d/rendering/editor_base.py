@@ -121,6 +121,7 @@ class EditorPageMixin:
         if key not in self._landscape_lists:
             self._landscape_lists[key] = self._compile(self.draw_landscape)
         glCallList(self._landscape_lists[key])
+        self.draw_plan_features(park)
         draw_rides()
         glViewport(0, 0, *self.physical_size)
         return eye
