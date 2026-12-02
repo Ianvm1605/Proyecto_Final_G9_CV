@@ -71,6 +71,7 @@
     "fuente/figuras/d1_arquitectura.png": "aa1991245b14aabb54e40b31016a6cdf0a74c42cbe2eadfeb4d1e73a03fa5c76",
     "fuente/figuras/d2_ciclo.png": "c10335319ee25d980262c70ed2602e51639fd4027bae5ebae627a7e83cbb754d",
     "fuente/figuras/d3_montana.png": "226b5a8f3d075cdf4ad3d5916dfc784f9220257e56173df591d80ae1a1be3f5b",
+    "fuente/figuras/i1_pantalla_principal.png": "f456342141cabaf0d559beef2b8b98745189b52f66b5257455966e7b88e1c3bf",
     "fuente/figuras/r_02_parque_noche.png": "ff98580b21cbc3ba24ba45205067023f650e15d71ecbc1f03aae6da5ba549381",
     "fuente/figuras/r_03_ortografica.png": "6532025656add9fe189c0f842024c009c4483de8bf122e90f13f4e1b9b7ccfef",
     "fuente/figuras/r_04_camara_vagon.png": "6f1692f08eaa85a76196ba48f0b93f06e2726b3a01ad76fa5274d9974ed26ec9",
@@ -94,7 +95,7 @@
     "fuente/figuras/r_21_choque_panel.png": "d213daefd8dcdaf62b557178f2e767f2358c2ee26d68c02342d497292971ea0c",
     "fuente/figuras/r_21_choque_plano.png": "76bfdb71f954045d1c54c351f270c161c7cbafff2b799bb07ea387a31f9b699d",
     "fuente/figuras/r_22_parque_feria.png": "aecbd0bf86bad6527e3b9adf4864d799a32c7199e52d3fcd82717f5088887726",
-    "fuente/informe.json": "5180bd90b7f4e5ebf688132aeb7d19281a60e51f99c34e2a0704796ab000ac8d",
+    "fuente/informe.json": "4735a6de4aebabcc5e23c290932e061c88fb276d2c750001033ef45f20711245",
     "fuente/resultados_funcionales.json": "adc99d2064595413baec741c1edb2d7d9974485ba1b87a98de761f59b56bc07f",
     "fuente/revision_interfaz.json": "ff1f4193675543a25919f428ae422fcf9a228e84deaa61dca268574842a85499"
   },
@@ -102,7 +103,7 @@
   "tested_commit": "4fa468269e51634c60d8a78a82ab53812ce59edb",
   "functional_cases": 75,
   "functional_passed": 75,
-  "figures": 28,
-  "tables": 16,
+  "figures": 29,
+  "tables": 18,
   "equations": 41
 }

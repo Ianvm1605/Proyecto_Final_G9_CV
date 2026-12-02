@@ -137,8 +137,22 @@ def crops():
     open_('22_parque_feria').crop(SCENE).save(FIGURES / 'r_22_parque_feria.png')
 
 
+def main_screen():
+    """Pantalla principal numerada para el instructivo de uso."""
+    image = Image.open(FIGURES / '01_parque_dia.png').convert('RGB')
+    draw = ImageDraw.Draw(image)
+    zones = (((206, 4, 930, 58), (960, 30)), ((8, 66, 1040, 766), (540, 120)), ((1076, 70, 1356, 412), (1050, 240)),
+             ((1076, 440, 1356, 598), (1050, 520)), ((6, 774, 1356, 816), (560, 795)))
+    for number, (box, (cx, cy)) in enumerate(zones, start=1):
+        draw.rectangle(box, outline=(232, 106, 38), width=4)
+        draw.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill=(232, 106, 38), outline=(255, 255, 255), width=3)
+        draw.text((cx, cy), str(number), font=font(28, True), fill=(255, 255, 255), anchor='mm')
+    image.save(FIGURES / 'i1_pantalla_principal.png')
+
+
 if __name__ == '__main__':
     architecture()
     frame_flow()
     coaster_chain()
     crops()
+    main_screen()

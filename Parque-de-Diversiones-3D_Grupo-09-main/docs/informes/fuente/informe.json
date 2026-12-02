@@ -53,7 +53,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Los algoritmos se implementan en módulos propios, independientes del dibujo, y cada uno modifica un elemento del parque: la rueda se rasteriza con Bresenham, DDA o punto medio y sus cabinas se colocan con matrices homogéneas propias; el techo del carrusel es una superficie de revolución de un perfil de Bézier evaluado con De Casteljau; el cerco del parque es la envolvente convexa de Graham, contra la cual los parterres se recortan con Sutherland–Hodgman y se rellenan por líneas de barrido; y el techo de las casetas se dibuja desde una representación por fronteras (B-rep). Además, el diseño del parque es editable: las atracciones se cambian de lugar, las casetas, el mobiliario y los senderos se agregan o se quitan, el editor detecta choques y elementos fuera del cerco, y el diseño se guarda como archivo. La escena usa el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus setenta y cinco casos. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no es un simulador de ingeniería."
+   "text": "Los algoritmos se implementan en módulos propios, independientes del dibujo, y cada uno modifica un elemento del parque: la rueda se rasteriza con Bresenham, DDA o punto medio y sus cabinas se colocan con matrices homogéneas propias; el techo del carrusel es una superficie de revolución de un perfil de Bézier evaluado con De Casteljau; el cerco del parque es la envolvente convexa de Graham, contra la cual los parterres se recortan con Sutherland–Hodgman y se rellenan por líneas de barrido; y el techo de las casetas se dibuja desde una representación por fronteras (B-rep). Además, el diseño del parque es editable: las atracciones se cambian de lugar, las casetas, el mobiliario y los senderos se agregan o se quitan, el editor detecta choques y elementos fuera del cerco, y el diseño se guarda como archivo. La escena usa el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus setenta y cinco casos. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no es un simulador de ingeniería. El Capítulo VI es un instructivo básico para iniciar, recorrer, editar y diseñar el parque."
   },
   {
    "type": "keywords",
@@ -99,7 +99,8 @@
     "Construir editores de la rueda panorámica, el carrusel y el plano que apliquen rasterización, transformaciones jerárquicas, curvas y superficies de Bézier, color, envolvente convexa, recorte, relleno y B-rep.",
     "Permitir diseñar el parque: ubicar las atracciones, agregar o quitar casetas, mobiliario y senderos, comprobar choques y guardar el diseño.",
     "Comparar cámaras, proyecciones, visibilidad, texturas, iluminación y sombreado desde controles accesibles.",
-    "Validar las funciones implementadas y relacionar cada técnica con su módulo de código y su evidencia."
+    "Validar las funciones implementadas y relacionar cada técnica con su módulo de código y su evidencia.",
+    "Documentar el uso del sistema en un instructivo básico."
    ]
   },
   {
@@ -1682,6 +1683,191 @@
   },
   {
    "type": "chapter",
+   "title": "Capítulo VI. Instructivo básico de uso"
+  },
+  {
+   "type": "paragraph",
+   "text": "Este capítulo explica, paso a paso, cómo iniciar el sistema, recorrer el parque, subir a las atracciones, modificarlas y diseñar el parque. Los atajos de teclado se resumen en la {tab:controles} y la instalación detallada está en el Anexo A."
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.1. Iniciar la aplicación"
+  },
+  {
+   "type": "numbered",
+   "items": [
+    "Instala Python 3.12 y abre PowerShell en la carpeta del proyecto que contiene main.py.",
+    "La primera vez, crea el entorno e instala las dependencias con los comandos del Anexo A.",
+    "Inicia la aplicación con el comando siguiente. Se abre la página Parque con las atracciones en movimiento."
+   ]
+  },
+  {
+   "type": "code",
+   "text": ".\\.venv\\Scripts\\python.exe main.py"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.2. Conocer la pantalla principal"
+  },
+  {
+   "type": "paragraph",
+   "text": "La {fig:pantalla} muestra la página Parque y la {tab:zonas_pantalla} describe sus cinco zonas. Todas las páginas comparten la barra superior, desde la que se cambia de página con un clic."
+  },
+  {
+   "type": "figure",
+   "key": "pantalla",
+   "file": "i1_pantalla_principal.png",
+   "title": "Zonas de la página Parque",
+   "note": "Captura de la aplicación (2 de diciembre de 2026) con las zonas numeradas. Elaboración propia.",
+   "width": 15.0
+  },
+  {
+   "type": "table",
+   "key": "zonas_pantalla",
+   "title": "Zonas de la pantalla principal",
+   "headers": [
+    "Zona",
+    "Nombre",
+    "Para qué sirve"
+   ],
+   "rows": [
+    [
+     "1",
+     "Barra superior",
+     "Ir a Parque, Montaña rusa, Rueda, Carrusel, Plano o Ayuda"
+    ],
+    [
+     "2",
+     "Escena 3D",
+     "Ver el parque; arrastrar para girar la cámara y usar la rueda del ratón para acercar"
+    ],
+    [
+     "3",
+     "Atracciones",
+     "Ver enfoca la atracción, Subir lleva a bordo y Editar abre su editor"
+    ],
+    [
+     "4",
+     "Vista",
+     "Cambiar día o noche, proyección, texturas, malla, Z-buffer y sombreado"
+    ],
+    [
+     "5",
+     "Pie de página",
+     "Pausar la simulación y cambiar la escala de tiempo con − y +"
+    ]
+   ],
+   "widths": [
+    1.4,
+    3.4,
+    11.0
+   ],
+   "note": null
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.3. Recorrer el parque y subir a las atracciones"
+  },
+  {
+   "type": "numbered",
+   "items": [
+    "Arrastra con el botón izquierdo sobre la escena para girar alrededor del parque y usa la rueda del ratón para acercarte o alejarte. Inicio vuelve a la vista general.",
+    "Pulsa 1, 2 o 3, o el botón Ver de una tarjeta, para enfocar la montaña rusa, la rueda o el carrusel.",
+    "Pulsa C o el botón Subir para ir a bordo. Arrastra para mirar alrededor; en la rueda y el carrusel, Tab cambia de cabina o de caballo. En la montaña rusa aparecen la velocidad y la altura del vagón.",
+    "Pulsa Esc o Bajar para volver a la vista exterior. F11 muestra la escena a pantalla completa.",
+    "Usa los botones del panel Vista, o L, O, T, M, Z y G, para comparar la iluminación, la proyección, las texturas, la malla, el Z-buffer y el sombreado. Espacio pausa o reanuda la simulación."
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.4. Modificar las atracciones"
+  },
+  {
+   "type": "paragraph",
+   "text": "Cada atracción tiene un editor con la misma distribución ({fig:editor}): a la izquierda la vista técnica, a la derecha la vista previa 3D, los parámetros y la teoría aplicada. Se abre con Editar, con la pestaña de la barra superior o con la tecla E. En todos los editores, C prueba la atracción, R restaura sus valores y Esc vuelve al parque."
+  },
+  {
+   "type": "numbered",
+   "items": [
+    "Montaña rusa: arrastra los puntos de control de la planta. Un clic sobre el riel agrega un punto y el clic derecho lo quita. Con un punto elegido, la rueda del ratón o los corchetes cambian su altura. El perfil muestra la altura y la velocidad, y avisa en rojo si una subida no tiene energía suficiente.",
+    "Rueda: cambia el radio, el número de cabinas, la velocidad y la resolución con los botones − y +, y elige el algoritmo de cada parte del dibujo. Un clic en una cabina, o la tecla Tab, muestra sus matrices.",
+    "Carrusel: arrastra los puntos P0 a P3 del perfil del techo; la rueda del ratón mueve el parámetro t de De Casteljau. Los botones cambian los caballos, la velocidad, los gajos y los tonos de la lona."
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.5. Diseñar el parque"
+  },
+  {
+   "type": "paragraph",
+   "text": "La página Plano muestra el parque visto desde arriba ({fig:plano}). Todo lo que aparece en ella se puede mover, y los cambios se ven al instante en la vista previa y en la página Parque."
+  },
+  {
+   "type": "numbered",
+   "items": [
+    "Arrastra la rueda, el carrusel, las casetas, el mobiliario, los puntos de los senderos o los postes del cerco. La montaña rusa se mueve entera desde su asa cuadrada.",
+    "Para agregar elementos, usa la paleta inferior: Caseta, Banco, Farol, Árbol, Flores o Sendero. El nuevo elemento aparece en un lugar libre y queda seleccionado para arrastrarlo.",
+    "Con un elemento elegido, los corchetes lo giran y la rueda del ratón cambia su tamaño o el ancho del sendero. El clic derecho o la tecla Supr lo quitan. En una caseta, el botón Letrero cambia su rótulo.",
+    "Revisa los elementos marcados en rojo: chocan con otro elemento o con el riel, o quedan fuera del cerco. El panel indica el motivo ({fig:choque}). El sistema avisa, pero no impide colocarlos.",
+    "Pulsa Plantilla para cambiar entre los diseños Clásico, Feria y Jardín. Guardar escribe el diseño en assets/layouts/mi_parque.json y Abrir lo recupera en otra sesión."
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "6.6. Ayuda y problemas frecuentes"
+  },
+  {
+   "type": "paragraph",
+   "text": "La página Ayuda (tecla H) resume los controles de cada página e indica la versión de OpenGL y el dispositivo gráfico detectado ({fig:ayuda}). La {tab:problemas} reúne los problemas más comunes y su solución."
+  },
+  {
+   "type": "table",
+   "key": "problemas",
+   "title": "Problemas frecuentes y soluciones",
+   "headers": [
+    "Problema",
+    "Solución"
+   ],
+   "rows": [
+    [
+     "Al iniciar aparece un error al importar pygame u OpenGL",
+     "Instala las dependencias con el mismo Python que ejecuta la aplicación (Anexo A)."
+    ],
+    [
+     "No se puede crear la ventana gráfica",
+     "Ejecuta la aplicación en una sesión de escritorio con un controlador que admita OpenGL de compatibilidad."
+    ],
+    [
+     "Abrir indica que no hay un diseño guardado",
+     "Pulsa Guardar al menos una vez antes de Abrir."
+    ],
+    [
+     "Un elemento del plano aparece en rojo",
+     "Muévelo hasta que el panel indique que no hay choques."
+    ],
+    [
+     "El tren se detiene o avanza muy lento en una subida",
+     "Baja esa colina en el editor de la montaña rusa o sube la cima anterior."
+    ],
+    [
+     "Se desea volver al estado inicial",
+     "Pulsa R o Restaurar en el editor correspondiente."
+    ]
+   ],
+   "widths": [
+    6.6,
+    9.2
+   ],
+   "note": null
+  },
+  {
+   "type": "chapter",
    "title": "Conclusiones y recomendaciones"
   },
   {
@@ -1698,7 +1884,7 @@
     "De Casteljau, la derivada de Bézier y la revolución del perfil generan el techo del carrusel y sus normales a partir de cuatro controles editables.",
     "La envolvente convexa del cerco es también la ventana convexa que Sutherland–Hodgman necesita, y el relleno scan-line se materializa como baldosas en la escena.",
     "El diseño editable hace que el parque deje de ser fijo: las mismas matrices, la envolvente convexa y las curvas de Bézier sirven para ubicar atracciones, comprobar choques y trazar senderos, y el resultado se guarda y se vuelve a abrir.",
-    "Los sesenta y siete casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
+    "Los setenta y cinco casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
    ]
   },
   {
