@@ -126,16 +126,17 @@ class CoasterEditorMixin(EditorPageMixin):
         self.text("X (m)", left + side - 34, top + side + 18, 11, TEXT_MUTED)
         self.text("Z (m)", left - 40, top - 20, 11, TEXT_MUTED)
 
-    def _coaster_landmarks(self) -> None:
+    def _coaster_landmarks(self, park: ParkModel) -> None:
         scale = 1 / self.coaster_meters_per_pixel()
-        for name, center, radius in LANDMARKS:
+        landmarks = (("Rueda", park.wheel_base, 2.8), ("Carrusel", park.layout.carousel, 1.9), LANDMARKS[2])
+        for name, center, radius in landmarks:
             x, y = self.coaster_to_screen(center)
             ring = [(x + radius * scale * cos(tau * i / 36), y + radius * scale * sin(tau * i / 36)) for i in range(36)]
             self.line2(ring, (0.55, 0.63, 0.72, 0.8), 1.2, closed=True)
             self.text(name, x - self._font(11).size(name)[0] / 2, y - 7, 11, TEXT_FAINT)
 
     def _coaster_plan(self, park: ParkModel) -> None:
-        self._coaster_landmarks()
+        self._coaster_landmarks(park)
         screen = [self.coaster_to_screen(point) for point in park.control_points]
         self.line2(screen, (0.55, 0.63, 0.74, 0.55), 1, closed=True)
 

@@ -84,7 +84,7 @@ class WheelMixin:
 
     def draw_wheel(self, park: ParkModel) -> None:
         radius, count = park.wheel_radius, park.wheel_gondolas
-        cx, cy, cz = wheel_center(radius)
+        cx, cy, cz = wheel_center(radius, park.wheel_base)
         glPushMatrix()
         glTranslatef(cx, 0, cz)
         self._wheel_part("foundation", (round(cy, 2),), lambda: self._wheel_foundation(cy))
@@ -102,6 +102,6 @@ class WheelMixin:
             index = i % len(GONDOLA_COLORS)
             glPushMatrix()
             # Matriz propia T(c)·Rz(θ)·T(r,0,d)·Rz(−θ): la cabina sigue al rayo sin girar.
-            glMultMatrixf(gl_matrix(gondola_matrix(park.wheel_angle, i, radius, count)))
+            glMultMatrixf(gl_matrix(gondola_matrix(park.wheel_angle, i, radius, count, park.wheel_base)))
             self._ride_list(f"gondola_{index}", lambda: self._wheel_gondola(GONDOLA_COLORS[index]))
             glPopMatrix()

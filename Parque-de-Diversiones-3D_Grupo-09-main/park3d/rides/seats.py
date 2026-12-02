@@ -32,8 +32,9 @@ CANOPY_VALANCE = 0.14             # faldón vertical bajo el borde
 CANOPY_COLORS = ((1.0, 0.736, 0.36), (41.5, 0.286, 0.91))
 
 
-def wheel_center(radius: float = WHEEL_RADIUS) -> tuple[float, float, float]:
-    return WHEEL_BASE[0], radius + WHEEL_HUB_CLEARANCE, WHEEL_BASE[1]
+def wheel_center(radius: float = WHEEL_RADIUS, base: tuple[float, float] = WHEEL_BASE) -> tuple[float, float, float]:
+    """Centro del eje: la base (x, z) viene del diseño del parque; la altura, del radio."""
+    return base[0], radius + WHEEL_HUB_CLEARANCE, base[1]
 
 
 WHEEL_CENTER = wheel_center()
@@ -45,13 +46,13 @@ def wheel_theta(angle: float, index: int, count: int) -> float:
 
 
 def spoke_matrix(angle: float, index: int, radius: float = WHEEL_RADIUS,
-                 count: int = WHEEL_GONDOLAS) -> Matrix4:
+                 count: int = WHEEL_GONDOLAS, base: tuple[float, float] = WHEEL_BASE) -> Matrix4:
     """Rayo: M = T(centro) · Rz(θ). El rayo gira con el rotor."""
-    return multiply4(translation3(*wheel_center(radius)), rotation_z(wheel_theta(angle, index, count)))
+    return multiply4(translation3(*wheel_center(radius, base)), rotation_z(wheel_theta(angle, index, count)))
 
 
 def gondola_matrix(angle: float, index: int, radius: float = WHEEL_RADIUS,
-                   count: int = WHEEL_GONDOLAS) -> Matrix4:
+                   count: int = WHEEL_GONDOLAS, base: tuple[float, float] = WHEEL_BASE) -> Matrix4:
     """Cabina: M = T(centro) · Rz(θ) · T(r, 0, d) · Rz(−θ).
 
     Hereda la posición del extremo del rayo, pero la última rotación anula el
@@ -59,7 +60,7 @@ def gondola_matrix(angle: float, index: int, radius: float = WHEEL_RADIUS,
     """
     theta = wheel_theta(angle, index, count)
     hang = multiply4(translation3(radius, 0.0, WHEEL_GONDOLA_OFFSET), rotation_z(-theta))
-    return multiply4(spoke_matrix(angle, index, radius, count), hang)
+    return multiply4(spoke_matrix(angle, index, radius, count, base), hang)
 
 
 def gl_matrix(matrix: Matrix4) -> list[float]:
@@ -68,17 +69,19 @@ def gl_matrix(matrix: Matrix4) -> list[float]:
 
 
 def wheel_gondola_anchor(angle: float, index: int = 0, radius: float = WHEEL_RADIUS,
-                         count: int = WHEEL_GONDOLAS) -> tuple[float, float, float]:
+                         count: int = WHEEL_GONDOLAS,
+                         base: tuple[float, float] = WHEEL_BASE) -> tuple[float, float, float]:
     """El punto de suspensión: el origen local de la cabina transformado por su matriz."""
-    return transform_point((0.0, 0.0, 0.0), gondola_matrix(angle, index, radius, count))
+    return transform_point((0.0, 0.0, 0.0), gondola_matrix(angle, index, radius, count, base))
 
 
-def carousel_horse_frame(angle: float, index: int = 0,
-                         count: int = CAROUSEL_HORSES) -> tuple[tuple[float, float, float], float]:
+def carousel_horse_frame(angle: float, index: int = 0, count: int = CAROUSEL_HORSES,
+                         center: tuple[float, float, float] = CAROUSEL_CENTER
+                         ) -> tuple[tuple[float, float, float], float]:
     """La base del caballo da vueltas y oscila sobre su eje vertical."""
     phase = index * tau / count
     rotation = radians(angle) - phase
-    x, y, z = CAROUSEL_CENTER
+    x, y, z = center
     anchor = (x + CAROUSEL_RING * cos(rotation), y + 1.19 + 0.17 * sin(radians(angle * 3) + phase),
               z - CAROUSEL_RING * sin(rotation))
     return anchor, rotation

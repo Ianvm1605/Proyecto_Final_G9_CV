@@ -135,6 +135,23 @@ try:
     save('15_parterre_3d')
     park.reset_plan()
 
+    # Diseño editable: plantilla Feria, choque detectado y vista 3D del nuevo diseño
+    app._act('plan')
+    park.apply_template(1)
+    r.plan_selection = None
+    save('20_plano_feria')
+    cx, cz = park.layout.carousel
+    index = park.layout.add_kiosk((cx + 1.6, cz - 0.8))
+    r.plan_selection = ('kiosk', index)
+    save('21_plano_choque')
+    park.remove_item('kiosk', index)
+    r.plan_selection = None
+    app._act('park')
+    app._focus(None)
+    settle()
+    save('22_parque_feria')
+    park.apply_template(0)
+
     # Ayuda y detalles del escenario
     app._act('help')
     save('17_ayuda')
@@ -150,7 +167,7 @@ try:
         'size': list(size), 'captures': records,
         'track_length': park.track_length, 'controls': len(park.control_points),
         'samples': len(park.track_3d), 'stencil': bool(r.stencil_available),
-        'revision': 'Rediseño: página Parque, editores por atracción y tema visual',
+        'revision': 'Diseño editable del parque: atracciones, casetas, mobiliario y senderos',
     }
     (out / 'capturas.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({'captures': len(records), 'size': list(size), 'opengl_errors': 0}))

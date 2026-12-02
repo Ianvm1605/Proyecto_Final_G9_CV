@@ -288,8 +288,8 @@ class WheelEditorMixin(EditorPageMixin):
         theta = wheel_theta(park.wheel_angle, selected, park.wheel_gondolas) % 360
         self._panel(rect, f"Matrices de la cabina {selected + 1:02}   ·   θ = {theta:.0f}°")
         width = min(200, (w - 48) / 2)
-        spoke = spoke_matrix(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas)
-        cabin = gondola_matrix(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas)
+        spoke = spoke_matrix(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas, park.wheel_base)
+        cabin = gondola_matrix(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas, park.wheel_base)
         self._matrix(spoke, x + 18, y + 36, "Rayo: gira", "T(c) · Rz(θ)", width)
         self._matrix(cabin, x + 34 + width, y + 36, "Cabina: no gira", "T(c) · Rz(θ) · T(r, 0, d) · Rz(−θ)", width)
         explanation = ("La cabina hereda la posición del extremo del rayo, pero Rz(−θ) anula el giro: su bloque "
@@ -309,7 +309,7 @@ class WheelEditorMixin(EditorPageMixin):
         self._wheel_matrices(park)
         self._overlay_end()
         selected = self.wheel_selected % park.wheel_gondolas
-        anchor = wheel_gondola_anchor(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas)
+        anchor = wheel_gondola_anchor(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas, park.wheel_base)
 
         def rides():
             self.draw_coaster(park)
@@ -319,7 +319,7 @@ class WheelEditorMixin(EditorPageMixin):
             self._ride_sphere(anchor[0], anchor[1] + 0.22, anchor[2] + 0.1, (0.13, 0.13, 0.13), ORANGE[:3])
             glEnable(GL_LIGHTING)
 
-        cx, cy, cz = wheel_center(park.wheel_radius)
+        cx, cy, cz = wheel_center(park.wheel_radius, park.wheel_base)
         self._preview_scene(park, (cx, cy * 0.8, cz), self.wheel_preview_camera, rides, self.wheel_frames())
         self._overlay_begin()
         self._preview_frame(f"Cabina {selected + 1:02}   ·   ancla = ({anchor[0]:.2f}, {anchor[1]:.2f}, {anchor[2]:.2f}) m",

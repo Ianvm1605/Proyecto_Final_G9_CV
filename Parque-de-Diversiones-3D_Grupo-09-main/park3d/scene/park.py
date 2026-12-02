@@ -7,7 +7,10 @@ from dataclasses import dataclass, field
 from itertools import accumulate
 from math import atan2, ceil, dist, hypot, pi, sqrt, tau
 
+import json
+
 from park3d.geometry.algorithms import sample_bspline
+from park3d.scene.layout import TEMPLATES, ParkLayout, layout_issues, template
 from park3d.scene.plan import (
     DEFAULT_FENCE, MIN_FENCE_POSTS, PLAN_LIMIT_X, PLAN_LIMIT_Z, ZONE_SCALE_RANGE, Zone, default_zones,
     fence_hull,
@@ -76,6 +79,8 @@ class ParkModel:
     carousel_sectors: int = CAROUSEL_SECTORS
     canopy_profile: list[tuple[float, float]] = field(default_factory=lambda: list(CANOPY_PROFILE))
     canopy_colors: list[tuple[float, float, float]] = field(default_factory=lambda: list(CANOPY_COLORS))
+    layout: ParkLayout = field(default_factory=lambda: template(0))
+    template_index: int = 0
     paused: bool = False
     fountain_phase: float = 0.0
     elapsed: float = 0.0
@@ -355,3 +360,85 @@ class ParkModel:
 
     def plan_key(self) -> tuple:
         return (tuple(self.hull), tuple(zone.key() for zone in self.zones))
+
+    # ------------------------------------------------------------------ diseño editable
+    @property
+    def wheel_base(self) -> tuple[float, float]:
+        return self.layout.wheel
+
+    @property
+    def carousel_center(self) -> tuple[float, float, float]:
+        return self.layout.carousel[0], 0.0, self.layout.carousel[1]
+
+    @property
+    def coaster_center(self) -> tuple[float, float]:
+        xs, zs = zip(*self.control_points)
+        return sum(xs) / len(xs), sum(zs) / len(zs)
+
+    def layout_issues(self) -> dict:
+        return layout_issues(self.layout, self.hull, self.track_2d)
+
+    def move_item(self, kind: str, index: int, point: tuple[float, float]) -> None:
+        """Mueve un elemento del diseño; la montaña rusa se traslada entera con sus controles."""
+        layout = self.layout
+        if kind == "coaster":
+            cx, cz = self.coaster_center
+            xs, zs = zip(*self.control_points)
+            dx = max(-TRACK_EDIT_LIMIT - min(xs), min(TRACK_EDIT_LIMIT - max(xs), point[0] - cx))
+            dz = max(-TRACK_EDIT_LIMIT - min(zs), min(TRACK_EDIT_LIMIT - max(zs), point[1] - cz))
+            self.control_points = [(round(x + dx, 3), round(z + dz, 3)) for x, z in self.control_points]
+            self.rebuild_track()
+        elif kind == "wheel":
+            layout.wheel = layout.clamp(point)
+        elif kind == "carousel":
+            layout.carousel = layout.clamp(point)
+        elif kind == "kiosk":
+            layout.kiosks[index].x, layout.kiosks[index].z = layout.clamp(point)
+        elif kind == "prop":
+            layout.props[index].x, layout.props[index].z = layout.clamp(point)
+        elif kind == "path_point":
+            path, control = divmod(index, 4)
+            layout.paths[path].controls[control] = layout.clamp(point)
+
+    def rotate_item(self, kind: str, index: int, degrees: float) -> None:
+        if kind == "kiosk":
+            self.layout.kiosks[index].angle = (self.layout.kiosks[index].angle + degrees) % 360
+        elif kind == "prop":
+            self.layout.props[index].angle = (self.layout.props[index].angle + degrees) % 360
+
+    def remove_item(self, kind: str, index: int) -> bool:
+        """Quita casetas, mobiliario o senderos; las atracciones no se pueden quitar."""
+        if kind == "kiosk":
+            del self.layout.kiosks[index]
+        elif kind == "prop":
+            del self.layout.props[index]
+        elif kind == "path_point":
+            del self.layout.paths[index // 4]
+        else:
+            return False
+        return True
+
+    def apply_template(self, index: int) -> None:
+        self.template_index = index % len(TEMPLATES)
+        self.layout = template(self.template_index)
+
+    def layout_data(self) -> dict:
+        """Diseño completo: elementos, trazado de la montaña rusa y postes del cerco."""
+        data = self.layout.to_dict()
+        data["track"] = [[x, z, y] for (x, z), y in zip(self.control_points, self.track_heights)]
+        data["fence"] = [list(post) for post in self.fence_posts]
+        return data
+
+    def save_layout(self, path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self.layout_data(), ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def load_layout(self, path) -> None:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.layout = ParkLayout.from_dict(data)
+        if len(data.get("track", [])) >= MIN_CONTROL_POINTS:
+            self.control_points = [(x, z) for x, z, _ in data["track"]]
+            self.track_heights = [max(MIN_CONTROL_HEIGHT, min(MAX_CONTROL_HEIGHT, y)) for _, _, y in data["track"]]
+            self.rebuild_track()
+        if len(data.get("fence", [])) >= MIN_FENCE_POSTS:
+            self.fence_posts = [tuple(post) for post in data["fence"]]

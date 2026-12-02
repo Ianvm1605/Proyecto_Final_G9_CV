@@ -16,7 +16,7 @@ from park3d.rendering.theme import (
 )
 from park3d.rides.carousel import PROFILE_STEPS, SECTOR_STEPS, canopy_height_at, canopy_samples
 from park3d.rides.common import CANOPY
-from park3d.rides.seats import CANOPY_VALANCE, CAROUSEL_CENTER, CAROUSEL_RING
+from park3d.rides.seats import CANOPY_VALANCE, CAROUSEL_RING
 
 if TYPE_CHECKING:
     from park3d.scene.park import ParkModel
@@ -265,7 +265,7 @@ class CarouselEditorMixin(EditorPageMixin):
             self.draw_wheel(park)
             self.draw_carousel(park)
 
-        x, _, z = CAROUSEL_CENTER
+        x, _, z = park.carousel_center
         self._preview_scene(park, (x, 1.7, z), self.carousel_preview_camera, rides, self.carousel_frames())
         self._overlay_begin()
         apex = park.canopy_profile[0][1]

@@ -325,7 +325,7 @@ class InterfaceMixin:
                 ("Montaña rusa", "Arrastra puntos; clic en el riel agrega, clic derecho quita"),
                 ("Rueda", "Radio, cabinas y algoritmos; clic en una cabina ve su matriz"),
                 ("Carrusel", "Arrastra P0–P3 del techo; rueda del mouse mueve t"),
-                ("Plano", "Arrastra postes y parterres; [ ] gira y − + escala"),
+                ("Plano", "Mueve atracciones y casetas; agrega con la paleta; guarda tu diseño"),
                 ("C  R  Esc", "Probar · restaurar · volver al parque"),
             )),
         )

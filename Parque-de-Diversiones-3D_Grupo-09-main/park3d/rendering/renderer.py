@@ -397,11 +397,11 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         ride = self.onboard_ride
         seat = self.onboard_seat(park)
         if ride == 1:
-            x, y, z = wheel_gondola_anchor(park.wheel_angle, seat, park.wheel_radius, park.wheel_gondolas)
+            x, y, z = wheel_gondola_anchor(park.wheel_angle, seat, park.wheel_radius, park.wheel_gondolas, park.wheel_base)
             eye = (x + 0.055, y - 0.404, z)
             heading, pitch, fov = 0.14, -0.13, 70
         elif ride == 2:
-            (x, y, z), heading = carousel_horse_frame(park.carousel_angle, seat, park.carousel_horses)
+            (x, y, z), heading = carousel_horse_frame(park.carousel_angle, seat, park.carousel_horses, park.carousel_center)
             eye = (x + 0.09 * cos(heading) - 0.14 * sin(heading), y + 0.72,
                    z - 0.09 * sin(heading) - 0.14 * cos(heading))
             heading, pitch, fov = heading + 0.42, -0.25, 66
@@ -478,7 +478,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         if self.day_mode and self.depth_test and self.stencil_available and not self.wireframe:
             self._ride_shadows(park)
         self.draw_water(park.fountain_phase)
-        self.draw_visitors(park.elapsed)
+        self.draw_visitors(park.elapsed, park.layout)
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)
         glViewport(0, 0, *self.physical_size)
         if not self.immersive:

@@ -13,7 +13,7 @@ from OpenGL.GL import (
 from OpenGL.GLU import gluSphere
 
 from park3d.geometry.algorithms import sample_bezier
-from park3d.scenery.architecture import KIOSKS, OVERLOOK
+from park3d.scenery.architecture import OVERLOOK
 from park3d.scenery.materials import GRASS, PATH, WOOD
 
 LAGOON = (13.6, 4.25, 3.45, 2.82)
@@ -95,32 +95,27 @@ class TerrainMixin:
             glVertex3f(px, y, pz)
         glEnd()
 
-    def _paths(self) -> None:
-        ribbons = [(width, sample_bezier(list(points), 25)) for width, points in PATH_BRANCHES]
+    def _paths(self, paths=None) -> None:
+        """Senderos del diseño (cintas sobre Bézier) y plazas fijas, con borde de tierra."""
+        branches = PATH_BRANCHES if paths is None else [(path.width, path.controls) for path in paths]
+        ribbons = [(width, sample_bezier(list(points), 25)) for width, points in branches]
         for width, points in ribbons:
             glColor3f(0.46, 0.42, 0.32)
             self._ribbon(points, width + 0.24, 0.012)
-        self._disk(0, 0.013, -0.2, 4.18, 3.75, (0.43, 0.37, 0.29))
-        self._disk(-3.6, 0.013, -11.18, 2.00, 1.19, (0.43, 0.37, 0.29))
-        self._disk(18.55, 0.013, 3.1, 1.28, 1.24, (0.43, 0.37, 0.29))
+        for x, z, rx, rz in PLAZAS:
+            self._disk(x, 0.013, z, rx + 0.13, rz + 0.13, (0.43, 0.37, 0.29))
         for width, points in ribbons:
             self._ground_material("stone", PATH)
             self._ribbon(points, width, 0.021)
-        self._disk(0, 0.025, -0.2, 4.05, 3.62, PATH)
-        self._disk(-3.6, 0.025, -11.18, 1.88, 1.08, PATH)
-        self._disk(18.55, 0.025, 3.1, 1.17, 1.11, PATH)
+        for x, z, rx, rz in PLAZAS:
+            self._disk(x, 0.025, z, rx, rz, PATH)
         glDisable(GL_TEXTURE_2D)
 
-    def _contact_shadows(self) -> None:
-        footprints = (
-            (0, -0.63, 1.95, 1.78), (0, 8.95, 2.80, 1.67),
-            (-2.33, 13.04, 0.76, 0.72), (2.33, 13.04, 0.76, 0.72),
-            (-7.1, 5.5, 2.78, 2.78), (7.0, -7.0, 2.6, 1.4),
-            (-4.1, 1.6, 1.24, 0.84), (3.8, -3.3, 1.20, 0.92),
-            (3.3, 7.0, 1.30, 0.90), (8.8, -3.4, 1.22, 0.97),
-            (*OVERLOOK, 2.5, 1.8), (16.9, 11.4, 1.20, 1.10),
-            *((x, z, 1.9, 1.55) for x, z, _, _ in KIOSKS),
-        )
+    def _contact_shadows(self, footprints=None) -> None:
+        """Discos semitransparentes bajo la base; sin argumento, los de las piezas fijas."""
+        if footprints is None:
+            footprints = ((0, -0.63, 1.95, 1.78), (0, 8.95, 2.80, 1.67), (-2.33, 13.04, 0.76, 0.72),
+                          (2.33, 13.04, 0.76, 0.72), (*OVERLOOK, 2.5, 1.8))
         glDisable(GL_LIGHTING)
         glDepthMask(False)
         for x, z, rx, rz in footprints:
@@ -162,20 +157,7 @@ class TerrainMixin:
             self._sphere(cx, cy, cz, radius, radius * 1.08, radius, palette[index % 4])
 
     def _planting(self) -> None:
-        trees = (
-            (-10.75, -7.42, 1.42), (-15.7, -4.0, 1.36), (-15.65, 3.7, 1.10), (-14.2, 6.3, 1.13),
-            (-11, 10.4, 1.42), (-8.0, 12.1, 1.09), (-5.3, 12.64, 0.96),
-            (5.0, 13.05, 0.90), (9.8, 10.8, 1.0), (16.9, 11.4, 1.08), (19.15, 6.2, 0.98),
-            (12.8, -6.5, 1.35), (12.5, -9.8, 1.42), (9.1, -10.9, 1.28), (3.5, -10.6, 0.95),
-            (-1.8, -12.20, 1.18), (-6.1, -12.43, 1.34), (-9.3, -11.2, 1.32),
-            (-4.1, 1.6, 0.74), (3.8, -3.3, 0.78), (3.3, 7.0, 0.84), (8.8, -3.4, 0.83),
-            (-16.7, -8.1, 1.30), (-16.2, -11.8, 1.15), (-13.4, -15.9, 1.44), (-7.4, -17.5, 1.10),
-            (2.0, -17.0, 1.26), (7.4, -16.9, 0.96), (11.1, -17.35, 1.22),
-            (15.25, -16.65, 1.27), (18.45, -13.6, 0.97), (19.25, -7.7, 0.97),
-            (18.7, -2.4, 1.27), (18.1, 0.52, 0.92), (11.3, 0.9, 0.83),
-        )
-        for index, (x, z, scale) in enumerate(trees):
-            self._orchard_tree(x, z, scale, index + 20)
+        """Anillo de árboles fuera del cerco; los del interior forman parte del diseño editable."""
         rng = Random(190)
         for index in range(47):
             angle = index * 2 * pi / 47
@@ -184,21 +166,17 @@ class TerrainMixin:
             if x > -8 and z > 13:
                 continue
             self._orchard_tree(x, z, rng.uniform(0.9, 1.7), index + 120)
-        for index, (x, z, size) in enumerate((
-            (-4, 11.95, 1.5), (4, 12.05, 1.5), (-3.5, 5.0, 1.3), (2.7, 4.3, 1.4),
-            (9, 7.7, 1.25), (8.7, 6.3, 1.0), (-4, -3.0, 1.1), (2.0, -8.5, 1.3),
-            (-9, -5.5, 1.6), (5.7, -10.6, 1.7), (10.0, 3.0, 1.0),
-            (-4.0, -10.3, 1.26), (-3.8, -12.25, 1.45), (17.8, 8.8, 1.31),
-            (17.0, 10.0, 1.15), (19.35, 3.6, 1.14), (17.55, 0.4, 1.4),
-        )):
-            self._disk(x, 0.031, z, size * 0.63, size * 0.31, (0.42, 0.34, 0.25), 18)
-            self._disk(x, 0.039, z, size * 0.56, size * 0.25, (0.23, 0.19, 0.12), 18)
-            for side in (-1, 1):
-                self._sphere(x + side * size * 0.24, 0.15, z, 0.34, 0.29, 0.27, (0.25, 0.39, 0.18), 8)
-            for bloom in range(11):
-                bx, bz = x + rng.uniform(-0.46, 0.46) * size, z + rng.uniform(-0.18, 0.18) * size
-                petal = ((0.94, 0.69, 0.32), (0.88, 0.44, 0.37), (0.72, 0.64, 0.85))[(index + bloom) % 3]
-                self._sphere(bx, rng.uniform(0.10, 0.25), bz, 0.067, 0.066, 0.067, petal, 7)
+
+    def _flower_bed(self, x: float, z: float, size: float, seed: int) -> None:
+        rng = Random(seed)
+        self._disk(x, 0.031, z, size * 0.63, size * 0.31, (0.42, 0.34, 0.25), 18)
+        self._disk(x, 0.039, z, size * 0.56, size * 0.25, (0.23, 0.19, 0.12), 18)
+        for side in (-1, 1):
+            self._sphere(x + side * size * 0.24, 0.15, z, 0.34, 0.29, 0.27, (0.25, 0.39, 0.18), 8)
+        for bloom in range(11):
+            bx, bz = x + rng.uniform(-0.46, 0.46) * size, z + rng.uniform(-0.18, 0.18) * size
+            petal = ((0.94, 0.69, 0.32), (0.88, 0.44, 0.37), (0.72, 0.64, 0.85))[(seed + bloom) % 3]
+            self._sphere(bx, rng.uniform(0.10, 0.25), bz, 0.067, 0.066, 0.067, petal, 7)
 
     def _lagoon(self, x: float, z: float, rx: float, rz: float) -> None:
         """Piedra, grava y agua en anillos de un contorno irregular compartido."""

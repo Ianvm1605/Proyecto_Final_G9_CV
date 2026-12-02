@@ -19,6 +19,7 @@ from OpenGL.GL import (
 from park3d.assets import load_texture
 from park3d.geometry.color_models import hsv_to_rgb
 from park3d.scene.plan import TILE, clip_zone, fill_tiles
+from park3d.scene.layout import KIOSK_LABELS, walker_route
 from park3d.scenery.architecture import KIOSKS, OVERLOOK
 from park3d.scenery.materials import LETTERING
 from park3d.scenery.terrain import LAGOON
@@ -58,19 +59,18 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         brick = load_texture(brick_image) if brick_image.is_file() else None
         if brick is not None:
             self.landscape_materials["brick"] = brick
-        for label in ("PARQUE VISUAL", "MIRADOR", *(kiosk[3] for kiosk in KIOSKS)):
+        for label in ("PARQUE VISUAL", "MIRADOR", *KIOSK_LABELS):
             self._text_texture(label, 30, LETTERING)
 
-    def draw_visitors(self, seconds: float) -> None:
-        """Figuras pequeñas con pasos alternos que recorren los senderos."""
+    def draw_visitors(self, seconds: float, layout=None) -> None:
+        """Visitantes que van y vuelven por los senderos del diseño, a velocidad constante."""
         pants = (0.24, 0.28, 0.29)
-        for index, ((ax, az), (bx, bz), coat, skin) in enumerate(WALKERS):
-            distance = hypot(bx - ax, bz - az)
-            phase = (seconds * 0.61 / distance + index * 0.251 + 0.15) % 2
-            t = 1 - abs(1 - phase)
-            heading = degrees(atan2(bx - ax, bz - az)) + (180 if phase > 1 else 0)
+        paths = layout.paths if layout is not None else []
+        for index, path in enumerate(paths):
+            _, _, coat, skin = WALKERS[index % len(WALKERS)]
+            (x, z), heading = walker_route(path, seconds, index)
             glPushMatrix()
-            glTranslatef(ax + (bx - ax) * t, 0.03, az + (bz - az) * t)
+            glTranslatef(x, 0.03, z)
             glRotatef(heading, 0, 1, 0)
             scale = 0.85 + 0.1 * sin(index + 1)
             glScalef(scale, scale, scale)
@@ -126,7 +126,41 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         hull = tuple(park.hull)
         self._keyed_list("fence", hull, lambda: self._fences(list(hull)))
         self._keyed_list("zones", park.plan_key(), lambda: self._zone_tiles(park))
+        layout = park.layout
+        for kiosk in layout.kiosks:      # las texturas de los letreros se crean fuera de la lista
+            self._text_texture(kiosk.label, 30, LETTERING)
+        self._keyed_list("layout", (layout.key(), self.day_mode, self.show_texture),
+                         lambda: self._layout_scene(park))
         glPopAttrib()
+
+    def _layout_scene(self, park) -> None:
+        """Elementos movibles del diseño: senderos, casetas, mobiliario, árboles y sus sombras."""
+        layout = park.layout
+        glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, 18)
+        self._paths(layout.paths)
+        wx, wz = layout.wheel
+        cx, cz = layout.carousel
+        shadows = [(cx, cz, 2.78, 2.78), (wx, wz, 2.6, 1.4)]
+        shadows += [(kiosk.x, kiosk.z, 1.9, 1.55) for kiosk in layout.kiosks]
+        shadows += [(prop.x, prop.z, 1.4 * prop.scale, 1.0 * prop.scale) for prop in layout.props if prop.kind == "tree"]
+        self._contact_shadows(shadows)
+        trees = 0
+        for index, prop in enumerate(layout.props):
+            if prop.kind == "tree":
+                self._orchard_tree(prop.x, prop.z, prop.scale, 20 + trees)
+                trees += 1
+            elif prop.kind == "flowers":
+                self._flower_bed(prop.x, prop.z, prop.scale, 300 + index)
+            elif prop.kind == "bench":
+                self._bench(prop.x, prop.z, prop.angle)
+            elif prop.kind == "lamp":
+                self._lamppost(prop.x, prop.z)
+        for kiosk in layout.kiosks:
+            glPushMatrix()
+            glTranslatef(kiosk.x, 0, kiosk.z)
+            glRotatef(kiosk.angle, 0, 1, 0)
+            self._kiosk(0.0, 0.0, kiosk.color, kiosk.label)
+            glPopMatrix()
 
     def draw_landscape(self) -> None:
         glPushAttrib(GL_LIGHTING_BIT)
@@ -135,7 +169,6 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, (0.10, 0.10, 0.08, 1))
         glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, 18)
         self._terrain()
-        self._paths()
         self._lagoon(*LAGOON)
         self._contact_shadows()
         self._planting()
@@ -143,16 +176,4 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         self._pedestrian_arch()
         self._gate()
         self._overlook(*OVERLOOK)
-        for x, z, color, label in KIOSKS:
-            self._kiosk(x, z, color, label)
-        for x, z, angle in ((-2.75, 2.25, 125), (2.65, -1.95, -55), (-2.70, -2.06, 42),
-                            (3.95, 6.34, -30), (-8.76, -0.71, 0), (6.51, -5.12, 150),
-                            (-4.56, -11.3, -60), (-2.61, -11.27, 60), (18.99, 2.62, -31),
-                            (17.54, 7.05, -58)):
-            self._bench(x, z, angle)
-        for x, z in ((-2.12, 12.35), (2.12, 12.35), (-1.97, 6.48), (1.94, 5.21),
-                     (-5.1, 3.58), (-3.54, -2.82), (2.84, -4.34), (7.91, -4.93),
-                     (8.92, 7.08), (-8.9, -1.05), (-7.4, -7.93), (-8.2, 3.78),
-                     (11.5, 9.05), (16.2, 11.1), (18.15, 5.8), (-5.65, -10.87)):
-            self._lamppost(x, z)
         glPopAttrib()

@@ -13,7 +13,7 @@ from OpenGL.GL import (
 from park3d.geometry.color_models import hsv_to_rgb
 from park3d.geometry.curves import bezier_tangent, de_casteljau_point
 from park3d.rides.common import CANOPY, GOLD, GONDOLA_COLORS, IVORY, RUBBER
-from park3d.rides.seats import CANOPY_VALANCE, CAROUSEL_CENTER, CAROUSEL_RING, carousel_horse_frame
+from park3d.rides.seats import CANOPY_VALANCE, CAROUSEL_RING, carousel_horse_frame
 
 if TYPE_CHECKING:
     from park3d.scene.park import ParkModel
@@ -146,7 +146,7 @@ class CarouselMixin:
         horses, sectors = park.carousel_horses, park.carousel_sectors
         colors = tuple(tuple(round(value, 3) for value in color) for color in park.canopy_colors)
         glPushMatrix()
-        glTranslatef(*CAROUSEL_CENTER)
+        glTranslatef(*park.carousel_center)
         self._ride_list("carousel_ground", self._carousel_ground)
         glRotatef(park.carousel_angle, 0, 1, 0)
         self._carousel_part("turntable", (profile, horses, sectors),
@@ -159,7 +159,7 @@ class CarouselMixin:
             glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (0.0, 0.0, 0.0, 1.0))
         glPopMatrix()
         for i in range(horses):
-            position, yaw = carousel_horse_frame(park.carousel_angle, i, horses)
+            position, yaw = carousel_horse_frame(park.carousel_angle, i, horses, park.carousel_center)
             glPushMatrix()
             glTranslatef(*position)
             glRotatef(degrees(yaw), 0, 1, 0)

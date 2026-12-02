@@ -23,15 +23,23 @@ SYMBOLS = {
 FUNCTIONS = {'cos', 'sin', 'min', 'max', 'atan2', 'mod', 'clamp', 'exp'}
 
 
+def _digest(path: Path) -> str:
+    """SHA-256 del contenido; en los archivos de texto se normalizan los saltos de línea (CRLF y LF)."""
+    content = path.read_bytes()
+    if path.suffix in ('.py', '.json', '.md', '.txt'):
+        content = content.replace(b'\r\n', b'\n')
+    return hashlib.sha256(content).hexdigest()
+
+
 def hashes(project: Path) -> dict[str, str]:
     files = list((project / 'park3d').rglob('*.py'))
     files += [project / 'main.py', project / 'requirements.txt', project / 'assets/textures/brick_sample.png']
-    return {str(p.relative_to(project)).replace('\\', '/'): hashlib.sha256(p.read_bytes()).hexdigest()
+    return {str(p.relative_to(project)).replace('\\', '/'): _digest(p)
             for p in sorted(files) if p.is_file()}
 
 
 def source_hashes() -> dict[str, str]:
-    return {str(p.relative_to(BASE)).replace('\\', '/'): hashlib.sha256(p.read_bytes()).hexdigest()
+    return {str(p.relative_to(BASE)).replace('\\', '/'): _digest(p)
             for p in sorted(SOURCE.rglob('*')) if p.is_file()}
 
 

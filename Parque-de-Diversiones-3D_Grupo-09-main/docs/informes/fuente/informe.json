@@ -33,7 +33,7 @@
  ],
  "place": "Lima, Perú",
  "period": "Noviembre de 2026",
- "evidence_date": "30 de noviembre de 2026",
+ "evidence_date": "2 de diciembre de 2026",
  "tested_commit": "4fa468269e51634c60d8a78a82ab53812ce59edb",
  "blocks": [
   {
@@ -53,7 +53,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Los algoritmos se implementan en módulos propios, independientes del dibujo, y cada uno modifica un elemento del parque: la rueda se rasteriza con Bresenham, DDA o punto medio y sus cabinas se colocan con matrices homogéneas propias; el techo del carrusel es una superficie de revolución de un perfil de Bézier evaluado con De Casteljau; el cerco del parque es la envolvente convexa de Graham, contra la cual los parterres se recortan con Sutherland–Hodgman y se rellenan por líneas de barrido; y el techo de las casetas se dibuja desde una representación por fronteras (B-rep). La escena usa el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus sesenta y siete casos. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no es un simulador de ingeniería."
+   "text": "Los algoritmos se implementan en módulos propios, independientes del dibujo, y cada uno modifica un elemento del parque: la rueda se rasteriza con Bresenham, DDA o punto medio y sus cabinas se colocan con matrices homogéneas propias; el techo del carrusel es una superficie de revolución de un perfil de Bézier evaluado con De Casteljau; el cerco del parque es la envolvente convexa de Graham, contra la cual los parterres se recortan con Sutherland–Hodgman y se rellenan por líneas de barrido; y el techo de las casetas se dibuja desde una representación por fronteras (B-rep). Además, el diseño del parque es editable: las atracciones se cambian de lugar, las casetas, el mobiliario y los senderos se agregan o se quitan, el editor detecta choques y elementos fuera del cerco, y el diseño se guarda como archivo. La escena usa el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus setenta y cinco casos. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no es un simulador de ingeniería."
   },
   {
    "type": "keywords",
@@ -97,6 +97,7 @@
     "Ofrecer una página principal para recorrer el parque, seleccionar una atracción y subir a ella.",
     "Construir un editor de la montaña rusa con una trayectoria B-spline editable y una velocidad calculada por conservación de la energía.",
     "Construir editores de la rueda panorámica, el carrusel y el plano que apliquen rasterización, transformaciones jerárquicas, curvas y superficies de Bézier, color, envolvente convexa, recorte, relleno y B-rep.",
+    "Permitir diseñar el parque: ubicar las atracciones, agregar o quitar casetas, mobiliario y senderos, comprobar choques y guardar el diseño.",
     "Comparar cámaras, proyecciones, visibilidad, texturas, iluminación y sombreado desde controles accesibles.",
     "Validar las funciones implementadas y relacionar cada técnica con su módulo de código y su evidencia."
    ]
@@ -142,12 +143,12 @@
     ],
     [
      "Editor del plano",
-     "Cerco por envolvente convexa, parterres transformados, recortados y rellenados, B-rep",
+     "Diseño editable (atracciones, casetas, mobiliario y senderos), plantillas, choques y archivo; cerco, parterres recortados y rellenados, B-rep",
      "3.6 y 4.3.5"
     ],
     [
      "Escenario",
-     "Terreno, senderos, laguna, fuente, vegetación, toldos Bézier, bóveda CSG y visitantes",
+     "Terreno, laguna, fuente, toldos Bézier, bóveda CSG y visitantes que recorren los senderos",
      "3.7"
     ],
     [
@@ -172,7 +173,7 @@
    "key": "dia",
    "file": "01_parque_dia.png",
    "title": "Página Parque con la vista general diurna",
-   "note": "Captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 15.0
   },
   {
@@ -416,26 +417,31 @@
     ],
     [
      "R4",
-     "Mostrar junto a cada edición la técnica que aplica y sus valores",
+     "Cambiar de lugar las atracciones, agregar o quitar casetas, mobiliario y senderos, y guardar el diseño",
      "Funcional"
     ],
     [
      "R5",
-     "Activar y desactivar efectos de visualización para compararlos",
+     "Mostrar junto a cada edición la técnica que aplica y sus valores",
      "Funcional"
     ],
     [
      "R6",
+     "Activar y desactivar efectos de visualización para compararlos",
+     "Funcional"
+    ],
+    [
+     "R7",
      "Separar los cálculos geométricos del dibujo",
      "No funcional"
     ],
     [
-     "R7",
+     "R8",
      "Ofrecer una interfaz consistente y legible desde 980 × 650 píxeles",
      "No funcional"
     ],
     [
-     "R8",
+     "R9",
      "Ejecutarse con Python y un controlador OpenGL de compatibilidad",
      "No funcional"
     ]
@@ -486,7 +492,7 @@
     ],
     [
      "Estado",
-     "scene/park.py: circuito, física, rueda, carrusel; scene/plan.py: cerco y parterres",
+     "scene/park.py: circuito, física, rueda, carrusel; scene/plan.py: cerco y parterres; scene/layout.py: diseño editable, plantillas, choques y archivo",
      "Geometría"
     ],
     [
@@ -519,7 +525,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La clase Renderer se compone de mixins: la interfaz común, los cuatro editores, las atracciones y el paisaje. Los editores heredan de EditorPageMixin, que define su distribución compartida y la vista previa tridimensional; el módulo theme.py concentra la paleta y la tipografía. El estado editable vive en ParkModel, de modo que la vista técnica, la vista previa y la página Parque leen siempre los mismos datos."
+   "text": "La clase Renderer se compone de mixins: la interfaz común, los cuatro editores, las atracciones y el paisaje. Los editores heredan de EditorPageMixin, que define su distribución compartida y la vista previa tridimensional; el módulo theme.py concentra la paleta y la tipografía. El estado editable vive en ParkModel, que incluye el diseño del parque (ParkLayout): las posiciones de la rueda y el carrusel, las casetas, el mobiliario y los senderos. Las atracciones, las cámaras a bordo y la escena leen esas posiciones en lugar de constantes, de modo que la vista técnica, la vista previa y la página Parque leen siempre los mismos datos."
   },
   {
    "type": "heading",
@@ -728,7 +734,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Las atracciones conservan posiciones fijas, porque el paisaje está diseñado alrededor de ellas. El plano edita tres elementos que no entran en conflicto con el escenario. El primero es el cerco: los postes son puntos libres del plano y la reja tridimensional sigue su envolvente convexa, calculada con Graham. El borde norte se interrumpe frente a la portada, donde $|x| < 2,45$ m. Un poste que queda dentro de la envolvente no altera el cerco. Los postes se limitan a la zona llana del terreno: $x \\in [-21; 21]$ m y $z \\in [-19,5; 14,5]$ m."
+   "text": "El plano define el diseño del parque. La montaña rusa, la rueda, el carrusel, las casetas, los bancos, los faroles, los árboles, los macizos de flores y los senderos forman un diseño editable; la laguna, la fuente, la portada, la bóveda y el mirador son piezas fijas del terreno. El primer elemento es el cerco: los postes son puntos libres del plano y la reja tridimensional sigue su envolvente convexa, calculada con Graham. El borde norte se interrumpe frente a la portada, donde $|x| < 2,45$ m. Un poste que queda dentro de la envolvente no altera el cerco. Los postes se limitan a la zona llana del terreno: $x \\in [-21; 21]$ m y $z \\in [-19,5; 14,5]$ m."
   },
   {
    "type": "paragraph",
@@ -745,12 +751,44 @@
   },
   {
    "type": "heading",
+   "level": 3,
+   "text": "3.6.1. Diseño editable y comprobación de choques"
+  },
+  {
+   "type": "paragraph",
+   "text": "Cada elemento del diseño tiene una posición $(x, z)$ y, en las casetas y los bancos, un giro. Las casetas se ubican con la matriz de la ecuación {eq:matriz_caseta}: glRotatef(θ) en torno al eje vertical equivale a girar −θ en el plano $(x, z)$. Mover la rueda o el carrusel cambia la base de sus matrices de asiento, de modo que las cabinas, los caballos, la cámara a bordo y las sombras siguen a la atracción. Mover la montaña rusa traslada todos sus puntos de control por el mismo vector, lo que conserva la forma y la longitud del trazado."
+  },
+  {
+   "type": "equation",
+   "key": "matriz_caseta",
+   "tex": "M_c = T(x, z)\\,R(-\\theta)"
+  },
+  {
+   "type": "paragraph",
+   "text": "Para comprobar el diseño, cada elemento tiene una huella circular de radio $r$: 1,6 m la rueda, 2,3 m el carrusel, 1,25 m una caseta y entre 0,15 y 0,5 m el mobiliario. Dos elementos chocan si se cumple la ecuación {eq:choque}, con una tolerancia de 0,3 m; el mobiliario no se compara entre sí, solo con las atracciones y las casetas. Un elemento choca con el riel si algún punto del eje queda a menos de $r$ + 0,55 m, y queda dentro del cerco si su centro está a la izquierda de cada borde de la envolvente antihoraria con un margen de $0,6r$ (ecuación {eq:dentro}). Los elementos que fallan se marcan en rojo."
+  },
+  {
+   "type": "equation",
+   "key": "choque",
+   "tex": "\\Vert c_a - c_b \\Vert < r_a + r_b"
+  },
+  {
+   "type": "equation",
+   "key": "dentro",
+   "tex": "\\frac{(B_x - A_x)(c_z - A_z) - (B_z - A_z)(c_x - A_x)}{\\Vert B - A \\Vert} \\ge 0,6\\,r"
+  },
+  {
+   "type": "paragraph",
+   "text": "Los senderos son Bézier cúbicas de cuatro controles editables. Cada visitante recorre un sendero de ida y vuelta a 0,61 m/s: su posición se obtiene por longitud de arco sobre la curva muestreada, como el tren en la sección 3.3.2. El diseño completo, junto con el trazado de la montaña rusa y los postes del cerco, se guarda en un archivo JSON. Tres plantillas sirven de punto de partida (Clásico, Feria y Jardín); las tres pasan la comprobación sin choques."
+  },
+  {
+   "type": "heading",
    "level": 2,
    "text": "3.7. Escenario y sólidos"
   },
   {
    "type": "paragraph",
-   "text": "Las casetas, soportes, cercas, árboles, bancos y faroles se construyen con primitivas transformadas y caras poligonales con normales. Los rieles se generan extruyendo una sección circular de ocho lados a lo largo de la trayectoria. El terreno es una malla cuya altura es casi plana dentro del área de juego y ondulada fuera de ella (ecuación {eq:terreno}), donde $w$ crece de 0 a 1 en los 13 m exteriores a dicha área. Los senderos son cintas que siguen curvas de Bézier. La {fig:malla} permite ver la discretización poligonal de la escena."
+   "text": "Las casetas, soportes, cercas, árboles, bancos y faroles se construyen con primitivas transformadas y caras poligonales con normales. Los rieles se generan extruyendo una sección circular de ocho lados a lo largo de la trayectoria. El terreno es una malla cuya altura es casi plana dentro del área de juego y ondulada fuera de ella (ecuación {eq:terreno}), donde $w$ crece de 0 a 1 en los 13 m exteriores a dicha área. Los senderos son cintas que siguen curvas de Bézier editables (sección 3.6.1). La {fig:malla} permite ver la discretización poligonal de la escena."
   },
   {
    "type": "equation",
@@ -762,7 +800,7 @@
    "key": "malla",
    "file": "r_16_malla.png",
    "title": "Modo de malla: discretización poligonal del entorno y las atracciones",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 15.0
   },
   {
@@ -779,7 +817,7 @@
    "key": "toldo",
    "file": "r_19_toldo.png",
    "title": "Caseta con toldo de parches bicúbicos de Bézier y techo B-rep",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -787,7 +825,7 @@
    "key": "boveda",
    "file": "r_18_boveda.png",
    "title": "Bóveda peatonal generada desde su árbol CSG",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -873,7 +911,7 @@
    "key": "panel",
    "file": "r_05_panel.png",
    "title": "Panel lateral de la página Parque con una atracción elegida",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 6.5
   },
   {
@@ -895,7 +933,7 @@
    "key": "editor",
    "file": "06_editor_montana.png",
    "title": "Distribución de un editor: editor de la montaña rusa",
-   "note": "Captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 15.0
   },
   {
@@ -912,7 +950,7 @@
    "key": "planta",
    "file": "r_07_planta.png",
    "title": "Planta del circuito con color por altura y una subida sin energía",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -924,7 +962,7 @@
    "key": "perfil",
    "file": "r_07_perfil.png",
    "title": "Perfil de altura y velocidad del recorrido",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -941,7 +979,7 @@
    "key": "rueda",
    "file": "r_08_rueda.png",
    "title": "Alzado de la rueda rasterizado a 48 × 48 píxeles",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 12.0
   },
   {
@@ -949,7 +987,7 @@
    "key": "aliasing",
    "file": "r_09_aliasing.png",
    "title": "Alzado a 16 × 16 píxeles con Bresenham, DDA y suavizado por cobertura",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 12.0
   },
   {
@@ -961,7 +999,7 @@
    "key": "matrices",
    "file": "r_08_matrices.png",
    "title": "Matrices del rayo y de la cabina elegida",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 14.0
   },
   {
@@ -978,7 +1016,7 @@
    "key": "carrusel",
    "file": "r_12_carrusel.png",
    "title": "Perfil del techo con la construcción de De Casteljau en t = 0,35",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -986,7 +1024,7 @@
    "key": "techo3d",
    "file": "r_12_vista.png",
    "title": "Techo de revolución editado, con diez caballos y ocho gajos",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 11.0
   },
   {
@@ -996,14 +1034,14 @@
   },
   {
    "type": "paragraph",
-   "text": "La vista superior ({fig:plano}) dibuja senderos, laguna, atracciones y casetas como referencia, junto con el cerco, los postes y los parterres. Un clic en un espacio vacío agrega un poste; los postes interiores a la envolvente se dibujan huecos. Un parterre se arrastra para trasladarlo, y los corchetes y las teclas − y + lo giran en pasos de 15° y lo escalan por un factor de 1,1. Su panel ({fig:parterre_panel}) muestra la matriz de la ecuación {eq:zona}, el área original, el área conservada dentro del cerco y el número de baldosas. En la escena ({fig:parterre3d}) el parterre queda cortado en la línea del cerco. La {tab:zonas} resume la configuración inicial."
+   "text": "La vista superior ({fig:plano}) dibuja el diseño completo: senderos con sus puntos de control, atracciones, casetas, mobiliario y vegetación, junto con el cerco, los postes y los parterres. Todo se arrastra para moverlo; los corchetes giran casetas, bancos y parterres en pasos de 15°, y la rueda del ratón escala parterres, árboles y flores o cambia el ancho de un sendero. Un clic en un espacio vacío agrega un poste, y el clic derecho o la tecla Supr quitan el elemento elegido. Un parterre muestra en su panel ({fig:parterre_panel}) la matriz de la ecuación {eq:zona}, el área conservada dentro del cerco y el número de baldosas; en la escena ({fig:parterre3d}) queda cortado en la línea del cerco. La {tab:zonas} resume la configuración inicial."
   },
   {
    "type": "figure",
    "key": "plano",
    "file": "r_13_plano.png",
    "title": "Plano con el cerco ampliado y un parterre girado y escalado",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1011,7 +1049,7 @@
    "key": "parterre_panel",
    "file": "r_13_panel.png",
    "title": "Panel del parterre seleccionado con su matriz homogénea",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1019,7 +1057,7 @@
    "key": "parterre3d",
    "file": "r_15_parterre_3d.png",
    "title": "Parterre recortado por el cerco y rellenado con baldosas",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1062,15 +1100,43 @@
   },
   {
    "type": "paragraph",
-   "text": "Al hacer clic en una caseta, el panel ({fig:caseta}) muestra el balance de Euler del techo B-rep descrito en la sección 3.6."
+   "text": "Al hacer clic en una caseta, el panel ({fig:caseta}) muestra su matriz de la ecuación {eq:matriz_caseta}, el resultado de la comprobación de choques y el balance de Euler del techo B-rep descrito en la sección 3.6. Los botones Letrero y Quitar cambian el rótulo o la eliminan."
   },
   {
    "type": "figure",
    "key": "caseta",
    "file": "r_14_caseta.png",
    "title": "Panel de una caseta con la verificación de su techo B-rep",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
+  },
+  {
+   "type": "paragraph",
+   "text": "La cabecera del plano tiene los botones Plantilla, Guardar, Abrir y Restaurar, y la paleta inferior agrega casetas, bancos, faroles, árboles, macizos de flores y senderos. Cada elemento nuevo aparece en el primer lugar libre de una espiral alrededor del centro del parque. La {fig:feria} muestra la plantilla Feria, que intercambia la rueda y el carrusel y forma una calle de casetas; la {fig:feria3d}, el mismo diseño en la escena. En la {fig:choque} se agregó una caseta sobre el carrusel: el plano la marca en rojo y su panel indica el choque."
+  },
+  {
+   "type": "figure",
+   "key": "feria",
+   "file": "r_20_plano_feria.png",
+   "title": "Plantilla Feria en el plano del parque",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
+   "width": 12.5
+  },
+  {
+   "type": "figure",
+   "key": "feria3d",
+   "file": "r_22_parque_feria.png",
+   "title": "Parque con la plantilla Feria",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
+   "width": 13.0
+  },
+  {
+   "type": "figure",
+   "key": "choque",
+   "file": "r_21_choque_panel.png",
+   "title": "Panel de una caseta que choca con el carrusel",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
+   "width": 12.0
   },
   {
    "type": "heading",
@@ -1100,7 +1166,7 @@
    "key": "vagon",
    "file": "r_04_camara_vagon.png",
    "title": "Vista desde el primer vagón, con velocidad y altura",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1108,7 +1174,7 @@
    "key": "cabina",
    "file": "r_10_cabina.png",
    "title": "Vista desde una cabina de la rueda ampliada",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1120,7 +1186,7 @@
    "key": "orto",
    "file": "r_03_ortografica.png",
    "title": "Parque observado con proyección ortográfica",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1195,7 +1261,7 @@
    "key": "noche",
    "file": "r_02_parque_noche.png",
    "title": "Iluminación nocturna del parque",
-   "note": "Recorte de una captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1218,7 +1284,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La {tab:controles} reúne los controles; la mayoría tiene además un botón en pantalla. La edición se mantiene en memoria: Restaurar recupera los valores iniciales de cada editor y no hay guardado en disco."
+   "text": "La {tab:controles} reúne los controles; la mayoría tiene además un botón en pantalla. El diseño del parque, con el trazado de la montaña rusa y el cerco, se guarda y se abre en assets/layouts/mi_parque.json; los parámetros de la rueda y el carrusel se mantienen en memoria. Restaurar recupera los valores iniciales de cada editor."
   },
   {
    "type": "table",
@@ -1281,19 +1347,24 @@
      "Perfil del techo; parámetro t"
     ],
     [
-     "Plano",
-     "Clic; arrastre; clic derecho o Supr",
-     "Agregar, mover y quitar postes; mover parterres"
-    ],
-    [
-     "Plano",
-     "[ ]; − y +",
-     "Girar y escalar el parterre elegido"
-    ],
-    [
      "Editores",
      "C; R; Esc",
      "Probar; restaurar; volver al parque"
+    ],
+    [
+     "Plano",
+     "Arrastre; clic en vacío; clic derecho o Supr",
+     "Mover elementos; agregar poste; quitar"
+    ],
+    [
+     "Plano",
+     "[ ]; rueda del ratón",
+     "Girar; escalar o cambiar el ancho"
+    ],
+    [
+     "Plano",
+     "Plantilla; Guardar; Abrir; paleta",
+     "Cambiar de diseño, archivo y agregar elementos"
     ]
    ],
    "widths": [
@@ -1314,7 +1385,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La validación usa una batería automatizada que abre un contexto OpenGL real con la ventana oculta, llama a las funciones geométricas, envía eventos de teclado y ratón a la aplicación y comprueba que no queden errores de OpenGL en los estados dibujados. Los clics se envían en las coordenadas de los botones y controles dibujados, por lo que también se verifica que las áreas activas coincidan con la interfaz. La versión descrita se probó el 30 de noviembre de 2026 en el entorno de la {tab:entorno}. Además, las capturas del informe se generaron a 1360 × 820 píxeles y se revisaron también a 980 × 650, el tamaño lógico mínimo."
+   "text": "La validación usa una batería automatizada que abre un contexto OpenGL real con la ventana oculta, llama a las funciones geométricas, envía eventos de teclado y ratón a la aplicación y comprueba que no queden errores de OpenGL en los estados dibujados. Los clics se envían en las coordenadas de los botones y controles dibujados, por lo que también se verifica que las áreas activas coincidan con la interfaz. La versión descrita se probó el 2 de diciembre de 2026 en el entorno de la {tab:entorno}. Además, las capturas del informe se generaron a 1360 × 820 píxeles y se revisaron también a 980 × 650, el tamaño lógico mínimo."
   },
   {
    "type": "table",
@@ -1327,11 +1398,11 @@
    "rows": [
     [
      "Fecha de validación",
-     "30 de noviembre de 2026"
+     "2 de diciembre de 2026"
     ],
     [
      "Python y Pygame",
-     "3.12.0 y 2.6.1"
+     "3.12.4 y 2.6.1"
     ],
     [
      "OpenGL y PyOpenGL",
@@ -1339,11 +1410,11 @@
     ],
     [
      "Dispositivo",
-     "Intel(R) UHD Graphics 620"
+     "Intel(R) Iris(R) Xe Graphics"
     ],
     [
      "Capturas del renderizado",
-     "19 estados a 1360 × 820 píxeles"
+     "22 estados a 1360 × 820 píxeles"
     ],
     [
      "Trayectoria inicial",
@@ -1363,7 +1434,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Se aprobaron los 67 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
+   "text": "Se aprobaron los 75 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
   },
   {
    "type": "table",
@@ -1400,7 +1471,7 @@
     ],
     [
      "Plano",
-     "Postes y envolvente, parterres, recorte, relleno, casetas y restauración"
+     "Postes y envolvente, parterres, recorte, relleno, casetas, plantillas, guardar y abrir, mover atracciones, paleta, choques y senderos"
     ],
     [
      "Geometría",
@@ -1505,6 +1576,31 @@
      "Textura dañada",
      "Archivo que no es imagen y archivo ausente",
      "Devuelve None sin interrumpir"
+    ],
+    [
+     "Plantillas",
+     "Clásico, Feria y Jardín",
+     "Sin choques ni elementos fuera del cerco"
+    ],
+    [
+     "Guardar y abrir",
+     "Diseño Feria con la rueda y el riel movidos",
+     "Diseño, trazado y cerco idénticos"
+    ],
+    [
+     "Mover la rueda",
+     "Arrastre de (−4; +2) m",
+     "Cabinas desplazadas lo mismo; altura igual"
+    ],
+    [
+     "Mover la montaña rusa",
+     "Arrastre de (−1,5; +0,5) m",
+     "Controles trasladados; longitud igual (< 1e−6)"
+    ],
+    [
+     "Choques",
+     "Caseta en el carrusel, en el riel y árbol en la esquina",
+     "Choque, riel y fuera del cerco"
     ]
    ],
    "widths": [
@@ -1559,7 +1655,7 @@
     ],
     [
      "Plano",
-     "Las atracciones y el paisaje tienen posiciones fijas; solo se editan cerco, parterres y su forma"
+     "Huellas circulares aproximadas; laguna, fuente, portada, bóveda y mirador son fijos"
     ],
     [
      "Modelado",
@@ -1571,7 +1667,7 @@
     ],
     [
      "Persistencia",
-     "Las ediciones no se guardan al cerrar la aplicación"
+     "Se guardan el diseño, el trazado y el cerco; no los parámetros de la rueda ni del carrusel"
     ],
     [
      "Validación",
@@ -1601,6 +1697,7 @@
     "Las matrices homogéneas propias colocan las cabinas de la rueda; la rotación inversa del extremo del rayo explica por qué la cabina permanece vertical y el mismo resultado se ve en el panel y en la escena.",
     "De Casteljau, la derivada de Bézier y la revolución del perfil generan el techo del carrusel y sus normales a partir de cuatro controles editables.",
     "La envolvente convexa del cerco es también la ventana convexa que Sutherland–Hodgman necesita, y el relleno scan-line se materializa como baldosas en la escena.",
+    "El diseño editable hace que el parque deje de ser fijo: las mismas matrices, la envolvente convexa y las curvas de Bézier sirven para ubicar atracciones, comprobar choques y trazar senderos, y el resultado se guarda y se vuelve a abrir.",
     "Los sesenta y siete casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
    ]
   },
@@ -1613,7 +1710,7 @@
    "type": "bullets",
    "items": [
     "Realizar la revisión manual en Windows con teclado y ratón físicos, en otros equipos y controladores, y medir tiempos de cuadro con un protocolo definido.",
-    "Guardar y cargar las ediciones de cada atracción y del plano.",
+    "Guardar también los parámetros de la rueda y el carrusel, y permitir varios archivos de diseño con nombre.",
     "Incorporar detección de cruces y radios mínimos en el editor de la montaña rusa, y una detención programada en el andén.",
     "Extender el modelado a CSG entre mallas tridimensionales y aplicar la B-rep a más elementos de la escena."
    ]
@@ -1769,6 +1866,10 @@
     [
      "O, M, T, L, Z y G en la página Parque",
      "Proyección, malla, texturas, iluminación, visibilidad y sombreado"
+    ],
+    [
+     "Plano: plantilla Feria, mover la rueda y agregar una caseta",
+     "Diseño editable, matrices y choques"
     ]
    ],
    "widths": [
@@ -1782,7 +1883,7 @@
    "key": "ayuda",
    "file": "17_ayuda.png",
    "title": "Página de ayuda con los controles de cada página",
-   "note": "Captura de la aplicación (30 de noviembre de 2026). Elaboración propia.",
+   "note": "Captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
@@ -1796,7 +1897,7 @@
   {
    "type": "test_matrix",
    "key": "matriz",
-   "title": "Resultados de los sesenta y siete casos automatizados"
+   "title": "Resultados de los setenta y cinco casos automatizados"
   },
   {
    "type": "chapter",
@@ -1804,7 +1905,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El código corresponde a la rama rediseno-editores del repositorio del proyecto (Grupo 09, 2026b), commit 4fa4682, derivada de la versión anterior del informe. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto; las versiones anteriores del informe y de su fuente están en docs/informes/historico. Las capturas se reproducen con capturar_app.py, los recortes y diagramas con generar_figuras.py y las pruebas con validar_funciones.py. La {tab:codigo} relaciona conceptos y funciones."
+   "text": "El código corresponde a la rama main del repositorio del proyecto (Grupo 09, 2026b), que incluye el rediseño por editores y el diseño editable del parque. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto; las versiones anteriores del informe y de su fuente están en docs/informes/historico. Las capturas se reproducen con capturar_app.py, los recortes y diagramas con generar_figuras.py y las pruebas con validar_funciones.py. La {tab:codigo} relaciona conceptos y funciones."
   },
   {
    "type": "table",
@@ -1874,6 +1975,22 @@
     [
      "Cámaras y proyección",
      "rendering/renderer.py: onboard_view, _begin_scene"
+    ],
+    [
+     "Diseño editable y plantillas",
+     "scene/layout.py: ParkLayout, template, free_spot"
+    ],
+    [
+     "Choques y cerco",
+     "scene/layout.py: layout_issues, inside_convex"
+    ],
+    [
+     "Visitantes por los senderos",
+     "scene/layout.py: walker_route"
+    ],
+    [
+     "Editor del diseño",
+     "rendering/plan_editor.py: plan_pick, _plan_layout, kiosk_matrix"
     ]
    ],
    "widths": [
@@ -1968,46 +2085,47 @@
  ],
  "evidence_code_hashes": {
   "assets/textures/brick_sample.png": "338cdb663c971bdbe2e818011a915dca3a9fa9dc693990cda23e4bc6b74fbf40",
-  "main.py": "ec7e5222a8eab4b6a90753cd36349e45513b952030127fe468364f9909678155",
+  "main.py": "833b9eca647499df8175bd1eb85688dee21c47f68732fb50c7519ca1304c2344",
   "park3d/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "park3d/__main__.py": "0328c754b4fa4e2a72dc009123e06a7f10dcb5696eb4a388a15dd77d06fb6ee7",
-  "park3d/app.py": "0e6128db6bf21fb36f51476fc8eeed1cd6499b12deed8cad20d680738dfb4288",
-  "park3d/assets.py": "efa889777f7c100386e000d2a4ed8865a45af6f907d40d14467a1f4dfe8bff1a",
-  "park3d/geometry/__init__.py": "67f0eefc2c1c6ccb2e78b59dee38e41c602ae0e1710c959be3c447aec91574b6",
-  "park3d/geometry/algorithms.py": "12c912d73c356fc8bfaa8caf3ae164f42d9f30ad5855c1e8e88d51a0fb48a441",
-  "park3d/geometry/brep.py": "3b2651eea1b4c0f224e7c244c81c65f34868330d0f7b6c83ace0ff6829d742c8",
-  "park3d/geometry/clipping.py": "f4177a70c685a8872ef6f96075cafedae5ec5c7ef95eb33b292f7f2558f2c329",
-  "park3d/geometry/color_models.py": "b6dd088a9a1f3a1c93b9419fa8f02f1208a6632404fbd197343adffaafab7f1a",
-  "park3d/geometry/csg.py": "edc2159676c9c2db42c238aa57e24bfdf7e823656331eb7fc648bb2f3278065a",
-  "park3d/geometry/curves.py": "e460f3324f43c191491eaf73706ad433c58b92ea5e270239943269b96cc691f0",
-  "park3d/geometry/hull.py": "9199608ede8cc29180d35e5439a33263ef7eebc489ede3013fb45a5c6c6d56fb",
-  "park3d/geometry/raster.py": "12d7613cae3edd616110273a3ca9e5e3260f0397b184ffa5b99a8f33a1c155cb",
-  "park3d/geometry/surfaces.py": "7f42eaacf0e4a3aff4864e99e2026f56e8ed47b84e1b75fe609e8b49c3d45382",
-  "park3d/geometry/transforms.py": "25bc246012c8aea485b46e4c1f3d2361a36637c885075f9465eecd9f477c6fe2",
-  "park3d/geometry/transforms3d.py": "741f90e0bfad42b6f9878338403b118fd5f50760983f774b4f329549dc2f93e6",
-  "park3d/rendering/__init__.py": "7132c86233cbe363f73fa71622f9dc6e20273c165bba1996d3147b416e76d780",
-  "park3d/rendering/carousel_editor.py": "c2f9551494779a7472f21f43fbf1973dee93d644be9400665618fa28abab4772",
-  "park3d/rendering/coaster_editor.py": "cc9c58d0a6ffeb9093cb522e3248fde97b6a9fb35bc62bc713794e030c83200a",
+  "park3d/__main__.py": "4d109dcba7d76fa81085441b1bbc97db7ec682b3dc99e5ca7cd771c87df1dd04",
+  "park3d/app.py": "6a6df5b73e31274aea1f870af6ecf750f52156421b3b92cab420f2276d4f6b62",
+  "park3d/assets.py": "a6e8b3561423652fffaa019958feb5d8451dc16b8f0c758ce2a8a686410edff1",
+  "park3d/geometry/__init__.py": "9afc8cc24075a2fa1eaae42c99cb56cd913e17db57948e47128b06b8447f0ee7",
+  "park3d/geometry/algorithms.py": "3e6d8f84458d43713ab89565e1091805d121d320bffd0e648a2054c42d7f1a8f",
+  "park3d/geometry/brep.py": "c682a05d3782a07a0f0d860cedc91322565bf092b66822886b8f2b1c7f7e28e3",
+  "park3d/geometry/clipping.py": "0f2d22b0ee9c221ecde8b2820a2a1d868c1ae8781d136896e77ad6c4d7b5dc0f",
+  "park3d/geometry/color_models.py": "f8bed9d608db52196b50404f5239dbb60156be6b72c16f8632579c2d176c85dd",
+  "park3d/geometry/csg.py": "9a7b629f45e45f59175ed5dd4e8ad3d691c3946e2bd4927e3603c147bdf6eca2",
+  "park3d/geometry/curves.py": "e6d9fe32640b6da137a7f44d0592641a14ae12d469fb6057a51ae6a8fd2c2380",
+  "park3d/geometry/hull.py": "a3633fdce5b971b38aa4c944f20820bdb86b685f7e76cbdf9f197ca416edd895",
+  "park3d/geometry/raster.py": "d98d25e292bf3b1c5fc5a3bae26dea80522df2c13159ffc9fc9cecc1f0d4a2cd",
+  "park3d/geometry/surfaces.py": "e842c131c0e4c176afd151d1b531fe72c035487c26f8e939b1c76b122b148f1d",
+  "park3d/geometry/transforms.py": "74bb98cd14e5f1e6389ee3b471ef8ef02ccab55ce69e56d6c3d2ed88e60c4418",
+  "park3d/geometry/transforms3d.py": "059282a751aca062fb9fcbe02b20dc060d6437d75f5a193b709f3bd9fb6b5150",
+  "park3d/rendering/__init__.py": "9262566e8a459bc49191762c3e8332f52c12eeb5e8a32f7f6b982e0e803917d8",
+  "park3d/rendering/carousel_editor.py": "a65501cc93873c6fe59ed324e2790e764fd3e100f0af91cdaea2e968375dae84",
+  "park3d/rendering/coaster_editor.py": "25d118dfe00a184e8152dc24cd7b2b1fd4bbeced29fc0326212fcc72c6a6bf1b",
   "park3d/rendering/editor_base.py": "d576296452f87976e1c5b2ee50197a97de60f9d70f50c0d566b970b9b0ab1f8d",
-  "park3d/rendering/interface.py": "07fd86184ac114d48a45928c495bb64ea3c7c041eb81f67a36ab545b8c336583",
-  "park3d/rendering/plan_editor.py": "b7f45f55c9498ec73f97e0747cb26713f6bcc709effca0f9af5751c07b1608c4",
-  "park3d/rendering/renderer.py": "78ee77a6d78aebbca62f76a60ce987dffad780a313567efac5eb85b05d3f179a",
+  "park3d/rendering/interface.py": "653a8b9fb8bf722138ee2f81a8fcfe0c082672939c37bd994a3845254241aec9",
+  "park3d/rendering/plan_editor.py": "ece48b4e0663690fffa6d789439c91a3ee87f77f0a9d6f702ea273ef096af0b9",
+  "park3d/rendering/renderer.py": "11ac2b4924dd03e6e3b9475d13bcb59092f1bfa4b3bd3fd68cea513cf43e19e8",
   "park3d/rendering/theme.py": "0136eb6b7a127cadc52c025a8a158a740bdc27f62a0cd04c87590a255cf80b9f",
-  "park3d/rendering/wheel_editor.py": "6d078360ba31d4dd4ee2d3ea36ff8dbcd85643d165b50b55dc5103e0baedaad6",
-  "park3d/rides/attractions.py": "c1977cbbe90d3e4db3571e0fe66ebc298fc00db18f653ec31348afc347974bf0",
-  "park3d/rides/carousel.py": "d4701b170172a342408ddc0ad8ce15ea71a4b5fd354fff1838fc54860182592b",
-  "park3d/rides/coaster.py": "30cf8c00a9017cc15bb93a008b6ec7e724dd20e4ba16679d80bbfb6a082b4047",
-  "park3d/rides/common.py": "b64954ea605111577dfef318327066cddeb231db4d9fdce2e607c7e2507a38bf",
-  "park3d/rides/seats.py": "48ded53616bf9e795174f97d7386ba519394c50cfcbff9feed9626ad69f68de2",
-  "park3d/rides/wheel.py": "94ac7afa7e15f9f8a5515da3ec047aeb3fb9785db4188b9b28095250f9eb11f6",
-  "park3d/scene/__init__.py": "c5cfb0432752ff6c4c394429c9f49aad21d817b07ea856ded8c6f87c37c39468",
-  "park3d/scene/park.py": "21cff3fceaa10c4daef6efb7cd68542bc7fdda31d10077874822de1366541c27",
+  "park3d/rendering/wheel_editor.py": "45f23e82d5d83bf90e0f85affc404a62dfdc15d719b86875d6c46cf1ade6d7c5",
+  "park3d/rides/attractions.py": "beaeea6ce277bb097b0f094fbd18eb5cd81ed3aa6df826d2850e0e8658fdd35f",
+  "park3d/rides/carousel.py": "a643e7bbcb627e417e0d8e9f7c3f266c1cb0c3f5a3d8a875baa7000ab3f9295d",
+  "park3d/rides/coaster.py": "8a2fd5e9353fb21bc4995d971f8772529cc6740f85357406ecc483082c04c8df",
+  "park3d/rides/common.py": "ac0355ab63818bd9b2bb137463e3b5229b6c82bb89b0fc3e198510e9a6f361a9",
+  "park3d/rides/seats.py": "1d2df22f19233eb2baabe0b8c6b2efc7a4d2572a495fe9a0453ef4125957748b",
+  "park3d/rides/wheel.py": "86537fcbea27954265f915502f3e78f318b4b0df5b41dfa766007a2dfa266cc3",
+  "park3d/scene/__init__.py": "40043604fe656a93e1b8b53cd0ca8e33a9642f21a2869978e260c41642608ce8",
+  "park3d/scene/layout.py": "c260514fb7ec81f717ed95dc176a428a1a71e3acacb3aced35856534e1788e03",
+  "park3d/scene/park.py": "706196ea0aaf15a89dc6dde5f10406c3622c558117e8ecd6592d826f3e3f544c",
   "park3d/scene/plan.py": "18030aa0cfe7a9fdb1dc548745210120c2655e917590e45afa7e52e03cea45c2",
-  "park3d/scenery/architecture.py": "ae5f9faa3d061ff8fe67644045f921a73fe1675bf18d99cc6dff6fad6bca8b90",
-  "park3d/scenery/landscape.py": "acfa6768aa949859749b2631080f024f1fadd924228bb6b58ff456ea064515e8",
-  "park3d/scenery/materials.py": "556aca4547ed197c12d046feccd4629ef1f22f72dfb42acbdd46413048af1c33",
-  "park3d/scenery/terrain.py": "24cfd26f04665a765fd45b1de0c97efe2e29392e932f806f3f0667c18ddaa5d4",
-  "requirements.txt": "f1dd41249fff16d1731d772b3170eb704ea8bd4c6432ba58b59176b852108bbc"
+  "park3d/scenery/architecture.py": "6a5bbd704866754c1e070fdbe0777c744b0fe1301cccf7c9c0833adce30511ec",
+  "park3d/scenery/landscape.py": "033f95ee7c080b4dc00fe4b75b9dfe7cfaa025fa68db0e7d9b282edda922398e",
+  "park3d/scenery/materials.py": "8970f353dd7e9716381f6daf392965b9859f7c4d108454e8b9b965e7b472fba5",
+  "park3d/scenery/terrain.py": "9ab8d843bbd8e99903196d3e40c2a23e81a0245cef8c208d070b27c511a69027",
+  "requirements.txt": "593e23e7b455f663404ee3d8a3ca134a72bb39727ab4586557f856d84020a11e"
  },
- "revision": "Rediseño: página Parque, editores por atracción, física por energía y tema visual"
+ "revision": "Diseño editable del parque: atracciones, casetas, mobiliario, senderos, plantillas y choques"
 }

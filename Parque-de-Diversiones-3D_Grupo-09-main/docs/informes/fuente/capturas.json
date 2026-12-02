@@ -1,8 +1,8 @@
 {
-  "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+  "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]",
   "pygame": "2.6.1",
   "opengl": "4.6.0",
-  "gpu": "Intel(R) UHD Graphics 620",
+  "gpu": "Intel(R) Iris(R) Xe Graphics",
   "size": [
     1360,
     820
@@ -24,6 +24,9 @@
     "13_editor_plano",
     "14_plano_caseta",
     "15_parterre_3d",
+    "20_plano_feria",
+    "21_plano_choque",
+    "22_parque_feria",
     "17_ayuda",
     "18_boveda",
     "19_toldo"
@@ -32,5 +35,5 @@
   "controls": 25,
   "samples": 501,
   "stencil": true,
-  "revision": "Rediseño: página Parque, editores por atracción y tema visual"
+  "revision": "Diseño editable del parque: atracciones, casetas, mobiliario y senderos"
 }

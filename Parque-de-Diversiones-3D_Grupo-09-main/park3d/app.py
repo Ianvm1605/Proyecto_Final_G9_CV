@@ -10,9 +10,11 @@ from park3d.rendering import Renderer
 from park3d.rendering.interface import RIDE_EDITORS
 from park3d.rendering.wheel_editor import RESOLUTIONS
 from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET, RIDE_VIEWS
+from park3d.scene.layout import FOOTPRINT, KIOSK_COLORS, KIOSK_LABELS, LAYOUT_FOLDER, free_spot
 from park3d.scene import ParkModel
 from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE
 
+LAYOUT_FILE = LAYOUT_FOLDER / "mi_parque.json"
 PAGES = ("park", "coaster", "wheel", "carousel", "plan", "help")
 VIEW_SETTINGS = {
     "lighting": "day_mode", "texture": "show_texture", "projection": "perspective",
@@ -65,6 +67,14 @@ class ParkApplication:
             self.camera_goal = {**CAMERA_HOME, "target": OVERVIEW_TARGET}
         else:
             target, yaw, pitch, distance = RIDE_VIEWS[index]
+            # El objetivo sigue a la atracción donde el diseño la haya ubicado.
+            park = self.park
+            if index == 0:
+                target = (park.coaster_center[0], target[1], park.coaster_center[1])
+            elif index == 1:
+                target = (park.wheel_base[0], target[1], park.wheel_base[1])
+            else:
+                target = (park.carousel_center[0], target[1], park.carousel_center[2])
             self.camera_goal = {"yaw": yaw, "pitch": pitch, "distance": distance, "target": target}
 
     def _board(self, index: int) -> None:
@@ -184,18 +194,62 @@ class ParkApplication:
     def _plan_act(self, name: str) -> None:
         park, renderer = self.park, self.renderer
         kind, index = renderer.plan_selection or (None, None)
+        layout = park.layout
+        renderer.plan_message = ""
         if name == "reset":
             park.reset_plan()
+            park.reset_track()
+            park.apply_template(park.template_index)
             renderer.plan_selection = None
+        elif name == "template":
+            park.apply_template(park.template_index + 1)
+            renderer.plan_selection = None
+            renderer.plan_message = f"Plantilla «{park.layout.name}» aplicada."
+        elif name == "save":
+            park.save_layout(LAYOUT_FILE)
+            renderer.plan_message = f"Diseño guardado en assets/layouts/{LAYOUT_FILE.name}."
+        elif name == "open":
+            if LAYOUT_FILE.is_file():
+                park.load_layout(LAYOUT_FILE)
+                renderer.plan_selection = None
+                renderer.plan_message = f"Diseño abierto desde assets/layouts/{LAYOUT_FILE.name}."
+            else:
+                renderer.plan_message = "Todavía no hay un diseño guardado. Usa Guardar primero."
+        elif name.startswith("add_"):
+            radius = FOOTPRINT.get(name[4:], 2.0)
+            spot = free_spot(layout, park.hull, park.track_2d, radius)
+            if name == "add_kiosk":
+                renderer.plan_selection = ("kiosk", layout.add_kiosk(spot))
+            elif name == "add_path":
+                renderer.plan_selection = ("path_point", layout.add_path(spot) * 4)
+            else:
+                renderer.plan_selection = ("prop", layout.add_prop(name[4:], spot))
+            renderer.plan_message = "Elemento agregado: arrástralo a su lugar."
         elif kind == "zone" and name in ("rotate-", "rotate+"):
             park.rotate_zone(index, 15 if name[-1] == "+" else -15)
         elif kind == "zone" and name in ("scale-", "scale+"):
             park.scale_zone(index, 1.1 if name[-1] == "+" else 1 / 1.1)
         elif kind == "zone" and name == "zone_reset":
             park.zones[index].reset()
+        elif kind in ("kiosk", "prop") and name in ("rotate-", "rotate+"):
+            park.rotate_item(kind, index, 15 if name[-1] == "+" else -15)
+        elif kind == "prop" and name in ("scale-", "scale+"):
+            prop = layout.props[index]
+            if prop.kind in ("tree", "flowers"):
+                prop.scale = round(max(0.6, min(1.8, prop.scale * (1.1 if name[-1] == "+" else 1 / 1.1))), 2)
+        elif kind == "path_point" and name in ("scale-", "scale+"):
+            path = layout.paths[index // 4]
+            path.width = round(max(0.8, min(3.6, path.width + (0.2 if name[-1] == "+" else -0.2))), 2)
+        elif kind == "kiosk" and name == "label":
+            kiosk = layout.kiosks[index]
+            position = KIOSK_LABELS.index(kiosk.label) if kiosk.label in KIOSK_LABELS else -1
+            kiosk.label = KIOSK_LABELS[(position + 1) % len(KIOSK_LABELS)]
+            kiosk.color = KIOSK_COLORS[KIOSK_LABELS.index(kiosk.label) % len(KIOSK_COLORS)]
         elif kind == "post" and name == "remove":
             if park.remove_fence_post(index):
                 renderer.plan_selection = None
+        elif name == "remove" and kind is not None and park.remove_item(kind, index):
+            renderer.plan_selection = None
 
     def _plan_press(self, position, button: int) -> None:
         renderer, park = self.renderer, self.park
@@ -206,19 +260,22 @@ class ParkApplication:
             return
         picked = renderer.plan_pick(park, position)
         if button == 3:
-            if picked and picked[0] == "post" and park.remove_fence_post(picked[1]):
+            if picked and picked[0] == "post":
+                removed = park.remove_fence_post(picked[1])
+            else:
+                removed = bool(picked) and park.remove_item(*picked)
+            if removed:
                 renderer.plan_selection = None
             return
         world = renderer.plan_to_world(position)
         if picked is None:
             picked = ("post", park.add_fence_post(world))
         renderer.plan_selection = picked
+        renderer.plan_message = ""
         kind, index = picked
-        if kind == "post":
-            self.plan_drag = ("post", index, (0.0, 0.0))
-        elif kind == "zone":
-            zone = park.zones[index]
-            self.plan_drag = ("zone", index, (world[0] - zone.x, world[1] - zone.z))
+        cx, cz = renderer.item_center(park, kind, index)
+        offset = (0.0, 0.0) if kind in ("post", "path_point") else (world[0] - cx, world[1] - cz)
+        self.plan_drag = (kind, index, offset)
 
     def _adjust_coaster_height(self, change: float) -> None:
         selected = self.renderer.coaster_selected
@@ -361,8 +418,10 @@ class ParkApplication:
                 x, z = self.renderer.plan_to_world(position)
                 if kind == "post":
                     self.park.move_fence_post(index, (x, z))
-                else:
+                elif kind == "zone":
                     self.park.move_zone(index, (x - ox, z - oz))
+                else:
+                    self.park.move_item(kind, index, (x - ox, z - oz))
             elif self.dragging_camera:
                 self._orbit_preview(self.renderer.plan_preview_camera, dx, dy)
         elif self.view == "park" and self.dragging_camera:
