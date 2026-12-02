@@ -110,7 +110,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El producto es una aplicación educativa de escritorio. Las magnitudes se expresan en metros de la escena, sin calibración física frente a una atracción real. La {tab:funciones} resume las funcionalidades. Las técnicas planteadas en el avance del proyecto (Grupo 09, 2026a) que no forman parte de esta versión se tratan en el Anexo D."
+   "text": "El producto es una aplicación educativa de escritorio. Las magnitudes se expresan en metros de la escena, sin calibración física frente a una atracción real. La {tab:funciones} resume las funcionalidades. Las técnicas planteadas en el avance del proyecto que no forman parte de esta versión se tratan en el Anexo D."
   },
   {
    "type": "table",
@@ -461,7 +461,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El sistema separa el cálculo geométrico, el estado de la escena y las operaciones de dibujo (Grupo 09, 2026b). La {fig:arq} muestra las dependencias principales y la {tab:modulos} detalla cada capa. La geometría solo usa la biblioteca estándar, por lo que puede probarse sin contexto gráfico."
+   "text": "El sistema separa el cálculo geométrico, el estado de la escena y las operaciones de dibujo. La {fig:arq} muestra las dependencias principales y la {tab:modulos} detalla cada capa. La geometría solo usa la biblioteca estándar, por lo que puede probarse sin contexto gráfico."
   },
   {
    "type": "figure",
@@ -1893,14 +1893,6 @@
      "An efficient algorithm for determining the convex hull of a finite planar set. *Information Processing Letters, 1*(4), 132–133. https://doi.org/10.1016/0020-0190(72)90045-2"
     ],
     [
-     "Grupo 09. (2026a).",
-     "*Avance del proyecto final: simulador 3D de parque de diversiones* [Documento de avance]. Universidad Nacional Mayor de San Marcos."
-    ],
-    [
-     "Grupo 09. (2026b).",
-     "*Mirador del Valle: Parque Visual 3D* [Código fuente]. GitHub. https://github.com/Ianvm1605/Proyecto_Final_G9_CV"
-    ],
-    [
      "Hachenberger, P., y Kettner, L. (s. f.).",
      "3D Boolean operations on Nef polyhedra User manual. CGAL. Recuperado el 27 de noviembre de 2026, de https://doc.cgal.org/latest/Nef_3/index.html"
     ],
@@ -2067,7 +2059,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El código corresponde a la rama main del repositorio del proyecto (Grupo 09, 2026b), que incluye el rediseño por editores y el diseño editable del parque. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto; las versiones anteriores del informe y de su fuente están en docs/informes/historico. Las capturas se reproducen con capturar_app.py, los recortes y diagramas con generar_figuras.py y las pruebas con validar_funciones.py. La {tab:codigo} relaciona conceptos y funciones."
+   "text": "El código corresponde a la rama main del repositorio del proyecto (https://github.com/Ianvm1605/Proyecto_Final_G9_CV), que incluye el rediseño por editores y el diseño editable del parque. Las firmas de los archivos examinados, las capturas originales y los registros de prueba se conservan en la carpeta docs/informes del proyecto; las versiones anteriores del informe y de su fuente están en docs/informes/historico. Las capturas se reproducen con capturar_app.py, los recortes y diagramas con generar_figuras.py y las pruebas con validar_funciones.py. La {tab:codigo} relaciona conceptos y funciones."
   },
   {
    "type": "table",
@@ -2163,7 +2155,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El avance del proyecto planteó técnicas que no forman parte de la versión actual (Grupo 09, 2026a). La {tab:futuro} contrasta cada una con lo implementado."
+   "text": "El avance del proyecto planteó técnicas que no forman parte de la versión actual. La {tab:futuro} contrasta cada una con lo implementado."
   },
   {
    "type": "table",
