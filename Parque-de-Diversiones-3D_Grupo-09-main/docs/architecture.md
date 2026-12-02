@@ -3,7 +3,7 @@
 ## Límites entre módulos
 
 - `park3d/geometry/` contiene cálculos puros. Los algoritmos no importan OpenGL ni Pygame.
-- `park3d/scene/` mantiene el estado del parque, sus recorridos y animación; `layout.py` guarda el diseño editable (atracciones, casetas, mobiliario, senderos), sus plantillas, la comprobación de choques y el archivo JSON.
+- `park3d/scene/` mantiene el estado del parque, sus recorridos y animación; `layout.py` contiene el diseño editable: ubicación de las atracciones, casetas, senderos y las personas que los recorren.
 - `park3d/rides/` define geometría y poses de las atracciones, con un módulo por atracción (`coaster`, `wheel`, `carousel`).
 - `park3d/scenery/` define el escenario estático en `materials`, `terrain` y `architecture`.
 - `park3d/rendering/` dibuja la escena y administra vistas y controles gráficos.

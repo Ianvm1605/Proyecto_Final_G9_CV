@@ -664,49 +664,9 @@ def toolbar(action):
     return dict((name, bounds) for name, bounds, _ in r._plan_toolbar(app.park))[action]
 
 
-def layout_templates():
-    park = ParkModel()
-    names = []
-    for index in range(len(layout_module.TEMPLATES)):
-        park.apply_template(index)
-        check(park.layout_issues() == {}, f'La plantilla {park.layout.name} tiene problemas')
-        names.append(park.layout.name)
-    app._act('plan')
-    app.park.apply_template(0)
-    for expected in names[1:] + names[:1]:
-        press(center(toolbar('plan_template')))
-        check(app.park.layout.name == expected)
-        draw()
-    return names
-
-
-test('Plantillas de diseño válidas y botón Plantilla', layout_templates)
-
-
-def layout_save_open():
-    park = ParkModel()
-    park.apply_template(1)
-    park.move_item('wheel', 0, (-3.0, -6.0))
-    park.move_item('coaster', 0, (park.coaster_center[0] + 1.0, park.coaster_center[1]))
-    path = Path(tempfile.mkdtemp()) / 'diseño.json'
-    park.save_layout(path)
-    saved = (park.layout.key(), list(park.control_points), list(park.fence_posts))
-    other = ParkModel()
-    other.load_layout(path)
-    check((other.layout.key(), list(other.control_points), list(other.fence_posts)) == saved)
-    broken = path.with_name('incompleto.json')
-    broken.write_text(json.dumps({'wheel': [1, -7], 'carousel': [-7, 5]}), encoding='utf-8')
-    other.load_layout(broken)
-    check(other.layout.wheel == (1, -7) and other.layout.kiosks == [] and len(other.control_points) >= 6)
-    return path.name
-
-
-test('Guardar y abrir un diseño (JSON) de ida y vuelta', layout_save_open)
-
-
 def move_wheel():
     app._act('plan')
-    app.park.apply_template(0)
+    app.park.reset_layout()
     start = app.park.layout.wheel
     anchor_before = wheel_gondola_anchor(app.park.wheel_angle, 0, app.park.wheel_radius, app.park.wheel_gondolas,
                                          app.park.wheel_base)
@@ -751,28 +711,68 @@ test('Arrastrar la montaña rusa traslada todo el trazado', move_coaster)
 
 def palette_add_remove():
     app._act('plan')
-    app.park.apply_template(0)
+    app.park.reset_layout()
     layout = app.park.layout
+    check([name for name, _, _ in r._plan_toolbar(app.park)] ==
+          ['plan_reset', 'plan_add_kiosk', 'plan_add_path', 'plan_add_visitor'])
     counts = (len(layout.kiosks), len(layout.props), len(layout.paths))
-    for action in ('plan_add_kiosk', 'plan_add_bench', 'plan_add_lamp', 'plan_add_tree', 'plan_add_flowers', 'plan_add_path'):
+    for action in ('plan_add_kiosk', 'plan_add_path'):
         press(center(toolbar(action)))
         draw()
-    check((len(layout.kiosks), len(layout.props), len(layout.paths)) == (counts[0] + 1, counts[1] + 4, counts[2] + 1))
+    check((len(layout.kiosks), len(layout.props), len(layout.paths)) == (counts[0] + 1, counts[1], counts[2] + 1))
     check(r.plan_selection == ('path_point', counts[2] * 4))
     key(pygame.K_DELETE)
     check(len(layout.paths) == counts[2] and r.plan_selection is None)
     kiosk = layout.kiosks[-1]
     press(r.plan_to_screen((kiosk.x, kiosk.z)), button=3)
     check(len(layout.kiosks) == counts[0])
+    prop = layout.props[0]
+    check(r.plan_pick(app.park, r.plan_to_screen((prop.x, prop.z))) is None or
+          r.plan_pick(app.park, r.plan_to_screen((prop.x, prop.z)))[0] != 'prop', 'El mobiliario no se edita')
     draw()
 
 
-test('Paleta: agregar casetas, mobiliario y senderos, y quitarlos', palette_add_remove)
+test('Paleta: agregar y quitar casetas y senderos', palette_add_remove)
+
+
+def visitors_editable():
+    app._act('plan')
+    park = app.park
+    park.reset_layout()
+    layout = park.layout
+    count = len(layout.visitors)
+    path = layout.paths[3]
+    press(r.plan_to_screen(path.controls[0]))
+    release(r.plan_to_screen(path.controls[0]))
+    check(r.plan_selection == ('path_point', 12))
+    press(center(dict((a, b) for a, b, _ in r._plan_controls(park))['plan_add_visitor']))
+    check(len(layout.visitors) == count + 1 and r.plan_selection == ('visitor', count) and layout.visitors[-1].path == 3)
+    press(center(toolbar('plan_add_visitor')))
+    check(len(layout.visitors) == count + 2 and layout.visitors[-1].path == 3, 'Se agrega al sendero de la selección')
+    draw()
+    target = layout.paths[0].point_at(0.5)[0]
+    point, _ = layout_module.visitor_position(layout, count, park.elapsed)
+    drag(r.plan_to_screen(point), r.plan_to_screen(target))
+    check(r.plan_selection == ('visitor', count) and layout.visitors[count].path == 0)
+    now, _ = layout_module.visitor_position(layout, count, park.elapsed)
+    check(math.dist(now, target) < 0.5, 'La persona queda donde se suelta, sobre el sendero')
+    key(pygame.K_DELETE)
+    check(len(layout.visitors) == count + 1 and r.plan_selection is None)
+    on_path = sum(v.path == 3 for v in layout.visitors)
+    park.remove_item('path_point', 3 * 4)
+    check(sum(v.path == 3 for v in layout.visitors) <= on_path and all(v.path < len(layout.paths) for v in layout.visitors))
+    draw()
+    app._act('park')
+    draw()
+    return len(layout.visitors)
+
+
+test('Personas: agregar, cambiar de sendero y quitar', visitors_editable)
 
 
 def kiosk_rotate_label():
     app._act('plan')
-    app.park.apply_template(0)
+    app.park.reset_layout()
     kiosk = app.park.layout.kiosks[0]
     press(r.plan_to_screen((kiosk.x, kiosk.z)))
     check(r.plan_selection == ('kiosk', 0))
@@ -793,29 +793,12 @@ def kiosk_rotate_label():
 test('Caseta: girar con M = T·R y cambiar el letrero', kiosk_rotate_label)
 
 
-def layout_collisions():
-    park = ParkModel()
-    layout = park.layout
-    index = layout.add_kiosk(layout.carousel)
-    check('Choca con carrusel' in park.layout_issues()[('kiosk', index)])
-    x, _, z = park.track_3d[40]
-    park.move_item('kiosk', index, (x, z))
-    check('Choca con el riel' in park.layout_issues()[('kiosk', index)])
-    tree = layout.add_prop('tree', (20.4, 12.4))
-    check('Fuera del cerco' in park.layout_issues()[('prop', tree)])
-    check(layout_module.inside_convex((0, 0), park.hull) and not layout_module.inside_convex((30, 0), park.hull))
-    return len(park.layout_issues())
-
-
-test('Choques: con atracciones, con el riel y fuera del cerco', layout_collisions)
-
-
 def walkers_on_paths():
     park = ParkModel()
     for index, path in enumerate(park.layout.paths):
         samples = path.samples(400)
         for seconds in (0.0, 3.7, 12.5, 41.0):
-            point, _ = layout_module.walker_route(path, seconds, index)
+            point, _ = layout_module.walker_route(path, seconds, index * 0.25)
             check(min(math.dist(point, q) for q in samples) < 0.08, 'El visitante salió del sendero')
     path = park.layout.paths[0]
     start, _ = path.point_at(0.0)

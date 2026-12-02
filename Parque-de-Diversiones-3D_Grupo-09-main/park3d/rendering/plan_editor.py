@@ -1,8 +1,8 @@
-"""Editor del plano: diseño del parque, cerco por envolvente convexa y parterres recortados y rellenados.
+"""Editor del plano: ubicación de atracciones, casetas, senderos y personas; cerco y parterres.
 
-Las atracciones, las casetas, el mobiliario y los senderos se mueven, se agregan o se quitan
-sobre la vista superior. Cada cambio se refleja en la escena 3D y se comprueba al instante:
-huellas fuera del cerco, choques entre elementos y choques con el riel.
+Las atracciones se cambian de lugar, las casetas se ponen, se mueven, se giran y se quitan, los
+senderos se trazan con curvas de Bézier y las personas se agregan, se cambian de sendero o se
+quitan. Cada cambio se refleja al instante en la escena 3D.
 """
 
 from __future__ import annotations
@@ -22,9 +22,10 @@ from park3d.rendering.editor_base import EditorPageMixin
 from park3d.rendering.theme import (
     BLUE_DARK, CORAL, NAVY, ON_DARK, ORANGE, ORANGE_DARK, OVERLAY, SURFACE, TEXT, TEXT_MUTED,
 )
-from park3d.scene.layout import FOOTPRINT, PROP_NAMES, TEMPLATES
+from park3d.scene.layout import visitor_position
 from park3d.scene.plan import GATE_GAP, TILE, point_in_polygon, zone_report
 from park3d.scenery.architecture import KIOSK_ROOF
+from park3d.scenery.landscape import WALKERS
 from park3d.scenery.terrain import LAGOON, PLAZAS
 
 if TYPE_CHECKING:
@@ -32,12 +33,11 @@ if TYPE_CHECKING:
 
 PLAN_CENTER, PLAN_EXTENT = (0.0, -2.5), 22.0
 KIOSK_HALF = (1.31, 0.99)
-PALETTE = (("add_kiosk", "Caseta"), ("add_bench", "Banco"), ("add_lamp", "Farol"), ("add_tree", "Árbol"),
-           ("add_flowers", "Flores"), ("add_path", "Sendero"))
-PROP_COLORS = {"tree": (0.31, 0.55, 0.27, 1), "flowers": (0.86, 0.47, 0.62, 1), "bench": (0.55, 0.35, 0.22, 1),
-               "lamp": (0.16, 0.24, 0.30, 1)}
+PICK_RADIUS = {"wheel": 1.6, "carousel": 2.3}
+PALETTE = (("add_kiosk", "Caseta"), ("add_path", "Sendero"), ("add_visitor", "Persona"))
+PROP_COLORS = {"tree": (0.31, 0.55, 0.27, 0.55), "flowers": (0.86, 0.47, 0.62, 0.55),
+               "bench": (0.55, 0.35, 0.22, 0.55), "lamp": (0.16, 0.24, 0.30, 0.55)}
 ATTRACTION_NAMES = {"coaster": "Montaña rusa", "wheel": "Rueda panorámica", "carousel": "Carrusel"}
-DANGER = (0.86, 0.22, 0.20, 1)
 
 
 def _matrix_text(value: float) -> str:
@@ -61,7 +61,7 @@ def kiosk_corners(kiosk) -> list[tuple[float, float]]:
 class PlanEditorMixin(EditorPageMixin):
     """Página del editor del plano del parque."""
 
-    plan_selection: tuple[str, int] | None = None     # (tipo, índice): post, zone, kiosk, prop, path_point, …
+    plan_selection: tuple[str, int] | None = None     # (tipo, índice): post, zone, kiosk, path_point, visitor, …
     plan_message: str = ""
 
     def plan_frames(self):
@@ -97,14 +97,6 @@ class PlanEditorMixin(EditorPageMixin):
         left, top, side = self.plan_square()
         return left <= position[0] <= left + side and top <= position[1] <= top + side
 
-    def plan_issues(self, park: ParkModel) -> dict:
-        """Comprobaciones del diseño, recalculadas solo cuando algo cambia."""
-        key = (park.layout.key(), tuple(park.hull), tuple(park.control_points))
-        cache = self.__dict__.setdefault("_plan_issue_cache", [None, {}])
-        if cache[0] != key:
-            cache[0], cache[1] = key, park.layout_issues()
-        return cache[1]
-
     def plan_pick(self, park: ParkModel, position):
         """Qué hay bajo el cursor, de lo más pequeño a lo más grande."""
         for index, post in enumerate(park.fence_posts):
@@ -112,16 +104,18 @@ class PlanEditorMixin(EditorPageMixin):
             if hypot(position[0] - sx, position[1] - sy) < 10:
                 return "post", index
         layout = park.layout
+        near = []
+        for index in range(len(layout.visitors)):
+            sx, sy = self.plan_to_screen(visitor_position(layout, index, park.elapsed)[0])
+            near.append((hypot(position[0] - sx, position[1] - sy), -index))
+        if near and min(near)[0] < 8:
+            return "visitor", -min(near)[1]
         for path_index, path in enumerate(layout.paths):
             for control, point in enumerate(path.controls):
                 sx, sy = self.plan_to_screen(point)
                 if hypot(position[0] - sx, position[1] - sy) < 7:
                     return "path_point", path_index * 4 + control
         world = self.plan_to_world(position)
-        for index in reversed(range(len(layout.props))):
-            prop = layout.props[index]
-            if dist(world, (prop.x, prop.z)) < max(0.45, FOOTPRINT[prop.kind] * prop.scale):
-                return "prop", index
         for index, kiosk in enumerate(layout.kiosks):
             dx, dz = world[0] - kiosk.x, world[1] - kiosk.z
             c, s = cos(radians(kiosk.angle)), sin(radians(kiosk.angle))
@@ -130,9 +124,9 @@ class PlanEditorMixin(EditorPageMixin):
                 return "kiosk", index
         if dist(world, park.coaster_center) < 1.1:
             return "coaster", 0
-        if dist(world, layout.wheel) < FOOTPRINT["wheel"]:
+        if dist(world, layout.wheel) < PICK_RADIUS["wheel"]:
             return "wheel", 0
-        if dist(world, layout.carousel) < FOOTPRINT["carousel"]:
+        if dist(world, layout.carousel) < PICK_RADIUS["carousel"]:
             return "carousel", 0
         for index, zone in enumerate(park.zones):
             if point_in_polygon(world, zone.polygon()):
@@ -144,8 +138,8 @@ class PlanEditorMixin(EditorPageMixin):
         return {"coaster": lambda: park.coaster_center, "wheel": lambda: layout.wheel,
                 "carousel": lambda: layout.carousel,
                 "kiosk": lambda: (layout.kiosks[index].x, layout.kiosks[index].z),
-                "prop": lambda: (layout.props[index].x, layout.props[index].z),
                 "path_point": lambda: layout.paths[index // 4].controls[index % 4],
+                "visitor": lambda: visitor_position(layout, index, park.elapsed)[0],
                 "zone": lambda: (park.zones[index].x, park.zones[index].z),
                 "post": lambda: park.fence_posts[index]}[kind]()
 
@@ -202,53 +196,39 @@ class PlanEditorMixin(EditorPageMixin):
             self._plan_ellipse((x, z), rx, rz, (0.96, 0.93, 0.87, 1))
         lx, lz, lrx, lrz = LAGOON
         self._plan_ellipse((lx, lz), lrx, lrz, (0.64, 0.82, 0.90, 1))
+        # Bancos, faroles, árboles y flores: parte fija del escenario, solo como referencia.
+        for prop in layout.props:
+            radius = 0.35 * prop.scale if prop.kind in ("tree", "flowers") else 0.2
+            self._plan_ellipse((prop.x, prop.z), radius, radius, PROP_COLORS[prop.kind])
         track = [self.plan_to_screen((x, z)) for x, _, z in park.track_3d]
         self.line2(track, (*CORAL[:3], 0.6), 2.0)
         gx, gy = self.plan_to_screen((0, 13.6))
         self.text("Entrada", gx - 22, gy - 18, 11, TEXT)
 
     def _plan_layout(self, park: ParkModel) -> None:
-        """Atracciones, casetas y mobiliario; en rojo lo que choca o queda fuera del cerco."""
+        """Atracciones, casetas, puntos de los senderos y personas."""
         layout, selected = park.layout, self.plan_selection
-        issues = self.plan_issues(park)
         cx, cz = layout.carousel
         self._plan_ellipse((cx, cz), 2.29, 2.29, (0.78, 0.81, 0.86, 1))
         wx, wz = layout.wheel
         (ax, ay), (bx, by) = self.plan_to_screen((wx - park.wheel_radius, wz + 0.7)), \
             self.plan_to_screen((wx + park.wheel_radius, wz - 0.7))
         self.rect(ax, ay, bx - ax, by - ay, (0.78, 0.81, 0.86, 1))
-        for index, prop in enumerate(layout.props):
-            radius = max(0.35, FOOTPRINT[prop.kind] * prop.scale)
-            if prop.kind == "bench":
-                c, s = cos(radians(prop.angle)), sin(radians(prop.angle))
-                corners = [(prop.x + lx * c + lz * s, prop.z - lx * s + lz * c)
-                           for lx, lz in ((-0.55, -0.2), (0.55, -0.2), (0.55, 0.2), (-0.55, 0.2))]
-                self._plan_polygon(corners, PROP_COLORS["bench"])
-            else:
-                self._plan_ellipse((prop.x, prop.z), radius, radius, PROP_COLORS[prop.kind])
-            if ("prop", index) in issues:
-                self._plan_ellipse((prop.x, prop.z), radius + 0.25, radius + 0.25, DANGER, False, 2.0)
-            if selected == ("prop", index):
-                self._plan_ellipse((prop.x, prop.z), radius + 0.45, radius + 0.45, ORANGE_DARK, False, 2.2)
-        for index, kiosk in enumerate(layout.kiosks):
-            corners = kiosk_corners(kiosk)
-            self._plan_polygon(corners, (*kiosk.color, 1))
-            front = [self.plan_to_screen(point) for point in corners[2:]]
-            self.line2(front, ON_DARK, 2.0)
-            outline = ORANGE_DARK if selected == ("kiosk", index) else DANGER if ("kiosk", index) in issues else NAVY
-            self.line2([self.plan_to_screen(point) for point in corners], outline, 2.0, closed=True)
-        for kind, center, radius in (("wheel", layout.wheel, FOOTPRINT["wheel"]),
-                                     ("carousel", layout.carousel, FOOTPRINT["carousel"])):
-            if (kind, 0) in issues:
-                self._plan_ellipse(center, radius, radius, DANGER, False, 2.0)
+        for kind, center, radius in (("wheel", layout.wheel, PICK_RADIUS["wheel"]),
+                                     ("carousel", layout.carousel, PICK_RADIUS["carousel"])):
             if selected == (kind, 0):
                 self._plan_ellipse(center, radius + 0.3, radius + 0.3, ORANGE_DARK, False, 2.2)
         self._plan_label("Rueda", (wx, wz - 1.3))
         self._plan_label("Carrusel", (cx, cz))
+        for index, kiosk in enumerate(layout.kiosks):
+            corners = kiosk_corners(kiosk)
+            self._plan_polygon(corners, (*kiosk.color, 1))
+            self.line2([self.plan_to_screen(point) for point in corners[2:]], ON_DARK, 2.0)
+            outline = ORANGE_DARK if selected == ("kiosk", index) else NAVY
+            self.line2([self.plan_to_screen(point) for point in corners], outline, 2.0, closed=True)
         # Asa de la montaña rusa: arrastrarla traslada todo el trazado.
         hx, hy = self.plan_to_screen(park.coaster_center)
-        active = selected == ("coaster", 0)
-        self.rounded_rect(hx - 9, hy - 9, 18, 18, 4, ORANGE if active else CORAL)
+        self.rounded_rect(hx - 9, hy - 9, 18, 18, 4, ORANGE if selected == ("coaster", 0) else CORAL)
         self._plan_label("Montaña rusa", (park.coaster_center[0], park.coaster_center[1] - 1.1))
         for path_index, path in enumerate(layout.paths):
             chosen = selected and selected[0] == "path_point" and selected[1] // 4 == path_index
@@ -260,6 +240,13 @@ class PlanEditorMixin(EditorPageMixin):
                 fill = ORANGE if selected == ("path_point", path_index * 4 + control) else SURFACE
                 self.rounded_rect(sx - size / 2, sy - size / 2, size, size, 2, fill)
                 self.rounded_outline(sx - size / 2, sy - size / 2, size, size, 2, BLUE_DARK, 1.2)
+        for index, visitor in enumerate(layout.visitors):
+            point, _ = visitor_position(layout, index, park.elapsed)
+            sx, sy = self.plan_to_screen(point)
+            _, _, coat, _ = WALKERS[visitor.look % len(WALKERS)]
+            active = selected == ("visitor", index)
+            self._disc((sx, sy), 7 if active else 5, ORANGE if active else NAVY)
+            self._disc((sx, sy), 4 if active else 3, (*coat, 1))
 
     def _plan_fence(self, park: ParkModel) -> None:
         hull = park.hull
@@ -312,17 +299,11 @@ class PlanEditorMixin(EditorPageMixin):
             self.text(label, sx - self._font(11).size(label)[0] / 2, sy - 8, 11, ON_DARK)
 
     def _plan_toolbar(self, park: ParkModel):
-        """Botones de la cabecera del plano y de la paleta para agregar elementos."""
+        """Botón Restaurar de la cabecera y paleta para agregar casetas, senderos y personas."""
         (x, y, w, h), *_ = self.plan_frames()
-        right = x + w - 12
-        for action, label, width in (("plan_reset", "Restaurar", 104), ("plan_open", "Abrir", 76),
-                                     ("plan_save", "Guardar", 88),
-                                     ("plan_template", f"Plantilla: {park.layout.name}", 150)):
-            right -= width
-            yield action, (right, y + 9, width, 28), label
-            right -= 6
+        yield "plan_reset", (x + w - 12 - 118, y + 9, 118, 28), "Restaurar"
         count = len(PALETTE)
-        gap = 6
+        gap = 8
         item_w = (w - 36 - gap * (count - 1)) / count
         for index, (action, label) in enumerate(PALETTE):
             yield f"plan_{action}", (x + 18 + index * (item_w + gap), y + h - 84, item_w, 30), f"+ {label}"
@@ -335,7 +316,7 @@ class PlanEditorMixin(EditorPageMixin):
             self.button(bounds, label, "R" if action == "plan_reset" else "", size=12)
         legend_x = x + 16
         for color, label in ((BLUE_DARK, "Cerco (envolvente)"), (CORAL, "Parterre recortado"),
-                             (DANGER, "Choque o fuera del cerco"), (ORANGE, "Selección")):
+                             (NAVY, "Personas"), (ORANGE, "Selección")):
             self.rect(legend_x, y + 48, 8, 8, color)
             self.text(label, legend_x + 13, y + 43, 11, TEXT_MUTED)
             legend_x += self._font(11).size(label)[0] + 28
@@ -343,8 +324,8 @@ class PlanEditorMixin(EditorPageMixin):
         self._plan_zones(park)
         self._plan_layout(park)
         self._plan_fence(park)
-        hint = self.plan_message or ("Arrastra atracciones, casetas, mobiliario, puntos de sendero, postes o parterres   ·   "
-                                     "[ ] gira   ·   rueda del mouse escala   ·   clic derecho o Supr quita")
+        hint = self.plan_message or ("Arrastra atracciones, casetas, personas, puntos de sendero, postes o parterres   ·   "
+                                     "[ ] gira   ·   clic derecho o Supr quita")
         self.text_wrapped(hint, x + 18, y + h - 44, w - 36, 12, TEXT_MUTED, 16, 2)
 
     def plan_action_at(self, park: ParkModel, position) -> str | None:
@@ -364,16 +345,8 @@ class PlanEditorMixin(EditorPageMixin):
     def _plan_controls(self, park: ParkModel):
         kind, index = self.plan_selection or (None, None)
         x, y, w, h, row_h = self._plan_rows()
-        rows = []
-        if kind == "zone":
-            rows = [("rotate", "Rotación"), ("scale", "Escala")]
-        elif kind == "kiosk":
-            rows = [("rotate", "Giro")]
-        elif kind == "prop":
-            prop = park.layout.props[index]
-            rows = [("rotate", "Giro")] if prop.kind == "bench" else [("scale", "Tamaño")] if prop.kind != "lamp" else []
-        elif kind == "path_point":
-            rows = [("scale", "Ancho")]
+        rows = {"zone": [("rotate", "Rotación"), ("scale", "Escala")], "kiosk": [("rotate", "Giro")],
+                "path_point": [("scale", "Ancho")]}.get(kind, [])
         for row, (name, _) in enumerate(rows):
             ry = y + 64 + row * row_h
             yield f"plan_{name}-", (x + 150, ry, 24, row_h - 6), "−"
@@ -384,10 +357,11 @@ class PlanEditorMixin(EditorPageMixin):
         elif kind == "kiosk":
             yield "plan_label", (x + 16, base, 90, row_h - 6), "Letrero"
             yield "plan_remove", (x + 110, base, 90, row_h - 6), "Quitar"
-        elif kind == "prop":
-            yield "plan_remove", (x + 16, base, 184, row_h - 6), "Quitar"
         elif kind == "path_point":
-            yield "plan_remove", (x + 16, base, 184, row_h - 6), "Quitar sendero"
+            yield "plan_add_visitor", (x + 16, base, 90, row_h - 6), "+ Persona"
+            yield "plan_remove", (x + 110, base, 90, row_h - 6), "Quitar"
+        elif kind == "visitor":
+            yield "plan_remove", (x + 16, base, 184, row_h - 6), "Quitar persona"
 
     def _plan_row_labels(self, park: ParkModel) -> list[tuple[str, str]]:
         kind, index = self.plan_selection
@@ -397,24 +371,9 @@ class PlanEditorMixin(EditorPageMixin):
             return [("Rotación", f"{zone.angle:.0f}°"), ("Escala", f"{zone.scale:.2f}")]
         if kind == "kiosk":
             return [("Giro", f"{layout.kiosks[index].angle:.0f}°")]
-        if kind == "prop":
-            prop = layout.props[index]
-            if prop.kind == "bench":
-                return [("Giro", f"{prop.angle:.0f}°")]
-            return [] if prop.kind == "lamp" else [("Tamaño", f"{prop.scale:.2f}")]
         if kind == "path_point":
             return [("Ancho", f"{layout.paths[index // 4].width:.2f} m")]
         return []
-
-    def _plan_issue_lines(self, park: ParkModel, x, y) -> float:
-        problems = self.plan_issues(park).get(self.plan_selection, [])
-        if not problems:
-            self.text("Sin choques y dentro del cerco", x, y, 12, (0.18, 0.52, 0.30, 1), role="strong")
-            return y + 18
-        for problem in problems:
-            self.text(problem, x, y, 12, DANGER, role="strong")
-            y += 17
-        return y
 
     def _plan_matrix(self, matrix, x, y, title) -> None:
         self.text(title, x, y, 12, BLUE_DARK, role="strong")
@@ -434,14 +393,15 @@ class PlanEditorMixin(EditorPageMixin):
         layout = park.layout
         right_x = x + 230
         wide = w - (right_x - x) > 170
-        if kind in ("zone", "kiosk", "prop", "path_point"):
+        if kind in ("zone", "kiosk", "path_point", "visitor"):
             title = {"zone": lambda: f"Parterre · {park.zones[index].name}",
                      "kiosk": lambda: f"Caseta · {layout.kiosks[index].label.title()}",
-                     "prop": lambda: PROP_NAMES[layout.props[index].kind],
-                     "path_point": lambda: f"Sendero {index // 4 + 1} · punto P{index % 4}"}[kind]()
+                     "path_point": lambda: f"Sendero {index // 4 + 1} · punto P{index % 4}",
+                     "visitor": lambda: f"Persona {index + 1} · sendero {layout.visitors[index].path + 1}"}[kind]()
             self._panel(rect, title)
             cx, cz = self.item_center(park, kind, index)
-            self.text(f"Centro ({cx:.1f}, {cz:.1f}) m · arrástralo", x + 18, y + 36, 12, TEXT_MUTED)
+            note = "arrástrala a otro sendero" if kind == "visitor" else "arrástralo"
+            self.text(f"Posición ({cx:.1f}, {cz:.1f}) m · {note}", x + 18, y + 36, 12, TEXT_MUTED)
             row_h = self._plan_rows()[4]
             for row, (label, value) in enumerate(self._plan_row_labels(park)):
                 ry = y + 64 + row * row_h + (row_h - 6 - 17) / 2
@@ -459,49 +419,38 @@ class PlanEditorMixin(EditorPageMixin):
             elif kind == "kiosk" and wide:
                 self._plan_matrix(kiosk_matrix(layout.kiosks[index]), right_x, y + 62, "M = T(x, z) · R(θ)")
                 report = KIOSK_ROOF.report()
-                line_y = self._plan_issue_lines(park, right_x, y + 142)
                 self.text(f"Techo B-rep: V − A + C = {report['V']} − {report['E']} + {report['F']} = {report['chi']}",
-                          right_x, line_y + 2, 12, TEXT_MUTED)
-            elif kind == "prop" and wide:
-                self._plan_issue_lines(park, right_x, y + 64)
+                          right_x, y + 142, 12, TEXT_MUTED)
             elif kind == "path_point" and wide:
                 self.text_wrapped("Bézier cúbica: los puntos P0 y P3 son los extremos; P1 y P2 tiran de la curva. "
-                                  "Los visitantes la recorren por longitud de arco.", right_x, y + 64,
+                                  "Las personas la recorren por longitud de arco.", right_x, y + 64,
                                   w - (right_x - x) - 16, 12, TEXT, 17, 4)
+            elif kind == "visitor" and wide:
+                self.text_wrapped("Camina de ida y vuelta a 0,61 m/s por su sendero. Al soltarla en otro lugar pasa "
+                                  "al sendero más cercano.", right_x, y + 64, w - (right_x - x) - 16, 12, TEXT, 17, 4)
         elif kind in ATTRACTION_NAMES:
             self._panel(rect, ATTRACTION_NAMES[kind])
             cx, cz = self.item_center(park, kind, 0)
-            line_y = self.text_wrapped(f"Centro ({cx:.1f}, {cz:.1f}) m. Arrástrala para cambiarla de lugar"
-                                       + (": todo el trazado se traslada con sus puntos de control." if kind == "coaster"
-                                          else "; las cabinas, la cámara a bordo y las sombras la siguen."),
-                                       x + 18, y + 38, w - 36, 13, TEXT, 18, 3)
-            if kind == "coaster":
-                self.text("El riel no se comprueba contra sí mismo; las casetas y atracciones sí contra el riel.",
-                          x + 18, line_y + 8, 12, TEXT_MUTED)
-            else:
-                self._plan_issue_lines(park, x + 18, line_y + 8)
+            self.text_wrapped(f"Centro ({cx:.1f}, {cz:.1f}) m. Arrástrala para cambiarla de lugar"
+                              + (": todo el trazado se traslada con sus puntos de control." if kind == "coaster"
+                                 else "; las cabinas, la cámara a bordo y las sombras la siguen."),
+                              x + 18, y + 38, w - 36, 13, TEXT, 18, 3)
         else:
             hull = park.hull
-            self._panel(rect, f"Diseño · {layout.name}")
-            issues = self.plan_issues(park)
-            text = (f"{len(layout.kiosks)} casetas, {len(layout.props)} elementos de mobiliario y vegetación y "
-                    f"{len(layout.paths)} senderos. Cerco de {len(park.fence_posts)} postes, {len(hull)} en la envolvente.")
+            self._panel(rect, "Plano del parque")
+            text = (f"{len(layout.kiosks)} casetas, {len(layout.paths)} senderos y {len(layout.visitors)} personas. "
+                    f"Cerco de {len(park.fence_posts)} postes, {len(hull)} en la envolvente.")
             line_y = self.text_wrapped(text, x + 18, y + 38, w - 36, 13, TEXT, 18, 3)
-            status = ("Ningún elemento choca ni queda fuera del cerco." if not issues
-                      else f"{len(issues)} elementos con problemas: se marcan en rojo.")
-            line_y = self.text_wrapped(status, x + 18, line_y + 6, w - 36, 13,
-                                       (0.18, 0.52, 0.30, 1) if not issues else DANGER, 18, 2)
-            self.text_wrapped("Selecciona un elemento para moverlo, girarlo o quitarlo; agrega más con la paleta.",
-                              x + 18, line_y + 6, w - 36, 12, TEXT_MUTED, 17, 3)
+            self.text_wrapped("Selecciona una atracción, una caseta, un sendero o una persona para moverlos; "
+                              "agrega más con la paleta.", x + 18, line_y + 6, w - 36, 12, TEXT_MUTED, 17, 3)
 
     # ------------------------------------------------------------------ teoría
     def _plan_theory(self, park: ParkModel) -> None:
         items = (
             ("Cerco", "Graham ordena los postes por ángulo y descarta los giros a la derecha: queda la envolvente "
-                      "convexa, que también delimita dónde se puede construir."),
-            ("Choques", "Cada elemento tiene una huella circular: hay choque si la distancia entre centros es menor "
-                        "que la suma de radios; queda dentro si su centro está a la izquierda de cada borde del cerco."),
+                      "convexa."),
             ("Matrices", "Casetas y parterres se ubican con M = T · R (· S) en coordenadas homogéneas."),
+            ("Senderos", "Cada sendero es una Bézier cúbica; las personas avanzan por su longitud de arco."),
             ("Recorte", "Sutherland–Hodgman recorta los parterres contra el cerco y el scan-line los rellena."),
         )
         self._theory_panel(self.plan_frames()[3], items)
@@ -511,7 +460,7 @@ class PlanEditorMixin(EditorPageMixin):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         self._overlay_begin()
         self._page_header("plan", "Plano del parque",
-                          "Ubica atracciones, casetas, mobiliario y senderos; el cerco y los parterres se recortan en 3D.")
+                          "Cambia de lugar las atracciones y edita casetas, senderos y personas; todo se ve en 3D.")
         self._plan_board(park)
         self._plan_selection_panel(park)
         self._plan_theory(park)
@@ -521,9 +470,9 @@ class PlanEditorMixin(EditorPageMixin):
         camera = dict(self.plan_preview_camera)
         if kind and kind != "post":
             cx, cz = self.item_center(park, kind, index)
-            near = {"zone": 16.0, "kiosk": 9.0, "prop": 7.0, "path_point": 10.0, "coaster": 30.0,
+            near = {"zone": 16.0, "kiosk": 9.0, "path_point": 10.0, "visitor": 6.0, "coaster": 30.0,
                     "wheel": 14.0, "carousel": 11.0}[kind]
-            target = (cx, 1.4, cz)
+            target = (cx, 1.0 if kind == "visitor" else 1.4, cz)
             camera["distance"] = min(camera["distance"], near)
         else:
             target = (1.0, 1.0, -2.5)
@@ -535,8 +484,8 @@ class PlanEditorMixin(EditorPageMixin):
 
         self._preview_scene(park, target, camera, rides, self.plan_frames())
         self._overlay_begin()
-        caption = {"zone": "Parterre seleccionado", "kiosk": "Caseta seleccionada", "prop": "Elemento seleccionado",
-                   "path_point": "Sendero seleccionado", "coaster": "Montaña rusa", "wheel": "Rueda panorámica",
+        caption = {"zone": "Parterre seleccionado", "kiosk": "Caseta seleccionada", "path_point": "Sendero seleccionado",
+                   "visitor": "Persona seleccionada", "coaster": "Montaña rusa", "wheel": "Rueda panorámica",
                    "carousel": "Carrusel"}.get(kind, "Vista general del parque")
         self._preview_frame(caption, self.plan_frames())
         self._overlay_end()

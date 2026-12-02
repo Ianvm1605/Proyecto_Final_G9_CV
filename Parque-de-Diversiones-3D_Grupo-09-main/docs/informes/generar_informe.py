@@ -1,4 +1,8 @@
-"""Genera el informe Word (formato APA 7) desde una fuente editable y comprueba su vigencia."""
+"""Genera el informe Word (formato APA 7) desde una fuente editable y comprueba su vigencia.
+
+Con --instructivo genera además el instructivo básico de uso, con la misma portada y formato, desde
+fuente/instructivo.json.
+"""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +15,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 SOURCE = BASE / 'fuente'
 NAME = 'Informe_Final_Parque_3D_Grupo_09.docx'
+GUIDE = 'Instructivo_Basico_Parque_3D_Grupo_09.docx'
 TOKEN = re.compile(r'\{(fig|tab|eq):([a-z0-9_]+)\}')
 
 # Subconjunto de LaTeX admitido en las ecuaciones.
@@ -145,7 +150,7 @@ def omml(tex: str):
     return el('oMath', *sequence())
 
 
-def build(project: Path, target: Path) -> None:
+def build(project: Path, target: Path, guide: bool = False) -> None:
     from docx import Document
     from docx.shared import Cm, Pt, RGBColor
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -155,6 +160,9 @@ def build(project: Path, target: Path) -> None:
     from docx.opc.constants import RELATIONSHIP_TYPE as RT
 
     data = json.loads((SOURCE / 'informe.json').read_text(encoding='utf-8'))
+    if guide:
+        # El instructivo comparte portada, autores y firmas del código con el informe.
+        data.update(json.loads((SOURCE / 'instructivo.json').read_text(encoding='utf-8')))
     tests = json.loads((SOURCE / 'resultados_funcionales.json').read_text(encoding='utf-8'))
     current = hashes(project)
     expected = data['evidence_code_hashes']
@@ -389,7 +397,7 @@ def build(project: Path, target: Path) -> None:
     picture.add_run().add_picture(str(SOURCE / 'escudo.png'), height=Cm(3.8))
     doc.add_paragraph(data['title'], 'Title')
     para(data['subtitle'], align=center, spacing=1.15)
-    for heading, value in (('INFORME FINAL DEL PROYECTO', None), ('CURSO', data['course']),
+    for heading, value in ((data.get('cover', 'INFORME FINAL DEL PROYECTO'), None), ('CURSO', data['course']),
                            ('DOCENTE', data['teacher']), ('INTEGRANTES DEL GRUPO ' + data['group'], None)):
         para(heading, True, align=center, spacing=1.15).paragraph_format.space_before = Pt(10)
         if value:
@@ -409,7 +417,7 @@ def build(project: Path, target: Path) -> None:
         elif kind == 'chapter':
             # Un separador vacío antes del salto de página puede dejar una hoja en blanco.
             last = doc.paragraphs[-1]
-            if not last.text and not last._p.xpath('.//w:drawing | .//m:oMath'):
+            if not last.text and not last._p.xpath('.//w:drawing | .//m:oMath | .//w:fldSimple'):
                 last._p.getparent().remove(last._p)
             doc.add_paragraph(block['title'], 'Heading 1').paragraph_format.page_break_before = True
         elif kind == 'heading':
@@ -478,6 +486,8 @@ def build(project: Path, target: Path) -> None:
             raise ValueError('Tipo de bloque desconocido: ' + kind)
 
     for name, entries in (('Figura', figures), ('Tabla', tables)):
+        if name not in lists:
+            continue
         anchor = lists[name]._p
         for number, text, bookmark in entries:
             par = doc.add_paragraph()
@@ -491,10 +501,14 @@ def build(project: Path, target: Path) -> None:
 
     doc.core_properties.title = data['title']
     doc.core_properties.author = 'Grupo ' + data['group']
-    doc.core_properties.subject = 'Informe final de Computación Visual'
+    doc.core_properties.subject = data.get('subject', 'Informe final de Computación Visual')
     doc.core_properties.keywords = 'B-spline, OpenGL, geometría, simulador 3D'
     target.parent.mkdir(parents=True, exist_ok=True)
     doc.save(target)
+    if guide:
+        print(str(target))
+        print(json.dumps({'figures': len(figures), 'tables': len(tables)}))
+        return
     state = {'app_hashes': current, 'source_hashes': source_hashes(), 'document': target.name,
              'tested_commit': data['tested_commit'], 'functional_cases': len(tests['tests']),
              'functional_passed': tests['passed'], 'figures': len(figures), 'tables': len(tables),
@@ -510,7 +524,12 @@ def main():
     parser.add_argument('--project', type=Path, default=BASE.parents[1])
     parser.add_argument('--output', type=Path, default=BASE / NAME)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--instructivo', action='store_true', help='Genera el instructivo básico de uso')
     args = parser.parse_args()
+    if args.instructivo:
+        output = args.output if args.output != BASE / NAME else BASE / GUIDE
+        build(args.project.resolve(), output.resolve(), guide=True)
+        return
     project, target = args.project.resolve(), args.output.resolve()
     if args.check:
         manifest = target.parent / 'estado_documentacion.json'

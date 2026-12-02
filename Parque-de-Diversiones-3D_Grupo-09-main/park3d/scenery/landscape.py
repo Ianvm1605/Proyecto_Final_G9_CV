@@ -19,7 +19,7 @@ from OpenGL.GL import (
 from park3d.assets import load_texture
 from park3d.geometry.color_models import hsv_to_rgb
 from park3d.scene.plan import TILE, clip_zone, fill_tiles
-from park3d.scene.layout import KIOSK_LABELS, walker_route
+from park3d.scene.layout import KIOSK_LABELS, visitor_position
 from park3d.scenery.architecture import KIOSKS, OVERLOOK
 from park3d.scenery.materials import LETTERING
 from park3d.scenery.terrain import LAGOON
@@ -63,12 +63,12 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
             self._text_texture(label, 30, LETTERING)
 
     def draw_visitors(self, seconds: float, layout=None) -> None:
-        """Visitantes que van y vuelven por los senderos del diseño, a velocidad constante."""
+        """Personas del diseño: cada una va y vuelve por su sendero a velocidad constante."""
         pants = (0.24, 0.28, 0.29)
-        paths = layout.paths if layout is not None else []
-        for index, path in enumerate(paths):
-            _, _, coat, skin = WALKERS[index % len(WALKERS)]
-            (x, z), heading = walker_route(path, seconds, index)
+        visitors = layout.visitors if layout is not None else []
+        for index, visitor in enumerate(visitors):
+            _, _, coat, skin = WALKERS[visitor.look % len(WALKERS)]
+            (x, z), heading = visitor_position(layout, index, seconds)
             glPushMatrix()
             glTranslatef(x, 0.03, z)
             glRotatef(heading, 0, 1, 0)

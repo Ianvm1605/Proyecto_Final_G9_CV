@@ -53,7 +53,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Los algoritmos se implementan en módulos propios, independientes del dibujo, y cada uno modifica un elemento del parque: la rueda se rasteriza con Bresenham, DDA o punto medio y sus cabinas se colocan con matrices homogéneas propias; el techo del carrusel es una superficie de revolución de un perfil de Bézier evaluado con De Casteljau; el cerco del parque es la envolvente convexa de Graham, contra la cual los parterres se recortan con Sutherland–Hodgman y se rellenan por líneas de barrido; y el techo de las casetas se dibuja desde una representación por fronteras (B-rep). Además, el diseño del parque es editable: las atracciones se cambian de lugar, las casetas, el mobiliario y los senderos se agregan o se quitan, el editor detecta choques y elementos fuera del cerco, y el diseño se guarda como archivo. La escena usa el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus setenta y cinco casos. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no es un simulador de ingeniería. El Capítulo VI es un instructivo básico para iniciar, recorrer, editar y diseñar el parque."
+   "text": "Los algoritmos se implementan en módulos propios, independientes del dibujo, y cada uno modifica un elemento del parque: la rueda se rasteriza con Bresenham, DDA o punto medio y sus cabinas se colocan con matrices homogéneas propias; el techo del carrusel es una superficie de revolución de un perfil de Bézier evaluado con De Casteljau; el cerco del parque es la envolvente convexa de Graham, contra la cual los parterres se recortan con Sutherland–Hodgman y se rellenan por líneas de barrido; y el techo de las casetas se dibuja desde una representación por fronteras (B-rep). Además, el diseño del parque es editable: las atracciones se cambian de lugar y las casetas, los senderos y las personas que caminan por ellos se agregan, se mueven o se quitan. La escena usa el pipeline fijo de OpenGL para proyección, visibilidad, iluminación, texturas y sombras planares. La batería automatizada aprobó sus setenta y tres casos. El resultado es una herramienta didáctica que relaciona técnicas de computación gráfica con efectos observables; no es un simulador de ingeniería. El Capítulo VI es un instructivo básico para iniciar, recorrer, editar y diseñar el parque."
   },
   {
    "type": "keywords",
@@ -97,7 +97,7 @@
     "Ofrecer una página principal para recorrer el parque, seleccionar una atracción y subir a ella.",
     "Construir un editor de la montaña rusa con una trayectoria B-spline editable y una velocidad calculada por conservación de la energía.",
     "Construir editores de la rueda panorámica, el carrusel y el plano que apliquen rasterización, transformaciones jerárquicas, curvas y superficies de Bézier, color, envolvente convexa, recorte, relleno y B-rep.",
-    "Permitir diseñar el parque: ubicar las atracciones, agregar o quitar casetas, mobiliario y senderos, comprobar choques y guardar el diseño.",
+    "Permitir diseñar el parque: cambiar de lugar las atracciones y agregar, mover o quitar casetas, senderos y personas.",
     "Comparar cámaras, proyecciones, visibilidad, texturas, iluminación y sombreado desde controles accesibles.",
     "Validar las funciones implementadas y relacionar cada técnica con su módulo de código y su evidencia.",
     "Documentar el uso del sistema en un instructivo básico."
@@ -144,12 +144,12 @@
     ],
     [
      "Editor del plano",
-     "Diseño editable (atracciones, casetas, mobiliario y senderos), plantillas, choques y archivo; cerco, parterres recortados y rellenados, B-rep",
+     "Diseño editable (atracciones, casetas, senderos y personas); cerco, parterres recortados y rellenados, B-rep",
      "3.6 y 4.3.5"
     ],
     [
      "Escenario",
-     "Terreno, laguna, fuente, toldos Bézier, bóveda CSG y visitantes que recorren los senderos",
+     "Terreno, laguna, fuente, toldos Bézier, bóveda CSG, bancos, faroles y vegetación",
      "3.7"
     ],
     [
@@ -418,7 +418,7 @@
     ],
     [
      "R4",
-     "Cambiar de lugar las atracciones, agregar o quitar casetas, mobiliario y senderos, y guardar el diseño",
+     "Cambiar de lugar las atracciones y agregar, mover o quitar casetas, senderos y personas",
      "Funcional"
     ],
     [
@@ -493,7 +493,7 @@
     ],
     [
      "Estado",
-     "scene/park.py: circuito, física, rueda, carrusel; scene/plan.py: cerco y parterres; scene/layout.py: diseño editable, plantillas, choques y archivo",
+     "scene/park.py: circuito, física, rueda, carrusel; scene/plan.py: cerco y parterres; scene/layout.py: diseño editable, senderos y personas",
      "Geometría"
     ],
     [
@@ -526,7 +526,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La clase Renderer se compone de mixins: la interfaz común, los cuatro editores, las atracciones y el paisaje. Los editores heredan de EditorPageMixin, que define su distribución compartida y la vista previa tridimensional; el módulo theme.py concentra la paleta y la tipografía. El estado editable vive en ParkModel, que incluye el diseño del parque (ParkLayout): las posiciones de la rueda y el carrusel, las casetas, el mobiliario y los senderos. Las atracciones, las cámaras a bordo y la escena leen esas posiciones en lugar de constantes, de modo que la vista técnica, la vista previa y la página Parque leen siempre los mismos datos."
+   "text": "La clase Renderer se compone de mixins: la interfaz común, los cuatro editores, las atracciones y el paisaje. Los editores heredan de EditorPageMixin, que define su distribución compartida y la vista previa tridimensional; el módulo theme.py concentra la paleta y la tipografía. El estado editable vive en ParkModel, que incluye el diseño del parque (ParkLayout): las posiciones de la rueda y el carrusel, las casetas, los senderos y las personas que caminan por ellos. Las atracciones, las cámaras a bordo y la escena leen esas posiciones en lugar de constantes, de modo que la vista técnica, la vista previa y la página Parque leen siempre los mismos datos."
   },
   {
    "type": "heading",
@@ -735,7 +735,7 @@
   },
   {
    "type": "paragraph",
-   "text": "El plano define el diseño del parque. La montaña rusa, la rueda, el carrusel, las casetas, los bancos, los faroles, los árboles, los macizos de flores y los senderos forman un diseño editable; la laguna, la fuente, la portada, la bóveda y el mirador son piezas fijas del terreno. El primer elemento es el cerco: los postes son puntos libres del plano y la reja tridimensional sigue su envolvente convexa, calculada con Graham. El borde norte se interrumpe frente a la portada, donde $|x| < 2,45$ m. Un poste que queda dentro de la envolvente no altera el cerco. Los postes se limitan a la zona llana del terreno: $x \\in [-21; 21]$ m y $z \\in [-19,5; 14,5]$ m."
+   "text": "El plano define el diseño del parque. La montaña rusa, la rueda, el carrusel, las casetas, los senderos y las personas forman un diseño editable; los bancos, los faroles, la vegetación, la laguna, la fuente, la portada, la bóveda y el mirador son piezas fijas del escenario. El primer elemento es el cerco: los postes son puntos libres del plano y la reja tridimensional sigue su envolvente convexa, calculada con Graham. El borde norte se interrumpe frente a la portada, donde $|x| < 2,45$ m. Un poste que queda dentro de la envolvente no altera el cerco. Los postes se limitan a la zona llana del terreno: $x \\in [-21; 21]$ m y $z \\in [-19,5; 14,5]$ m."
   },
   {
    "type": "paragraph",
@@ -753,11 +753,11 @@
   {
    "type": "heading",
    "level": 3,
-   "text": "3.6.1. Diseño editable y comprobación de choques"
+   "text": "3.6.1. Diseño editable"
   },
   {
    "type": "paragraph",
-   "text": "Cada elemento del diseño tiene una posición $(x, z)$ y, en las casetas y los bancos, un giro. Las casetas se ubican con la matriz de la ecuación {eq:matriz_caseta}: glRotatef(θ) en torno al eje vertical equivale a girar −θ en el plano $(x, z)$. Mover la rueda o el carrusel cambia la base de sus matrices de asiento, de modo que las cabinas, los caballos, la cámara a bordo y las sombras siguen a la atracción. Mover la montaña rusa traslada todos sus puntos de control por el mismo vector, lo que conserva la forma y la longitud del trazado."
+   "text": "Cada elemento del diseño tiene una posición $(x, z)$ y, en las casetas, un giro. Las casetas se ubican con la matriz de la ecuación {eq:matriz_caseta}: glRotatef(θ) en torno al eje vertical equivale a girar −θ en el plano $(x, z)$. Mover la rueda o el carrusel cambia la base de sus matrices de asiento, de modo que las cabinas, los caballos, la cámara a bordo y las sombras siguen a la atracción. Mover la montaña rusa traslada todos sus puntos de control por el mismo vector, lo que conserva la forma y la longitud del trazado."
   },
   {
    "type": "equation",
@@ -766,21 +766,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Para comprobar el diseño, cada elemento tiene una huella circular de radio $r$: 1,6 m la rueda, 2,3 m el carrusel, 1,25 m una caseta y entre 0,15 y 0,5 m el mobiliario. Dos elementos chocan si se cumple la ecuación {eq:choque}, con una tolerancia de 0,3 m; el mobiliario no se compara entre sí, solo con las atracciones y las casetas. Un elemento choca con el riel si algún punto del eje queda a menos de $r$ + 0,55 m, y queda dentro del cerco si su centro está a la izquierda de cada borde de la envolvente antihoraria con un margen de $0,6r$ (ecuación {eq:dentro}). Los elementos que fallan se marcan en rojo."
-  },
-  {
-   "type": "equation",
-   "key": "choque",
-   "tex": "\\Vert c_a - c_b \\Vert < r_a + r_b"
-  },
-  {
-   "type": "equation",
-   "key": "dentro",
-   "tex": "\\frac{(B_x - A_x)(c_z - A_z) - (B_z - A_z)(c_x - A_x)}{\\Vert B - A \\Vert} \\ge 0,6\\,r"
-  },
-  {
-   "type": "paragraph",
-   "text": "Los senderos son Bézier cúbicas de cuatro controles editables. Cada visitante recorre un sendero de ida y vuelta a 0,61 m/s: su posición se obtiene por longitud de arco sobre la curva muestreada, como el tren en la sección 3.3.2. El diseño completo, junto con el trazado de la montaña rusa y los postes del cerco, se guarda en un archivo JSON. Tres plantillas sirven de punto de partida (Clásico, Feria y Jardín); las tres pasan la comprobación sin choques."
+   "text": "Los senderos son Bézier cúbicas de cuatro controles editables. Cada persona pertenece a un sendero y lo recorre de ida y vuelta a 0,61 m/s: su posición se obtiene por longitud de arco sobre la curva muestreada, como el tren en la sección 3.3.2, a partir de la fase $\\phi$, resto de dividir $t\\,v / L + \\phi_0$ entre 2, donde $L$ es la longitud del sendero y $\\phi_0$ el desfase propio de la persona; la fracción recorrida es $1 - |1 - \\phi|$. Al soltar una persona en el plano, pasa al sendero más cercano y su desfase se recalcula para que aparezca justo en ese punto. Una persona nueva se ubica en el mayor hueco de fase entre las que ya caminan por su sendero, y al quitar un sendero se quitan también las personas que lo recorrían."
   },
   {
    "type": "heading",
@@ -1035,7 +1021,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La vista superior ({fig:plano}) dibuja el diseño completo: senderos con sus puntos de control, atracciones, casetas, mobiliario y vegetación, junto con el cerco, los postes y los parterres. Todo se arrastra para moverlo; los corchetes giran casetas, bancos y parterres en pasos de 15°, y la rueda del ratón escala parterres, árboles y flores o cambia el ancho de un sendero. Un clic en un espacio vacío agrega un poste, y el clic derecho o la tecla Supr quitan el elemento elegido. Un parterre muestra en su panel ({fig:parterre_panel}) la matriz de la ecuación {eq:zona}, el área conservada dentro del cerco y el número de baldosas; en la escena ({fig:parterre3d}) queda cortado en la línea del cerco. La {tab:zonas} resume la configuración inicial."
+   "text": "La vista superior ({fig:plano}) dibuja el diseño completo: senderos con sus puntos de control, personas, atracciones y casetas, junto con el cerco, los postes y los parterres; los bancos, los faroles y la vegetación aparecen tenues, solo como referencia. Todo lo editable se arrastra para moverlo; los corchetes giran casetas y parterres en pasos de 15°, y la rueda del ratón escala parterres o cambia el ancho de un sendero. Un clic en un espacio vacío agrega un poste, y el clic derecho o la tecla Supr quitan el elemento elegido. Un parterre muestra en su panel ({fig:parterre_panel}) la matriz de la ecuación {eq:zona}, el área conservada dentro del cerco y el número de baldosas; en la escena ({fig:parterre3d}) queda cortado en la línea del cerco. La {tab:zonas} resume la configuración inicial."
   },
   {
    "type": "figure",
@@ -1101,7 +1087,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Al hacer clic en una caseta, el panel ({fig:caseta}) muestra su matriz de la ecuación {eq:matriz_caseta}, el resultado de la comprobación de choques y el balance de Euler del techo B-rep descrito en la sección 3.6. Los botones Letrero y Quitar cambian el rótulo o la eliminan."
+   "text": "Al hacer clic en una caseta, el panel ({fig:caseta}) muestra su matriz de la ecuación {eq:matriz_caseta} y el balance de Euler del techo B-rep descrito en la sección 3.6. Los botones Letrero y Quitar cambian el rótulo o la eliminan."
   },
   {
    "type": "figure",
@@ -1113,29 +1099,29 @@
   },
   {
    "type": "paragraph",
-   "text": "La cabecera del plano tiene los botones Plantilla, Guardar, Abrir y Restaurar, y la paleta inferior agrega casetas, bancos, faroles, árboles, macizos de flores y senderos. Cada elemento nuevo aparece en el primer lugar libre de una espiral alrededor del centro del parque. La {fig:feria} muestra la plantilla Feria, que intercambia la rueda y el carrusel y forma una calle de casetas; la {fig:feria3d}, el mismo diseño en la escena. En la {fig:choque} se agregó una caseta sobre el carrusel: el plano la marca en rojo y su panel indica el choque."
+   "text": "La cabecera del plano tiene el botón Restaurar, y la paleta inferior agrega casetas, senderos y personas. Una caseta o un sendero nuevos aparecen cerca del centro del parque y quedan seleccionados para arrastrarlos; una persona nueva se agrega al sendero seleccionado, o al primero si no hay ninguno. En la {fig:diseno} se agregaron una caseta girada, un sendero que la une con la rueda y dos personas que lo recorren; la {fig:diseno3d} muestra el resultado en la escena. Al elegir una persona, su panel ({fig:persona}) indica su sendero y permite quitarla; arrastrarla la lleva al sendero más cercano."
   },
   {
    "type": "figure",
-   "key": "feria",
-   "file": "r_20_plano_feria.png",
-   "title": "Plantilla Feria en el plano del parque",
+   "key": "diseno",
+   "file": "r_20_plano_diseno.png",
+   "title": "Plano con una caseta, un sendero y dos personas agregados",
    "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 12.5
   },
   {
    "type": "figure",
-   "key": "feria3d",
-   "file": "r_22_parque_feria.png",
-   "title": "Parque con la plantilla Feria",
+   "key": "diseno3d",
+   "file": "r_22_parque_diseno.png",
+   "title": "Caseta y sendero agregados, vistos en la escena",
    "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 13.0
   },
   {
    "type": "figure",
-   "key": "choque",
-   "file": "r_21_choque_panel.png",
-   "title": "Panel de una caseta que choca con el carrusel",
+   "key": "persona",
+   "file": "r_21_persona_panel.png",
+   "title": "Panel de una persona seleccionada",
    "note": "Recorte de una captura de la aplicación (2 de diciembre de 2026). Elaboración propia.",
    "width": 12.0
   },
@@ -1285,7 +1271,7 @@
   },
   {
    "type": "paragraph",
-   "text": "La {tab:controles} reúne los controles; la mayoría tiene además un botón en pantalla. El diseño del parque, con el trazado de la montaña rusa y el cerco, se guarda y se abre en assets/layouts/mi_parque.json; los parámetros de la rueda y el carrusel se mantienen en memoria. Restaurar recupera los valores iniciales de cada editor."
+   "text": "La {tab:controles} reúne los controles; la mayoría tiene además un botón en pantalla. Los cambios se mantienen mientras la aplicación está abierta. Restaurar recupera los valores iniciales de cada editor; en el plano, también el diseño, el trazado de la montaña rusa y el cerco."
   },
   {
    "type": "table",
@@ -1364,8 +1350,8 @@
     ],
     [
      "Plano",
-     "Plantilla; Guardar; Abrir; paleta",
-     "Cambiar de diseño, archivo y agregar elementos"
+     "Paleta: Caseta, Sendero, Persona",
+     "Agregar elementos"
     ]
    ],
    "widths": [
@@ -1435,7 +1421,7 @@
   },
   {
    "type": "paragraph",
-   "text": "Se aprobaron los 75 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
+   "text": "Se aprobaron los 73 casos y no hubo fallos. La {tab:cobertura} resume las áreas ejercitadas y la matriz completa figura en el Anexo B."
   },
   {
    "type": "table",
@@ -1472,7 +1458,7 @@
     ],
     [
      "Plano",
-     "Postes y envolvente, parterres, recorte, relleno, casetas, plantillas, guardar y abrir, mover atracciones, paleta, choques y senderos"
+     "Postes y envolvente, parterres, recorte, relleno, casetas, mover atracciones, paleta, senderos y personas"
     ],
     [
      "Geometría",
@@ -1579,16 +1565,6 @@
      "Devuelve None sin interrumpir"
     ],
     [
-     "Plantillas",
-     "Clásico, Feria y Jardín",
-     "Sin choques ni elementos fuera del cerco"
-    ],
-    [
-     "Guardar y abrir",
-     "Diseño Feria con la rueda y el riel movidos",
-     "Diseño, trazado y cerco idénticos"
-    ],
-    [
      "Mover la rueda",
      "Arrastre de (−4; +2) m",
      "Cabinas desplazadas lo mismo; altura igual"
@@ -1599,9 +1575,9 @@
      "Controles trasladados; longitud igual (< 1e−6)"
     ],
     [
-     "Choques",
-     "Caseta en el carrusel, en el riel y árbol en la esquina",
-     "Choque, riel y fuera del cerco"
+     "Personas",
+     "Agregar dos al sendero 4, arrastrar una al sendero 1 y quitarla",
+     "Cambia de sendero y queda a < 0,5 m del punto de suelta"
     ]
    ],
    "widths": [
@@ -1656,7 +1632,7 @@
     ],
     [
      "Plano",
-     "Huellas circulares aproximadas; laguna, fuente, portada, bóveda y mirador son fijos"
+     "Sin comprobación de choques: los elementos pueden superponerse; laguna, fuente, portada, bóveda, mirador, bancos, faroles y vegetación son fijos"
     ],
     [
      "Modelado",
@@ -1668,7 +1644,7 @@
     ],
     [
      "Persistencia",
-     "Se guardan el diseño, el trazado y el cerco; no los parámetros de la rueda ni del carrusel"
+     "Los cambios no se guardan entre sesiones; al reiniciar, el parque vuelve a su estado inicial"
     ],
     [
      "Validación",
@@ -1810,11 +1786,11 @@
   {
    "type": "numbered",
    "items": [
-    "Arrastra la rueda, el carrusel, las casetas, el mobiliario, los puntos de los senderos o los postes del cerco. La montaña rusa se mueve entera desde su asa cuadrada.",
-    "Para agregar elementos, usa la paleta inferior: Caseta, Banco, Farol, Árbol, Flores o Sendero. El nuevo elemento aparece en un lugar libre y queda seleccionado para arrastrarlo.",
-    "Con un elemento elegido, los corchetes lo giran y la rueda del ratón cambia su tamaño o el ancho del sendero. El clic derecho o la tecla Supr lo quitan. En una caseta, el botón Letrero cambia su rótulo.",
-    "Revisa los elementos marcados en rojo: chocan con otro elemento o con el riel, o quedan fuera del cerco. El panel indica el motivo ({fig:choque}). El sistema avisa, pero no impide colocarlos.",
-    "Pulsa Plantilla para cambiar entre los diseños Clásico, Feria y Jardín. Guardar escribe el diseño en assets/layouts/mi_parque.json y Abrir lo recupera en otra sesión."
+    "Arrastra la rueda, el carrusel, las casetas, los puntos de los senderos o los postes del cerco. La montaña rusa se mueve entera desde su asa cuadrada.",
+    "Para agregar elementos, usa la paleta inferior: Caseta, Sendero o Persona. La caseta o el sendero nuevos quedan seleccionados para arrastrarlos a su lugar.",
+    "Las personas son los puntos oscuros sobre los senderos. Para agregar una a un sendero concreto, elige uno de sus puntos y pulsa + Persona. Arrastra una persona y suéltala sobre otro sendero para que camine por él ({fig:persona}).",
+    "Con un elemento elegido, los corchetes giran casetas y parterres, y la rueda del ratón cambia el ancho del sendero o el tamaño del parterre. El clic derecho o la tecla Supr quitan casetas, senderos (con sus personas), personas o postes. En una caseta, el botón Letrero cambia su rótulo.",
+    "Restaurar (tecla R) devuelve el plano a su diseño inicial."
    ]
   },
   {
@@ -1844,12 +1820,12 @@
      "Ejecuta la aplicación en una sesión de escritorio con un controlador que admita OpenGL de compatibilidad."
     ],
     [
-     "Abrir indica que no hay un diseño guardado",
-     "Pulsa Guardar al menos una vez antes de Abrir."
+     "Al pulsar + Persona no aparece nadie",
+     "Debe existir al menos un sendero: agrega uno con + Sendero."
     ],
     [
-     "Un elemento del plano aparece en rojo",
-     "Muévelo hasta que el panel indique que no hay choques."
+     "Cuesta elegir una persona que pasa junto a otra",
+     "Pulsa Espacio para pausar el parque, elígela y vuelve a pulsar Espacio."
     ],
     [
      "El tren se detiene o avanza muy lento en una subida",
@@ -1883,8 +1859,8 @@
     "Las matrices homogéneas propias colocan las cabinas de la rueda; la rotación inversa del extremo del rayo explica por qué la cabina permanece vertical y el mismo resultado se ve en el panel y en la escena.",
     "De Casteljau, la derivada de Bézier y la revolución del perfil generan el techo del carrusel y sus normales a partir de cuatro controles editables.",
     "La envolvente convexa del cerco es también la ventana convexa que Sutherland–Hodgman necesita, y el relleno scan-line se materializa como baldosas en la escena.",
-    "El diseño editable hace que el parque deje de ser fijo: las mismas matrices, la envolvente convexa y las curvas de Bézier sirven para ubicar atracciones, comprobar choques y trazar senderos, y el resultado se guarda y se vuelve a abrir.",
-    "Los setenta y cinco casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
+    "El diseño editable hace que el parque deje de ser fijo: las mismas matrices y curvas de Bézier sirven para ubicar atracciones y casetas, trazar senderos y hacer caminar a las personas por ellos.",
+    "Los setenta y tres casos automatizados respaldan las funciones examinadas; no demuestran ausencia de defectos, rendimiento estable ni validez física."
    ]
   },
   {
@@ -1896,7 +1872,7 @@
    "type": "bullets",
    "items": [
     "Realizar la revisión manual en Windows con teclado y ratón físicos, en otros equipos y controladores, y medir tiempos de cuadro con un protocolo definido.",
-    "Guardar también los parámetros de la rueda y el carrusel, y permitir varios archivos de diseño con nombre.",
+    "Guardar el diseño del parque y los parámetros de las atracciones entre sesiones.",
     "Incorporar detección de cruces y radios mínimos en el editor de la montaña rusa, y una detención programada en el andén.",
     "Extender el modelado a CSG entre mallas tridimensionales y aplicar la B-rep a más elementos de la escena."
    ]
@@ -2054,8 +2030,8 @@
      "Proyección, malla, texturas, iluminación, visibilidad y sombreado"
     ],
     [
-     "Plano: plantilla Feria, mover la rueda y agregar una caseta",
-     "Diseño editable, matrices y choques"
+     "Plano: mover la rueda, agregar una caseta, un sendero y personas",
+     "Diseño editable, matrices y longitud de arco"
     ]
    ],
    "widths": [
@@ -2083,7 +2059,7 @@
   {
    "type": "test_matrix",
    "key": "matriz",
-   "title": "Resultados de los setenta y cinco casos automatizados"
+   "title": "Resultados de los setenta y tres casos automatizados"
   },
   {
    "type": "chapter",
@@ -2163,16 +2139,12 @@
      "rendering/renderer.py: onboard_view, _begin_scene"
     ],
     [
-     "Diseño editable y plantillas",
-     "scene/layout.py: ParkLayout, template, free_spot"
+     "Diseño editable",
+     "scene/layout.py: ParkLayout, default_layout, add_kiosk, add_path"
     ],
     [
-     "Choques y cerco",
-     "scene/layout.py: layout_issues, inside_convex"
-    ],
-    [
-     "Visitantes por los senderos",
-     "scene/layout.py: walker_route"
+     "Personas por los senderos",
+     "scene/layout.py: walker_route, add_visitor, place_visitor"
     ],
     [
      "Editor del diseño",
@@ -2274,7 +2246,7 @@
   "main.py": "833b9eca647499df8175bd1eb85688dee21c47f68732fb50c7519ca1304c2344",
   "park3d/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "park3d/__main__.py": "4d109dcba7d76fa81085441b1bbc97db7ec682b3dc99e5ca7cd771c87df1dd04",
-  "park3d/app.py": "6a6df5b73e31274aea1f870af6ecf750f52156421b3b92cab420f2276d4f6b62",
+  "park3d/app.py": "f39840553d09ab14ace48d16b2cd8b251f1b2045a4824b37a42e944ef0cbbbd4",
   "park3d/assets.py": "a6e8b3561423652fffaa019958feb5d8451dc16b8f0c758ce2a8a686410edff1",
   "park3d/geometry/__init__.py": "9afc8cc24075a2fa1eaae42c99cb56cd913e17db57948e47128b06b8447f0ee7",
   "park3d/geometry/algorithms.py": "3e6d8f84458d43713ab89565e1091805d121d320bffd0e648a2054c42d7f1a8f",
@@ -2292,8 +2264,8 @@
   "park3d/rendering/carousel_editor.py": "a65501cc93873c6fe59ed324e2790e764fd3e100f0af91cdaea2e968375dae84",
   "park3d/rendering/coaster_editor.py": "25d118dfe00a184e8152dc24cd7b2b1fd4bbeced29fc0326212fcc72c6a6bf1b",
   "park3d/rendering/editor_base.py": "d576296452f87976e1c5b2ee50197a97de60f9d70f50c0d566b970b9b0ab1f8d",
-  "park3d/rendering/interface.py": "653a8b9fb8bf722138ee2f81a8fcfe0c082672939c37bd994a3845254241aec9",
-  "park3d/rendering/plan_editor.py": "ece48b4e0663690fffa6d789439c91a3ee87f77f0a9d6f702ea273ef096af0b9",
+  "park3d/rendering/interface.py": "23ba3c528816c54458ea7e09e609d99ab238c1450c73a4f1bda0a97d52bb7ee3",
+  "park3d/rendering/plan_editor.py": "7b8269c4ae45a038694cca43278cd1e0ca807aba69a0621141d5f2261fead2a5",
   "park3d/rendering/renderer.py": "11ac2b4924dd03e6e3b9475d13bcb59092f1bfa4b3bd3fd68cea513cf43e19e8",
   "park3d/rendering/theme.py": "0136eb6b7a127cadc52c025a8a158a740bdc27f62a0cd04c87590a255cf80b9f",
   "park3d/rendering/wheel_editor.py": "45f23e82d5d83bf90e0f85affc404a62dfdc15d719b86875d6c46cf1ade6d7c5",
@@ -2304,14 +2276,14 @@
   "park3d/rides/seats.py": "1d2df22f19233eb2baabe0b8c6b2efc7a4d2572a495fe9a0453ef4125957748b",
   "park3d/rides/wheel.py": "86537fcbea27954265f915502f3e78f318b4b0df5b41dfa766007a2dfa266cc3",
   "park3d/scene/__init__.py": "40043604fe656a93e1b8b53cd0ca8e33a9642f21a2869978e260c41642608ce8",
-  "park3d/scene/layout.py": "c260514fb7ec81f717ed95dc176a428a1a71e3acacb3aced35856534e1788e03",
-  "park3d/scene/park.py": "706196ea0aaf15a89dc6dde5f10406c3622c558117e8ecd6592d826f3e3f544c",
+  "park3d/scene/layout.py": "03cb8adba7a783b56950a27d8e112d6ad85bf83e79d235ab625d4205ede87a37",
+  "park3d/scene/park.py": "82367ebf67aefa551c0f196089d57e1ce2160003daa02740b86ab6112aa37a01",
   "park3d/scene/plan.py": "18030aa0cfe7a9fdb1dc548745210120c2655e917590e45afa7e52e03cea45c2",
   "park3d/scenery/architecture.py": "6a5bbd704866754c1e070fdbe0777c744b0fe1301cccf7c9c0833adce30511ec",
-  "park3d/scenery/landscape.py": "033f95ee7c080b4dc00fe4b75b9dfe7cfaa025fa68db0e7d9b282edda922398e",
+  "park3d/scenery/landscape.py": "3b3699d366775c6a883f64c0e273e251dccc6810349892c15b8e19bc46c821f6",
   "park3d/scenery/materials.py": "8970f353dd7e9716381f6daf392965b9859f7c4d108454e8b9b965e7b472fba5",
   "park3d/scenery/terrain.py": "9ab8d843bbd8e99903196d3e40c2a23e81a0245cef8c208d070b27c511a69027",
   "requirements.txt": "593e23e7b455f663404ee3d8a3ca134a72bb39727ab4586557f856d84020a11e"
  },
- "revision": "Diseño editable del parque: atracciones, casetas, mobiliario, senderos, plantillas y choques"
+ "revision": "Diseño editable del parque: atracciones, casetas, senderos y personas"
 }

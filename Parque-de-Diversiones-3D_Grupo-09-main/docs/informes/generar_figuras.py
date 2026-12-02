@@ -130,11 +130,11 @@ def crops():
     image.crop(plan[0]).save(FIGURES / 'r_13_plano.png')
     image.crop(plan[2]).save(FIGURES / 'r_13_panel.png')
     open_('14_plano_caseta').crop(plan[2]).save(FIGURES / 'r_14_caseta.png')
-    open_('20_plano_feria').crop(plan[0]).save(FIGURES / 'r_20_plano_feria.png')
-    image = open_('21_plano_choque')
-    image.crop(plan[0]).save(FIGURES / 'r_21_choque_plano.png')
-    image.crop(plan[2]).save(FIGURES / 'r_21_choque_panel.png')
-    open_('22_parque_feria').crop(SCENE).save(FIGURES / 'r_22_parque_feria.png')
+    open_('20_plano_diseno').crop(plan[0]).save(FIGURES / 'r_20_plano_diseno.png')
+    image = open_('21_plano_persona')
+    image.crop(plan[2]).save(FIGURES / 'r_21_persona_panel.png')
+    image.crop(plan[1]).save(FIGURES / 'r_21_persona_vista.png')
+    open_('22_parque_diseno').crop(SCENE).save(FIGURES / 'r_22_parque_diseno.png')
 
 
 def main_screen():

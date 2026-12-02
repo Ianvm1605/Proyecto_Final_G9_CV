@@ -283,16 +283,6 @@
       "detail": ""
     },
     {
-      "name": "Plantillas de diseño válidas y botón Plantilla",
-      "status": "pass",
-      "detail": "['Clásico', 'Feria', 'Jardín']"
-    },
-    {
-      "name": "Guardar y abrir un diseño (JSON) de ida y vuelta",
-      "status": "pass",
-      "detail": "diseño.json"
-    },
-    {
       "name": "Arrastrar la rueda: cabinas, cámara y escena la siguen",
       "status": "pass",
       "detail": "(3.0, -5.0)"
@@ -303,19 +293,19 @@
       "detail": ""
     },
     {
-      "name": "Paleta: agregar casetas, mobiliario y senderos, y quitarlos",
+      "name": "Paleta: agregar y quitar casetas y senderos",
       "status": "pass",
       "detail": ""
+    },
+    {
+      "name": "Personas: agregar, cambiar de sendero y quitar",
+      "status": "pass",
+      "detail": "7"
     },
     {
       "name": "Caseta: girar con M = T·R y cambiar el letrero",
       "status": "pass",
       "detail": "RECUERDOS"
-    },
-    {
-      "name": "Choques: con atracciones, con el riel y fuera del cerco",
-      "status": "pass",
-      "detail": "2"
     },
     {
       "name": "Visitantes recorren los senderos Bézier por longitud de arco",
@@ -378,6 +368,6 @@
       "detail": ""
     }
   ],
-  "passed": 75,
+  "passed": 73,
   "failed": 0
 }

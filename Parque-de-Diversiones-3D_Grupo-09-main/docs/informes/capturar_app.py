@@ -135,22 +135,25 @@ try:
     save('15_parterre_3d')
     park.reset_plan()
 
-    # Diseño editable: plantilla Feria, choque detectado y vista 3D del nuevo diseño
+    # Diseño editable: caseta y sendero nuevos, personas agregadas y vista 3D del resultado
     app._act('plan')
-    park.apply_template(1)
-    r.plan_selection = None
-    save('20_plano_feria')
-    cx, cz = park.layout.carousel
-    index = park.layout.add_kiosk((cx + 1.6, cz - 0.8))
-    r.plan_selection = ('kiosk', index)
-    save('21_plano_choque')
-    park.remove_item('kiosk', index)
+    layout = park.layout
+    kiosk = layout.add_kiosk((14.9, -2.0))
+    park.rotate_item('kiosk', kiosk, -75)
+    path = layout.add_path()
+    layout.paths[path].controls = [(8.2, -6.2), (10.4, -4.6), (11.6, -2.4), (13.6, -2.2)]
+    park.add_visitor(path)
+    park.add_visitor(path)
+    r.plan_selection = ('path_point', path * 4 + 2)
+    save('20_plano_diseno')
+    person = park.add_visitor(path)
+    r.plan_selection = ('visitor', person)
+    save('21_plano_persona')
     r.plan_selection = None
     app._act('park')
-    app._focus(None)
-    settle()
-    save('22_parque_feria')
-    park.apply_template(0)
+    look((11.2, 0.5, -3.8), 0.7, 0.85, 15.0)
+    save('22_parque_diseno')
+    park.reset_layout()
 
     # Ayuda y detalles del escenario
     app._act('help')
