@@ -111,7 +111,8 @@ class BuildEditorMixin(EditorPageMixin):
     def _build_file_buttons(self):
         (x, y, w, _), *_ = self.build_frames()
         right = x + w - 12
-        for action, label in (("build_clear", "Vaciar"), ("build_load", "Cargar"), ("build_save", "Guardar")):
+        for action, label in (("build_example", "Ejemplo"), ("build_clear", "Vaciar"), ("build_load", "Cargar"),
+                              ("build_save", "Guardar")):
             width = self._font(13, "strong").size(label)[0] + 26
             right -= width
             yield action, (right, y + 9, width, 28), label
@@ -177,7 +178,7 @@ class BuildEditorMixin(EditorPageMixin):
     def _build_board(self, park: ParkModel) -> None:
         board, *_ = self.build_frames()
         x, y, w, h = board
-        self._panel(board, "Plano del parque · vista superior")
+        self._panel(board, "Plano del parque · vista superior" if w > 680 else "Plano del parque")
         for action, bounds, label in self._build_file_buttons():
             self.button(bounds, label)
         left, top, px = self.build_grid()
@@ -234,10 +235,11 @@ class BuildEditorMixin(EditorPageMixin):
         if item is None:
             layout = park.layout
             self._panel(rect, "Tu parque")
-            built = sum(1 for item in layout.items if item.kind != "entrance")
+            built = sum(1 for item in layout.items if item.kind not in ("entrance", "path"))
+            paths = layout.count("path")
             rides = [CATALOG[kind].name for kind in ("coaster", "wheel", "carousel") if layout.has(kind)]
             lines = (
-                (f"{built} objetos colocados · {len(layout.occupancy)} m² ocupados", TEXT),
+                (f"{built} objetos · {paths} m de camino · {len(layout.occupancy)} m² ocupados", TEXT),
                 ("Atracciones: " + (", ".join(rides) if rides else "ninguna todavía"), TEXT),
                 ("El cerco azul rodea automáticamente todo lo construido (envolvente convexa de Graham).",
                  TEXT_MUTED),

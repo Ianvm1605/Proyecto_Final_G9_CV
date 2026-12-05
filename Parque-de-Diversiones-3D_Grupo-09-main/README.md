@@ -1,15 +1,15 @@
 # Mirador del Valle — Computación Visual
 
-Aplicación interactiva en Python, Pygame y OpenGL que reúne demostraciones de geometría 2D, modelado 3D y renderizado en un parque de diversiones explorable. El proyecto se organiza para que el código de los algoritmos se pueda estudiar aparte del código que dibuja la escena.
+Simulador 3D de un parque de diversiones en Python, Pygame y OpenGL. El usuario diseña su propio parque en el **Constructor**, lo recorre en 3D, se sube a las atracciones y modifica cada una en su editor. El código de los algoritmos (`park3d/geometry/`) se puede estudiar aparte del código que dibuja la escena.
 
-## Qué puedes explorar
+## Páginas de la aplicación
 
-- **Editor de geometría:** cápsula convexa con Graham, rasterización de líneas y circunferencias, recorte Cohen–Sutherland, curvas Bézier/B-spline/Koch y transformaciones homogéneas.
-- **Matrices 3D:** operaciones 4 × 4 de traslación, rotación, escala y composición aplicadas a un cubo de demostración.
-- **Color:** conversión entre RGB y HSV con muestras visibles.
-- **Parque 3D:** montaña rusa sobre una B-spline editable, rueda panorámica, carrusel, arquitectura, terreno y visitantes animados.
-- **Renderizado:** cámaras orbitales y a bordo, proyección en perspectiva u ortográfica, prueba de profundidad, sombreado plano o suave, luces, sombras, coordenadas UV y texturas.
-- **Mapa del curso:** pantalla con las 16 semanas y la evidencia asociada a cada tema. El mapeo detallado está en [`docs/coverage.md`](docs/coverage.md).
+- **Parque:** recorrido 3D del parque construido. Cámara orbital, vista de cada atracción, subirse a la montaña rusa, a una cabina de la rueda o a un caballo del carrusel, y panel *Vista* (día/noche, perspectiva/ortográfica, texturas, malla, Z-buffer, sombreado).
+- **Constructor:** plano con cuadrícula de 1 m. Se colocan atracciones (una de cada tipo), casetas, fuentes, canteros, árboles, bancos, faroles y caminos. Los objetos no pueden superponerse ni salir del terreno, el cerco se calcula solo y el diseño se guarda en `partidas/mi_parque.json`.
+- **Montaña rusa:** puntos de control de una B-spline cúbica dentro de su lote de 18 × 12 m, perfil de altura y velocidad por conservación de la energía.
+- **Rueda:** radio, cabinas y velocidad; alzado rasterizado (DDA, Bresenham, punto medio) y matrices de cada cabina.
+- **Carrusel:** perfil Bézier del techo (De Casteljau) girado como superficie de revolución, caballos, gajos y colores HSV.
+- **Ayuda:** resumen de los controles.
 
 ## Requisitos
 
@@ -41,63 +41,62 @@ En macOS o Linux, crea el entorno virtual con `python3 -m venv .venv`, actívalo
 
 ## Controles
 
-### Navegación
+### Generales
 
 | Tecla o acción | Resultado |
 |---|---|
 | `P` | Abrir el parque 3D. |
-| `E` | Abrir el editor de geometría. |
-| `A` | Abrir el mapa de semanas del curso. |
-| `H` | Abrir ayuda y diagnóstico gráfico. |
-| `Esc` | Salir del modo inmersivo, bajar de una atracción o cerrar la aplicación. |
+| `E` | Abrir el editor de la atracción elegida. |
+| `H` | Abrir la ayuda. |
+| `Esc` | Salir del modo inmersivo, bajar de una atracción, volver al parque o cerrar la aplicación. |
 
-### Parque 3D
+### Parque
 
 | Tecla o acción | Resultado |
 |---|---|
-| Clic en una atracción o `1`, `2`, `3` | Enfocar montaña rusa, rueda o carrusel. |
-| `C` | Subir a la atracción enfocada o bajar de ella. |
+| `1`, `2`, `3` o botón *Ver* | Enfocar montaña rusa, rueda o carrusel (si están en el parque). |
+| `C` o botón *Subir* | Subir a la atracción enfocada o bajar de ella. |
 | `Tab` | Cambiar de cabina o caballo cuando estás a bordo. |
-| Arrastrar con el ratón | Orbitar la cámara; a bordo, cambiar la dirección de la mirada. |
-| Rueda del ratón | Acercar o alejar la cámara exterior. |
+| Arrastrar con el ratón | Orbitar la cámara; a bordo, mirar alrededor. |
+| Rueda del ratón | Acercar o alejar la cámara. |
 | `Inicio` | Volver a la vista general. |
 | `Espacio` | Pausar o reanudar la simulación. |
-| `−` / `+` | Reducir o aumentar la velocidad de la montaña rusa. |
-| `T` | Alternar entre texturas y color plano. |
-| `L` | Alternar entre iluminación de día y de noche. |
-| `O` | Alternar entre perspectiva y proyección ortográfica. |
-| `M` | Alternar entre sólidos y vista de malla. |
-| `Z` | Activar o desactivar la prueba de profundidad. |
-| `G` | Alternar sombreado suave y plano. |
-| `F11` o `I` | Entrar o salir del modo inmersivo. |
+| `−` / `+` | Cambiar la velocidad de la simulación. |
+| `L` `O` `T` `M` `Z` `G` | Día/noche, proyección, texturas, malla, Z-buffer y sombreado. |
+| `F11` | Pantalla completa. |
 
-### Editor
+### Constructor
 
 | Tecla o acción | Resultado |
 |---|---|
-| `B` | Cambiar entre Plano, Rasterización, Curvas, Matrices 2D, Matrices 3D y Color RGB / HSV. |
-| `X` | Cambiar la operación de transformación de la capa activa. |
-| `V` o `C` | Mostrar u ocultar la demostración de recorte. |
-| `F` | Alternar el suavizado de la línea de cobertura. |
-| Clic en el plano | Añadir un punto a la envolvente convexa cuando está activa la capa Plano. |
-| Arrastrar un punto ámbar | Editar un punto de control del circuito. |
-| `[` / `]` | Bajar o subir la altura del punto seleccionado. |
-| `R` | Restaurar los datos del editor. |
+| Elegir en el *Catálogo* y clic en el plano | Colocar el objeto (silueta verde si cabe, roja si no). |
+| Arrastrar con *Camino* | Pintar camino; clic derecho y arrastrar lo borra. |
+| Arrastrar un objeto | Moverlo; se aplica al soltar solo si cabe. |
+| `R` | Girar 90° el objeto elegido o el que se va a colocar. |
+| `Supr` o clic derecho | Borrar el objeto (la entrada es fija). |
+| `E` | Abrir el editor de la atracción elegida. |
+| `Ctrl+S` / `Ctrl+O` | Guardar o cargar el parque. |
+| *Ejemplo* / *Vaciar* | Cargar el parque de ejemplo o dejar el terreno vacío (piden un segundo clic). |
+| `Esc` | Soltar la herramienta, quitar la selección y volver al parque. |
 
-## Relación con el sílabo
+### Editores de atracciones
 
-| Semanas | Contenido que se puede demostrar |
+| Tecla o acción | Resultado |
 |---|---|
-| 1–2 | Fundamentos gráficos, hardware, objetos 2D y envolvente de Graham. |
-| 3–4 | Rasterización, atributos de primitivas, relleno y antialiasing. |
-| 5–7 | Transformaciones 2D y 3D, cámara y proyecciones. |
-| 8 | Integración del editor y recorte como actividad de enlace. |
-| 9–10 | Curvas, continuidad, Bézier, B-spline, mallas y curvas fractales. |
-| 11–12 | Representación de fronteras y una demostración geométrica de diferencia de perfiles extruidos. |
-| 13–15 | Visibilidad, texturas UV, iluminación, sombreado y color RGB/HSV. |
-| 16 | Recorrido de cierre con las evidencias integradas. |
+| Montaña rusa | Arrastrar un punto; clic sobre el riel agrega uno; clic derecho o `Supr` lo quita; `[` `]` cambian su altura. |
+| Rueda | Botones de radio, cabinas, velocidad y algoritmos de rasterización; clic en una cabina muestra su matriz. |
+| Carrusel | Arrastrar P0–P3 del perfil del techo; la rueda del ratón mueve el parámetro *t*. |
+| `C` | Probar la atracción a bordo (si no está colocada, lleva al Constructor). |
+| `R` | Restaurar los valores de la atracción. |
 
-El cronograma del sílabo adjunto enumera temas en las semanas 1–7 y 9–15; las semanas 8 y 16 de esta tabla son actividades de integración de la aplicación. La cobertura y sus alcances están descritos en [`docs/coverage.md`](docs/coverage.md).
+## Pruebas
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover tests
+.\.venv\Scripts\python.exe docs/informes/validar_funciones.py --project . --output resultados
+```
+
+La primera ejecuta las pruebas del Constructor y del guardado (sin OpenGL); la segunda abre la aplicación oculta y valida las funciones con eventos simulados.
 
 ## Organización del código
 
@@ -105,13 +104,14 @@ El cronograma del sílabo adjunto enumera temas en las semanas 1–7 y 9–15; l
 main.py                       Punto de entrada
 park3d/app.py                 Eventos y coordinación entre modelo y vistas
 park3d/geometry/              Algoritmos geométricos sin dependencias de OpenGL
-park3d/scene/                 Estado, trayectorias y animación del parque
+park3d/scene/                 Estado del parque, distribución del Constructor y guardado
 park3d/rides/                 Geometría y pose de las atracciones
 park3d/scenery/               Terreno, arquitectura y elementos del entorno
-park3d/rendering/             Cámara, interfaz, editor y renderizado OpenGL
+park3d/rendering/             Cámara, interfaz, Constructor, editores y renderizado OpenGL
 park3d/assets.py              Carga de imágenes para texturas OpenGL
 assets/textures/              Texturas distribuidas con el proyecto
-docs/                         Cobertura del sílabo y documentación técnica
+docs/                         Informe y documentación técnica
+tests/                        Pruebas unitarias del Constructor y del guardado
 ```
 
 Consulta [`docs/architecture.md`](docs/architecture.md) para las responsabilidades de cada capa. La carpeta `park3d/geometry/` contiene módulos temáticos; [`algorithms.py`](park3d/geometry/algorithms.py) conserva una fachada para los imports existentes.

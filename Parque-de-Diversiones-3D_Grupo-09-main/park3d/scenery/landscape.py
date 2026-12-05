@@ -113,33 +113,39 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, (0.10, 0.10, 0.08, 1))
         hull = tuple(park.hull)
         self._keyed_list("fence", hull, lambda: self._fences(list(hull)))
-        items = park.layout.key()
-        self._keyed_list("layout", (items, self.day_mode, self.show_texture),
-                         lambda: self._draw_layout(park.layout))
+        # Caminos y objetos van en listas separadas: pintar un camino no recompila los árboles.
+        layout = park.layout
+        paths = [item for item in layout.items if item.kind == "path"]
+        objects = [item for item in layout.items if item.kind not in ("path", "entrance", "coaster", "wheel", "carousel")]
+        self._keyed_list("paths", (tuple(item.cell for item in paths), self.show_texture),
+                         lambda: self._path_tiles(paths))
+        self._keyed_list("objects", (tuple(item.key() for item in objects), self.day_mode, self.show_texture),
+                         lambda: self._draw_objects(objects))
         glPopAttrib()
 
     # ------------------------------------------------------------------ objetos del Constructor
-    def _draw_layout(self, layout) -> None:
-        paths = [item for item in layout.items if item.kind == "path"]
-        if paths:
-            self._path_tiles(paths)
-        for item in layout.items:
-            if item.kind in ("path", "entrance", "coaster", "wheel", "carousel"):
-                continue       # el camino va en una sola pasada; las atracciones se animan aparte
+    def _draw_objects(self, objects) -> None:
+        """Decoración colocada; las atracciones se dibujan aparte porque se animan."""
+        # El estilo depende del orden o de la celda, no del identificador: así una caseta o un
+        # árbol se ve igual después de guardar y cargar el parque.
+        kiosks = gardens = 0
+        for item in objects:
             x, z = item.center()
             if item.kind == "garden":
-                self._garden(item)
+                self._garden(item, gardens)
+                gardens += 1
                 continue
             glPushMatrix()
             glTranslatef(x, 0, z)
             glRotatef(-item.angle, 0, 1, 0)       # misma rotación que R(θ) en el plano (x, z)
             if item.kind == "kiosk":
-                color, label = KIOSK_STYLES[item.ident % len(KIOSK_STYLES)]
+                color, label = KIOSK_STYLES[kiosks % len(KIOSK_STYLES)]
                 self._kiosk(0.0, 0.0, color, label)
+                kiosks += 1
             elif item.kind == "fountain":
                 self._fountain(*FOUNTAIN_SPRAY)
             elif item.kind == "tree":
-                self._orchard_tree(0.0, 0.0, 0.82, item.ident + 20)
+                self._orchard_tree(0.0, 0.0, 0.82, item.column * 31 + item.row * 7)
             elif item.kind == "bench":
                 self._bench(0.0, 0.0, 0.0)
             elif item.kind == "lamp":
@@ -148,6 +154,8 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
 
     def _path_tiles(self, paths) -> None:
         """Baldosas de piedra con un borde oscuro; caminos vecinos se funden en una franja."""
+        if not paths:
+            return
         half = CELL / 2
         glColor3f(0.43, 0.37, 0.29)
         glBegin(GL_QUADS)
@@ -163,7 +171,7 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         glEnd()
         glDisable(GL_TEXTURE_2D)
 
-    def _garden(self, item) -> None:
+    def _garden(self, item, order: int) -> None:
         """Cantero: el octágono local pasa por la matriz del objeto y el relleno scan-line
         lo convierte en baldosas de TILE metros, cada una con una mata de flores."""
         octagon = [item.to_world((GARDEN_RADIUS * cos(tau * (i + 0.5) / 8), GARDEN_RADIUS * sin(tau * (i + 0.5) / 8)))
@@ -171,7 +179,7 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
         for (ax, az), (bx, bz) in zip(octagon, octagon[1:] + octagon[:1]):
             self.tube((ax, 0.06, az), (bx, 0.06, bz), 0.07, IVORY, 6)
         half = TILE * 0.46
-        hue_base = (item.ident * 67) % 360
+        hue_base = (330 + order * 67) % 360
         for index, (x, z) in enumerate(fill_tiles(octagon)):
             hue = (hue_base + 18 * sin(index * 1.3)) % 360
             value = 0.72 + 0.12 * sin(x * 3.1 + z * 1.7)

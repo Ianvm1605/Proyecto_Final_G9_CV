@@ -13,7 +13,7 @@ from park3d.rendering.interface import RIDE_EDITORS
 from park3d.rendering.wheel_editor import RESOLUTIONS
 from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET
 from park3d.scene import ParkModel
-from park3d.scene.layout import CATALOG, inside_grid
+from park3d.scene.layout import CATALOG, example_layout, inside_grid
 from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE, SAVE_PATH
 
 PAGES = ("park", "coaster", "wheel", "carousel", "build", "help")
@@ -56,7 +56,7 @@ class ParkApplication:
         self.drag_control: int | None = None      # punto arrastrado en un editor
         self.build_painting = False                # arrastre con la herramienta Camino
         self.build_erasing = False                 # arrastre con clic derecho: borra caminos
-        self.clear_requested = 0.0                 # Vaciar pide un segundo clic de confirmación
+        self.confirm_pending = ("", 0.0)           # Vaciar y Ejemplo piden un segundo clic
         self.save_path = SAVE_PATH
         self.dragging_camera = False               # órbita del parque o de la vista previa
         self.camera = {**CAMERA_HOME, "target": OVERVIEW_TARGET}
@@ -89,13 +89,9 @@ class ParkApplication:
     def _open(self, page: str) -> None:
         self.view = page
         self._release_drags()
-        if page == "park":
-            selected = self.renderer.selected_ride
-            if selected is not None and not self.park.ride_placed(selected):
-                self.rider_camera = False   # se borró en el Constructor la atracción elegida
-                self._focus(None)
-            elif selected is not None and not self.rider_camera:
-                self._focus(selected)        # pudo moverse: la cámara la vuelve a encuadrar
+        self._drop_missing_ride()
+        if page == "park" and self.renderer.selected_ride is not None and not self.rider_camera:
+            self._focus(self.renderer.selected_ride)   # pudo moverse: la cámara la vuelve a encuadrar
         if page != "park":
             self.renderer.immersive = False
 
@@ -149,6 +145,14 @@ class ParkApplication:
             self._carousel_act(action[4:])
         elif action.startswith("build_"):
             self._build_act(action[6:])
+            self._drop_missing_ride()
+
+    def _drop_missing_ride(self) -> None:
+        """Si se borró la atracción elegida (o en la que se iba a bordo), vuelve a la vista general."""
+        selected = self.renderer.selected_ride
+        if selected is not None and not self.park.ride_placed(selected):
+            self.rider_camera = False
+            self._focus(None)
 
     def _test_ride(self, index: int) -> bool:
         """Probar desde un editor: si la atracción no está colocada, lleva al Constructor."""
@@ -259,15 +263,21 @@ class ParkApplication:
                 return
             renderer.build_selected = None
             self._say("Parque cargado." + (f" Se descartaron {skipped} objetos inválidos." if skipped else ""))
-        elif name == "clear":
-            if monotonic() - self.clear_requested < 4.0:
-                layout.clear()
-                renderer.build_selected = None
-                self.clear_requested = 0.0
-                self._say("Terreno vacío: solo queda la entrada.")
+        elif name in ("clear", "example"):
+            # Reemplazan todo el diseño: el segundo clic (antes de 4 s) confirma.
+            pending, since = self.confirm_pending
+            if pending == name and monotonic() - since < 4.0:
+                if name == "clear":
+                    layout.clear()
+                else:
+                    park.layout = example_layout()
+                renderer.build_selected, renderer.build_drag = None, None
+                self.confirm_pending = ("", 0.0)
+                self._say("Terreno vacío: solo queda la entrada." if name == "clear" else "Parque de ejemplo cargado.")
             else:
-                self.clear_requested = monotonic()
-                self._say("Pulsa Vaciar otra vez para borrar todo el parque.", True)
+                self.confirm_pending = (name, monotonic())
+                label = "Vaciar" if name == "clear" else "Ejemplo"
+                self._say(f"Pulsa {label} otra vez para reemplazar todo el parque.", True)
         elif name == "escape":
             if renderer.build_tool != "select":
                 renderer.build_tool = "select"
@@ -559,6 +569,10 @@ class ParkApplication:
             self._handle_motion(event)
         elif event.type == pygame.MOUSEWHEEL:
             self._handle_wheel(event)
+        if self.view == "build":
+            self._drop_missing_ride()              # el Constructor pudo borrar o reemplazar atracciones
+        if event.type == pygame.WINDOWLEAVE:
+            self.renderer.build_mouse = None       # sin cursor no hay fantasma en el plano
 
     # ------------------------------------------------------------------ ciclo
     def _update_camera(self, seconds: float) -> None:
