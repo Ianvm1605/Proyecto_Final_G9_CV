@@ -222,3 +222,6 @@ Thumbs.db
 Desktop.ini
 # Streamlit
 .streamlit/secrets.toml
+
+# Parques guardados por el usuario
+partidas/

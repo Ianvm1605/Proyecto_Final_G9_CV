@@ -5,9 +5,11 @@ from __future__ import annotations
 from bisect import bisect_right
 from dataclasses import dataclass, field
 from itertools import accumulate
-from math import atan2, ceil, dist, hypot, pi, sqrt, tau
+from math import atan2, ceil, dist, hypot, isfinite, pi, sqrt, tau
+from pathlib import Path
 
 from park3d.geometry.algorithms import sample_bspline
+from park3d.scene.layout import Layout, read_json, write_json
 from park3d.scene.plan import (
     DEFAULT_FENCE, MIN_FENCE_POSTS, PLAN_LIMIT_X, PLAN_LIMIT_Z, ZONE_SCALE_RANGE, Zone, default_zones,
     fence_hull,
@@ -45,6 +47,8 @@ BRAKE_DECELERATION = 2.6  # m/s² de los frenos antes del andén
 LAUNCH_ACCELERATION = 1.2  # m/s² al salir del andén hacia la cadena
 DEFAULT_TIME_SCALE = 1.0
 MIN_TIME_SCALE, MAX_TIME_SCALE = 0.25, 3.0
+SAVE_VERSION = 1
+SAVE_PATH = Path(__file__).resolve().parents[2] / "partidas" / "mi_parque.json"
 
 
 def _segment_distance(point, start, end) -> float:
@@ -64,6 +68,7 @@ class ParkModel:
     )
     fence_posts: list[tuple[float, float]] = field(default_factory=lambda: list(DEFAULT_FENCE))
     zones: list[Zone] = field(default_factory=default_zones)
+    layout: Layout = field(default_factory=Layout)
     ride_progress: float = 0.95
     time_scale: float = DEFAULT_TIME_SCALE
     wheel_angle: float = 0.0
@@ -355,3 +360,68 @@ class ParkModel:
 
     def plan_key(self) -> tuple:
         return (tuple(self.hull), tuple(zone.key() for zone in self.zones))
+
+    # ------------------------------------------------------------------ archivo
+    def to_dict(self) -> dict:
+        return {
+            "version": SAVE_VERSION,
+            "layout": self.layout.to_dict(),
+            "coaster": [[round(x, 3), round(z, 3), round(y, 3)]
+                        for (x, z), y in zip(self.control_points, self.track_heights)],
+            "wheel": {"radius": self.wheel_radius, "gondolas": self.wheel_gondolas, "speed": self.wheel_speed},
+            "carousel": {"horses": self.carousel_horses, "speed": self.carousel_speed,
+                         "sectors": self.carousel_sectors,
+                         "profile": [list(point) for point in self.canopy_profile],
+                         "colors": [list(color) for color in self.canopy_colors]},
+        }
+
+    def save(self, path: Path = SAVE_PATH) -> None:
+        write_json(path, self.to_dict())
+
+    def load(self, path: Path = SAVE_PATH) -> int:
+        return self.load_dict(read_json(path))
+
+    def load_dict(self, data: dict) -> int:
+        """Aplica un diseño guardado. Si el archivo está dañado lanza ValueError sin tocar el parque;
+        los objetos que no caben se descartan y se devuelve cuántos fueron."""
+        def numbers(values, size):
+            if not isinstance(values, (list, tuple)) or len(values) != size:
+                raise ValueError("Dato numérico con forma incorrecta.")
+            result = [float(value) for value in values]
+            if not all(isfinite(value) for value in result):
+                raise ValueError("Dato numérico no finito.")
+            return result
+
+        if not isinstance(data, dict) or data.get("version") != SAVE_VERSION:
+            raise ValueError("El archivo no es un parque guardado compatible.")
+        try:
+            track = [numbers(point, 3) for point in data["coaster"]]
+            wheel, carousel = data["wheel"], data["carousel"]
+            wheel_values = numbers([wheel["radius"], wheel["gondolas"], wheel["speed"]], 3)
+            carousel_values = numbers([carousel["horses"], carousel["speed"], carousel["sectors"]], 3)
+            profile = [numbers(point, 2) for point in carousel["profile"]]
+            colors = [numbers(color, 3) for color in carousel["colors"]]
+        except (KeyError, TypeError) as error:
+            raise ValueError("Falta información en el archivo.") from error
+        if not MIN_CONTROL_POINTS <= len(track) <= MAX_CONTROL_POINTS:
+            raise ValueError("La montaña rusa guardada tiene un número de puntos inválido.")
+        if len(profile) != len(CANOPY_PROFILE) or len(colors) != len(CANOPY_COLORS):
+            raise ValueError("El techo del carrusel guardado es inválido.")
+        layout = Layout()
+        skipped = layout.load_dict(data.get("layout"))
+
+        # Todo se validó: recién ahora se modifica el modelo.
+        self.layout = layout
+        limit = TRACK_EDIT_LIMIT
+        self.control_points = [(max(-limit, min(limit, x)), max(-limit, min(limit, z))) for x, z, _ in track]
+        self.track_heights = [max(MIN_CONTROL_HEIGHT, min(MAX_CONTROL_HEIGHT, y)) for _, _, y in track]
+        self.rebuild_track()
+        self.ride_progress = self.station_progress
+        radius, gondolas, speed = wheel_values
+        self.set_wheel(radius, round(gondolas), speed)
+        horses, speed, sectors = carousel_values
+        self.set_carousel(round(horses), speed, round(sectors))
+        for index, point in enumerate(profile):
+            self.move_canopy_point(index, tuple(point))
+        self.canopy_colors = [(hue % 360, max(0.0, min(1.0, s)), max(0.0, min(1.0, v))) for hue, s, v in colors]
+        return skipped
