@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from math import cos, sin, tau
+from math import cos, radians, sin, tau
 
 from OpenGL.GL import (
     GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, GL_DEPTH_TEST, GL_FILL, GL_FRONT_AND_BACK, GL_LINE_SMOOTH,
     GL_LINE_STRIP, GL_MODELVIEW, GL_PROJECTION, GL_SCISSOR_TEST, GL_SMOOTH, GL_STENCIL_BUFFER_BIT,
-    GL_TRIANGLE_FAN, glBegin, glCallList, glClear, glColor4f, glDisable, glEnable, glEnd, glLineWidth,
+    GL_TRIANGLE_FAN, glBegin, glClear, glColor4f, glDisable, glEnable, glEnd, glLineWidth,
     glLoadIdentity, glMatrixMode, glPolygonMode, glScissor, glShadeModel, glVertex2f, glViewport,
 )
 from OpenGL.GLU import gluLookAt, gluPerspective
@@ -91,8 +91,12 @@ class EditorPageMixin:
             line_y = self.text_wrapped(body, x + 18 + label_w, line_y, w - 36 - label_w, 13, TEXT, 18, 3) + 7
 
     # ------------------------------------------------------------------ vista previa 3D
-    def _preview_scene(self, park, target, camera, draw_rides, frames=None) -> tuple:
-        """Dibuja el parque en el recuadro de vista previa con una cámara orbital propia."""
+    def _preview_scene(self, park, target, camera, draw_rides, frames=None, layout=True) -> tuple:
+        """Dibuja el parque en el recuadro de vista previa con una cámara orbital propia.
+
+        Con layout=False solo se dibuja el terreno: sirve para mostrar una atracción que
+        todavía no está colocada en el parque.
+        """
         _, (x, y, w, h), *_ = frames or self.editor_frames()
         sx = self.physical_size[0] / self.width
         sy = self.physical_size[1] / self.height
@@ -115,15 +119,29 @@ class EditorPageMixin:
         glShadeModel(GL_SMOOTH)
         self._sky(eye)
         glEnable(GL_DEPTH_TEST)
-        self._light_scene()
-        key = (self.day_mode, self.show_texture)
-        if key not in self._landscape_lists:
-            self._landscape_lists[key] = self._compile(self.draw_landscape)
-        glCallList(self._landscape_lists[key])
-        self.draw_plan_features(park)
+        self._light_scene(park)
+        self.draw_scenery(park, layout)
         draw_rides()
         glViewport(0, 0, *self.physical_size)
         return eye
+
+    def _ride_preview(self, park, index, local_target, camera, frames, extra=None, draft=False) -> None:
+        """Vista previa de una atracción: la cámara sigue su posición y giro en el parque.
+
+        Si la atracción no está colocada se muestra sola, en el origen, sobre el terreno vacío.
+        """
+        _, _, angle = park.ride_frame(index)
+        view = dict(camera)
+        view["yaw"] -= radians(angle)
+
+        placed = park.ride_placed(index)
+
+        def rides():
+            self.draw_rides(park, unplaced=index, draft=draft, only=not placed)
+            if extra:
+                extra()
+
+        self._preview_scene(park, park.ride_to_world(index, local_target), view, rides, frames, layout=placed)
 
     def _round_corners(self, rect, radius=RADIUS) -> None:
         """Recorta las esquinas de la vista 3D pintando el fondo de la página encima."""

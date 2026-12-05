@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import ceil, cos, hypot, sin, tau
+from math import ceil, hypot
 from typing import TYPE_CHECKING
 
 from OpenGL.GL import GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, glClear
@@ -13,21 +13,16 @@ from park3d.rendering.theme import (
     BLUE, BLUE_DARK, BORDER, CORAL, NAVY, ON_DARK, ORANGE, ORANGE_DARK, ORANGE_SOFT, OVERLAY, RED, SURFACE,
     SURFACE_ALT, TEXT, TEXT_FAINT, TEXT_MUTED,
 )
-from park3d.rides.seats import CAROUSEL_CENTER, WHEEL_CENTER
-from park3d.scene.park import MAX_CONTROL_HEIGHT, MIN_CONTROL_HEIGHT
+from park3d.scene.layout import CATALOG
+from park3d.scene.park import MAX_CONTROL_HEIGHT, MIN_CONTROL_HEIGHT, TRACK_LIMIT_X, TRACK_LIMIT_Z
 
 if TYPE_CHECKING:
     from park3d.scene.park import ParkModel
 
-BOARD_EXTENT = 20.0          # la planta muestra X y Z en [−20, 20] m
+BOARD_EXTENT = 10.0          # la planta muestra X y Z locales en [−10, 10] m
+LOT_HALF = (CATALOG["coaster"].width / 2, CATALOG["coaster"].depth / 2)
 GRID_MINOR = (0.905, 0.930, 0.957, 1)
 GRID_MAJOR = (0.812, 0.851, 0.898, 1)
-# Hitos del parque que sirven de referencia al trazar el circuito.
-LANDMARKS = (
-    ("Rueda", (WHEEL_CENTER[0], WHEEL_CENTER[2]), 2.8),
-    ("Carrusel", (CAROUSEL_CENTER[0], CAROUSEL_CENTER[2]), 1.9),
-    ("Entrada", (0.0, 13.0), 0.8),
-)
 THEORY = (
     ("Curva", "B-spline cúbica cerrada: cada tramo depende solo de 4 puntos de control "
               "(control local) y la curvatura no salta (continuidad C²)."),
@@ -48,7 +43,7 @@ class CoasterEditorMixin(EditorPageMixin):
 
     coaster_selected: int | None = None
     coaster_draft = False
-    coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
+    coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 30.0}
 
     # ------------------------------------------------------------------ distribución
     def coaster_square(self):
@@ -112,8 +107,8 @@ class CoasterEditorMixin(EditorPageMixin):
     def _coaster_grid(self) -> None:
         left, top, side = self.coaster_square()
         self.rect(left, top, side, side, SURFACE_ALT)
-        for value in range(-20, 21, 2):
-            major = value % 10 == 0
+        for value in range(-10, 11):
+            major = value % 5 == 0
             color = GRID_MAJOR if major else GRID_MINOR
             x, _ = self.coaster_to_screen((value, 0))
             _, y = self.coaster_to_screen((0, value))
@@ -127,12 +122,17 @@ class CoasterEditorMixin(EditorPageMixin):
         self.text("Z (m)", left - 40, top - 20, 11, TEXT_MUTED)
 
     def _coaster_landmarks(self) -> None:
-        scale = 1 / self.coaster_meters_per_pixel()
-        for name, center, radius in LANDMARKS:
-            x, y = self.coaster_to_screen(center)
-            ring = [(x + radius * scale * cos(tau * i / 36), y + radius * scale * sin(tau * i / 36)) for i in range(36)]
-            self.line2(ring, (0.55, 0.63, 0.72, 0.8), 1.2, closed=True)
-            self.text(name, x - self._font(11).size(name)[0] / 2, y - 7, 11, TEXT_FAINT)
+        """Lote que ocupa la montaña rusa en el Constructor y zona donde caben los puntos."""
+        half_x, half_z = LOT_HALF
+        lot = [self.coaster_to_screen(point) for point in
+               ((-half_x, -half_z), (half_x, -half_z), (half_x, half_z), (-half_x, half_z))]
+        self.line2(lot, (0.40, 0.50, 0.62, 0.9), 1.6, closed=True)
+        limit = [self.coaster_to_screen(point) for point in
+                 ((-TRACK_LIMIT_X, -TRACK_LIMIT_Z), (TRACK_LIMIT_X, -TRACK_LIMIT_Z),
+                  (TRACK_LIMIT_X, TRACK_LIMIT_Z), (-TRACK_LIMIT_X, TRACK_LIMIT_Z))]
+        self.line2(limit, (0.55, 0.63, 0.72, 0.6), 1.0, closed=True)
+        x, y = lot[3]
+        self.text(f"Lote {2 * half_x:.0f} × {2 * half_z:.0f} m", x + 4, y - 18, 11, TEXT_FAINT)
 
     def _coaster_plan(self, park: ParkModel) -> None:
         self._coaster_landmarks()
@@ -286,12 +286,8 @@ class CoasterEditorMixin(EditorPageMixin):
         zs = [point[2] for point in park.track_3d]
         target = ((min(xs) + max(xs)) / 2, 2.5, (min(zs) + max(zs)) / 2)
 
-        def rides():
-            self.draw_coaster(park, draft=self.coaster_draft)
-            self.draw_wheel(park)
-            self.draw_carousel(park)
-
-        self._preview_scene(park, target, self.coaster_preview_camera, rides)
+        self._ride_preview(park, 0, target, self.coaster_preview_camera, self.editor_frames(),
+                           draft=self.coaster_draft)
         self._overlay_begin()
         _, height, _ = park.track_position(park.ride_progress)
         speed = park.current_speed

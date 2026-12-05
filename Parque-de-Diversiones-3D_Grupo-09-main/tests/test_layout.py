@@ -10,7 +10,8 @@ from pathlib import Path
 from park3d.scene.layout import (
     CATALOG, COLUMNS, ENTRANCE_CELL, ROWS, Layout, cell_center, footprint_cells, world_to_cell,
 )
-from park3d.scene.park import ParkModel
+from park3d.scene.layout import example_layout
+from park3d.scene.park import TRACK_LIMIT_X, TRACK_LIMIT_Z, ParkModel
 
 
 class GridTests(unittest.TestCase):
@@ -162,6 +163,57 @@ class SaveTests(unittest.TestCase):
         self.assertEqual(park.layout.count("kiosk"), 1)
         self.assertEqual(park.wheel_radius, 3.4)
         json.dumps(park.to_dict())
+
+
+class PlacedRideTests(unittest.TestCase):
+    def test_example_park(self):
+        layout = example_layout()
+        self.assertTrue(all(layout.has(kind) for kind in ("coaster", "wheel", "carousel", "entrance")))
+        expected = {cell: item.ident for item in layout.items for cell in item.cells()}
+        self.assertEqual(layout.occupancy, expected)
+
+    def test_default_track_fits_lot_and_completes(self):
+        park = ParkModel()
+        self.assertEqual(park.stall_indices, [])
+        half_x, half_z = CATALOG["coaster"].width / 2, CATALOG["coaster"].depth / 2
+        for x, _, z in park.track_3d:
+            self.assertLess(abs(x), half_x - 1.0)
+            self.assertLess(abs(z), half_z - 1.0)
+
+    def test_track_points_are_clamped_to_lot(self):
+        park = ParkModel()
+        park.move_control_point(0, (50.0, -50.0))
+        self.assertEqual(park.control_points[0], (TRACK_LIMIT_X, -TRACK_LIMIT_Z))
+        index = park.insert_control_point((-99.0, 99.0))
+        self.assertEqual(park.control_points[index], (-TRACK_LIMIT_X, TRACK_LIMIT_Z))
+        # La B-spline queda dentro de la envolvente convexa de sus puntos de control.
+        for x, _, z in park.track_3d:
+            self.assertLessEqual(abs(x), TRACK_LIMIT_X + 1e-9)
+            self.assertLessEqual(abs(z), TRACK_LIMIT_Z + 1e-9)
+
+    def test_ride_to_world_follows_item(self):
+        park = ParkModel()
+        park.layout = Layout()
+        wheel = park.layout.add("wheel", (10, 10))
+        cx, cz = wheel.center()
+        self.assertEqual(park.ride_to_world(1, (0.0, 2.0, 0.0)), (cx, 2.0, cz))
+        self.assertTrue(park.layout.rotate(wheel.ident))
+        x, y, z = park.ride_to_world(1, (1.0, 3.0, 0.0))
+        cx, cz = wheel.center()
+        self.assertAlmostEqual(x, cx)
+        self.assertAlmostEqual(z, cz + 1.0)
+        self.assertEqual(y, 3.0)
+
+    def test_unplaced_ride(self):
+        park = ParkModel()
+        park.layout.remove(park.ride_item("carousel").ident)
+        self.assertFalse(park.ride_placed(2))
+        self.assertEqual(park.ride_frame(2), (0.0, 0.0, 0.0))
+        self.assertEqual(park.ride_to_world(2, (1.0, 2.0, 3.0)), (1.0, 2.0, 3.0))
+
+    def test_fence_opens_at_gate(self):
+        hull = ParkModel().hull
+        self.assertTrue(any(abs(z - 13.04) < 1e-9 for _, z in hull))
 
 
 if __name__ == "__main__":

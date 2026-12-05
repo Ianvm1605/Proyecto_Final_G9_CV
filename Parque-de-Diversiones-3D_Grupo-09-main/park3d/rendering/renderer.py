@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import acos, atan2, cos, degrees, dist, hypot, pi, sin, tau
+from math import acos, atan2, cos, degrees, dist, hypot, pi, radians, sin, tau
 from random import Random
 
 import pygame
@@ -21,11 +21,12 @@ from park3d.scenery.landscape import LandscapeMixin
 
 
 CAMERA_HOME = {"yaw": 0.62, "pitch": 0.48, "distance": 43.5}
-OVERVIEW_TARGET = (1.4, 2.0, -1.4)
+OVERVIEW_TARGET = (0.0, 2.0, -3.0)
+# Vista de cada atracción en sus coordenadas locales: (objetivo, yaw, pitch, distancia).
 RIDE_VIEWS = (
-    ((1.2, 2.1, -1.4), 0.59, 0.47, 37.5),
-    ((7.0, 3.9, -7.0), 0.82, 0.24, 16.5),
-    ((-7.1, 1.8, 5.5), 0.45, 0.26, 12.5),
+    ((0.0, 2.1, 0.0), 0.59, 0.47, 25.0),
+    ((0.0, 3.9, 0.0), 0.82, 0.24, 16.5),
+    ((0.0, 1.8, 0.0), 0.45, 0.26, 12.5),
 )
 DAY_HAZE = (0.76, 0.84, 0.84)
 NIGHT_HAZE = (0.16, 0.22, 0.35)
@@ -45,7 +46,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         self.immersive = False
         self.onboard_seats = [0, 2, 0]
         self.onboard_yaw = self.onboard_pitch = 0.0
-        self.coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
+        self.coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 30.0}
         self.wheel_preview_camera = {"yaw": 0.15, "pitch": 0.30, "distance": 13.5}
         self.carousel_preview_camera = {"yaw": 2.4, "pitch": 0.30, "distance": 8.5}
         self.build_preview_camera = {"yaw": 0.62, "pitch": 0.62, "distance": 50.0}
@@ -344,7 +345,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         glDepthMask(GL_TRUE)
         glEnable(GL_CULL_FACE)
 
-    def _light_scene(self):
+    def _light_scene(self, park=None):
         glEnable(GL_LIGHTING)
         glEnable(GL_COLOR_MATERIAL)
         glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
@@ -356,7 +357,15 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         glEnable(GL_LIGHT1)
         glLightfv(GL_LIGHT1, GL_POSITION, (0.72, 0.55, -0.41, 0))
         glLightfv(GL_LIGHT1, GL_DIFFUSE, (0.20, 0.26, 0.33, 1) if self.day_mode else (0.14, 0.24, 0.40, 1))
-        for light, x, z in ((GL_LIGHT2, 0, 8), (GL_LIGHT3, 7.2, -7), (GL_LIGHT4, -7, 5.5)):
+        # De noche se encienden luces puntuales en la entrada y en las atracciones colocadas.
+        spots = [(0.0, 10.0)] + ([] if park is None else
+                                 [park.ride_frame(index)[:2] for index in range(3) if park.ride_placed(index)])
+        spots += [None] * (3 - len(spots))
+        for light, spot in zip((GL_LIGHT2, GL_LIGHT3, GL_LIGHT4), spots[:3]):
+            if spot is None:
+                glDisable(light)
+                continue
+            x, z = spot
             if self.day_mode:
                 glDisable(light)
                 continue
@@ -392,6 +401,32 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         self.onboard_seats[index] = (self.onboard_seat(park) + 1) % self.seat_count(park)
         self.reset_onboard_look()
 
+    # ------------------------------------------------------------------ atracciones colocadas
+    def draw_rides(self, park, unplaced=None, draft=False, only=False) -> None:
+        """Dibuja cada atracción colocada con su matriz T(centro) · R(θ).
+
+        `unplaced` (índice) dibuja además esa atracción en el origen aunque no esté en el
+        parque, y `only` deja solo esa: lo usan las vistas previas de los editores.
+        """
+        drawers = (lambda: self.draw_coaster(park, draft=draft), lambda: self.draw_wheel(park),
+                   lambda: self.draw_carousel(park))
+        for index, draw in enumerate(drawers):
+            if (only and index != unplaced) or (not park.ride_placed(index) and index != unplaced):
+                continue
+            x, z, angle = park.ride_frame(index)
+            glPushMatrix()
+            glTranslatef(x, 0, z)
+            # glRotatef gira en sentido contrario a la rotación 2D del plano (x, z).
+            glRotatef(-angle, 0, 1, 0)
+            draw()
+            glPopMatrix()
+
+    def ride_view(self, park, index):
+        """Cámara orbital que mira la atracción donde el usuario la colocó."""
+        target, yaw, pitch, distance = RIDE_VIEWS[index]
+        _, _, angle = park.ride_frame(index)
+        return park.ride_to_world(index, target), yaw - radians(angle), pitch, distance
+
     def onboard_view(self, park):
         """Devuelve ojo, objetivo y campo visual en la pose del asiento actual."""
         ride = self.onboard_ride
@@ -417,7 +452,9 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         heading += self.onboard_yaw
         pitch = max(-1.34, min(1.34, pitch + self.onboard_pitch))
         dx, dy, dz = sin(heading) * cos(pitch), sin(pitch), cos(heading) * cos(pitch)
-        return eye, (eye[0] + dx, eye[1] + dy, eye[2] + dz), fov
+        # Ojo y objetivo se calculan en coordenadas locales y se llevan al parque con la matriz.
+        target = park.ride_to_world(ride, (eye[0] + dx, eye[1] + dy, eye[2] + dz))
+        return park.ride_to_world(ride, eye), target, fov
 
     def _begin_scene(self, park, camera, rider_camera):
         width_px, height_px = self.physical_size
@@ -463,22 +500,15 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
             glEnable(GL_DEPTH_TEST)
         glShadeModel(GL_SMOOTH if self.smooth_shading else GL_FLAT)
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE if self.wireframe else GL_FILL)
-        self._light_scene()
+        self._light_scene(park)
 
     def render_park(self, park, camera, rider_camera):
         self._begin_scene(park, camera, rider_camera)
-        key = (self.day_mode, self.show_texture)
-        if key not in self._landscape_lists:
-            self._landscape_lists[key] = self._compile(self.draw_landscape)
-        glCallList(self._landscape_lists[key])
-        self.draw_plan_features(park)
-        self.draw_coaster(park)
-        self.draw_wheel(park)
-        self.draw_carousel(park)
+        self.draw_scenery(park)
+        self.draw_rides(park)
         if self.day_mode and self.depth_test and self.stencil_available and not self.wireframe:
             self._ride_shadows(park)
-        self.draw_water(park.fountain_phase)
-        self.draw_visitors(park.elapsed)
+        self.draw_water(park)
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)
         glViewport(0, 0, *self.physical_size)
         if not self.immersive:
@@ -498,9 +528,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         glPushMatrix()
         glMultMatrixf((1, 0, 0, 0, 0.44 / 0.83, 0, -0.46 / 0.83, 0,
                        0, 0, 1, 0, 0, plane, 0, 1))
-        self.draw_coaster(park)
-        self.draw_wheel(park)
-        self.draw_carousel(park)
+        self.draw_rides(park)
         glPopMatrix()
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE)
         glStencilFunc(GL_EQUAL, 1, 1)

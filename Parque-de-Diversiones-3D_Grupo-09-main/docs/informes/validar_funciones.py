@@ -34,7 +34,8 @@ from park3d.rides.carousel import canopy_height_at
 from park3d.rides.seats import (CANOPY_COLORS, CANOPY_PROFILE, CAROUSEL_RING, gondola_matrix, spoke_matrix,
                                 wheel_gondola_anchor)
 from park3d.scene.park import ParkModel
-from park3d.scene.plan import DEFAULT_FENCE, TILE, clip_zone, fill_tiles, zone_report
+from park3d.scene.layout import example_layout
+from park3d.scene.plan import TILE, fill_tiles
 from park3d.scenery import architecture
 
 OUT = args.output.resolve()
@@ -355,7 +356,7 @@ def coaster_height():
     key(pygame.K_LEFTBRACKET)
     park.move_control_height(0, 999)
     park.move_control_point(0, (500, -500))
-    check(park.track_heights[0] == 8.3 and park.control_points[0] == (18.5, -18.5))
+    check(park.track_heights[0] == 8.3 and park.control_points[0] == (8.0, -5.0))
     park.reset_track()
 
 
@@ -367,7 +368,7 @@ def coaster_buttons():
     park.move_control_height(3, 2.0)
     buttons = {action: bounds for action, _, _, bounds in r._coaster_buttons()}
     press(center(buttons['reset_track']))
-    check(park.track_heights[3] == 8.0)
+    check(park.track_heights[3] == 7.3)
     press(center(buttons['test']))
     check(app.view == 'park' and app.rider_camera and r.onboard_ride == 0)
     draw()
@@ -414,8 +415,8 @@ test('Velocidad por conservación de la energía con rozamiento', energy)
 
 def stall():
     model = ParkModel()
-    for i in (16, 17, 18):
-        model.move_control_height(i, 7.6)
+    for i in (11, 12, 13):
+        model.move_control_height(i, 7.0)
     check(len(model.stall_indices) == 1 and min(model.track_speeds) >= 1.2)
     return model.stall_indices
 
@@ -447,7 +448,7 @@ def wheel_matrices():
     from math import radians, tau
     for angle, index in ((0, 0), (37, 5), (200, 11)):
         theta = radians(angle) + index * tau / 12
-        expected = (7 + 2.62 * math.cos(theta), 3.65 + 2.62 * math.sin(theta), -7 + 0.32)
+        expected = (2.62 * math.cos(theta), 3.65 + 2.62 * math.sin(theta), 0.32)   # coordenadas locales
         check(math.dist(wheel_gondola_anchor(angle, index), expected) < 1e-9)
         cabin = gondola_matrix(angle, index)
         check(all(abs(cabin[i][j] - (i == j)) < 1e-12 for i in range(3) for j in range(3)))
@@ -580,81 +581,142 @@ def carousel_test():
 
 test('Probar caballo y restauración del carrusel', carousel_test)
 
-# ---------------------------------------------------------------- editor del plano
+# ---------------------------------------------------------------- constructor del parque
 
 
-def plan_fence():
-    app._act('plan')
-    park.reset_plan()
-    hull_before = list(park.hull)
-    spot = r.plan_to_screen((0.0, -6.0))
-    press(spot)
-    release(spot)
-    check(len(park.fence_posts) == len(DEFAULT_FENCE) + 1 and park.hull == hull_before)
-    post = r.plan_to_screen(park.fence_posts[5])
-    drag(post, (post[0] + 25, post[1]))
-    check(park.hull != hull_before)
-    key(pygame.K_DELETE)
-    check(len(park.fence_posts) == len(DEFAULT_FENCE))
-    press(r.plan_to_screen(park.fence_posts[0]), button=3)
-    check(len(park.fence_posts) == len(DEFAULT_FENCE) - 1)
+def build_cell(cell):
+    x, y, w, h = r._cells_rect(cell, (1, 1))
+    return x + w / 2, y + h / 2
+
+
+def build_tool(tool):
+    bounds = {name: rect for name, rect, _ in r._build_tool_buttons()}[tool]
+    press(center(bounds))
+    release(center(bounds))
+
+
+def build_rules():
+    app._act('build')
+    park.layout.clear()
+    build_tool('kiosk')
+    press(build_cell((5, 5)))
+    kiosk = park.layout.first('kiosk')
+    check(kiosk is not None and (5, 5) in kiosk.cells())
+    press(build_cell((5, 5)))
+    check(park.layout.count('kiosk') == 1 and r.build_message[1], 'Debe rechazar la superposición')
+    press(build_cell((0, 0)))
+    check(park.layout.count('kiosk') == 1 and r.build_message[1], 'Debe rechazar salir del terreno')
+    build_tool('carousel')
+    press(build_cell((20, 10)))
+    check(park.layout.has('carousel') and r.build_tool == 'select')
+    build_tool('carousel')
+    check(r.build_tool == 'select' and r.build_message[1], 'Solo un carrusel')
+    occupancy = {cell: item.ident for item in park.layout.items for cell in item.cells()}
+    check(park.layout.occupancy == occupancy)
     draw()
+    return f'{len(park.layout.items)} objetos, {len(park.layout.occupancy)} celdas ocupadas'
+
+
+test('Constructor: colocar, choques, límites y atracción única', build_rules)
+
+
+def build_edit():
+    app._act('build')
+    carousel = park.layout.first('carousel')
+    start = carousel.cell
+    drag(build_cell(start), build_cell((start[0] + 4, start[1])))
+    check(carousel.cell == (start[0] + 4, start[1]), 'Arrastrar mueve el objeto')
+    kiosk = park.layout.first('kiosk')
+    drag(build_cell(carousel.cell), build_cell(kiosk.cell))
+    check(carousel.cell == (start[0] + 4, start[1]) and r.build_message[1], 'No se mueve sobre otro objeto')
+    press(build_cell(carousel.cell))
+    release(build_cell(carousel.cell))
     key(pygame.K_r)
-    check(park.fence_posts == list(DEFAULT_FENCE))
-
-
-test('Cerco: poste interior sin efecto, mover, quitar y restaurar', plan_fence)
-
-
-def plan_zones():
-    app._act('plan')
-    park.reset_plan()
-    zone = park.zones[0]
-    start = r.plan_to_screen((zone.x, zone.z))
-    end = (start[0] + 40, start[1] - 20)
-    drag(start, end)
-    check(r.plan_selection == ('zone', 0) and abs(zone.x - r.plan_to_world(end)[0]) < 0.05)
-    key(pygame.K_RIGHTBRACKET)
-    key(pygame.K_EQUALS)
-    check(abs(zone.angle - 15) < 1e-9 and abs(zone.scale - 1.1) < 1e-9)
-    controls = {name: bounds for name, bounds, _ in r._plan_controls(park)}
-    press(center(controls['plan_zone_reset']))
-    check((zone.x, zone.z, zone.angle, zone.scale) == zone.home)
+    check(carousel.rotation == 1)
+    x, z = carousel.to_world((1.0, 0.0))
+    cx, cz = carousel.center()
+    check(abs(x - cx) < 1e-9 and abs(z - cz - 1.0) < 1e-9, 'M = T · R gira 90° en el plano')
+    key(pygame.K_DELETE)
+    check(not park.layout.has('carousel'))
+    entrance = park.layout.first('entrance')
+    press(build_cell(entrance.cell))
+    key(pygame.K_DELETE)
+    check(park.layout.has('entrance'), 'La entrada es fija')
+    hull = park.hull
+    check(any(abs(z - 13.04) < 1e-9 for _, z in hull), 'El cerco llega a la portada')
     draw()
 
 
-test('Parterre: trasladar, girar, escalar y restaurar', plan_zones)
+test('Constructor: mover, girar con su matriz, borrar y cerco automático', build_edit)
 
 
-def plan_clip_fill():
-    model = ParkModel()
-    reports = [zone_report(zone, model.hull) for zone in model.zones]
-    for report in reports:
-        check(0 < report['kept'] < report['area'])
-        check(all(clipping.sutherland_hodgman([p], model.hull) is not None for p in report['tiles'][:1]))
-    zone = model.zones[2]
-    clipped = clip_zone(zone, model.hull)
-    check(all(z >= -18.4 - 1e-9 for _, z in clipped))
-    check(all(abs(x / TILE - round(x / TILE)) < 1e-9 for x, _ in fill_tiles(clipped)))
-    return [(round(rep['area'], 1), round(rep['kept'], 1), len(rep['tiles'])) for rep in reports]
+def build_garden():
+    layout = park.layout
+    layout.clear()
+    garden = layout.add('garden', (10, 10), 1)
+    octagon = [garden.to_world((1.32 * math.cos(math.tau * (i + 0.5) / 8), 1.32 * math.sin(math.tau * (i + 0.5) / 8)))
+               for i in range(8)]
+    tiles = fill_tiles(octagon)
+    check(len(tiles) > 0)
+    check(all(abs(x / TILE - round(x / TILE)) < 1e-9 for x, _ in tiles))
+    x0, z0 = garden.corners()[0]
+    check(all(x0 <= x <= x0 + 3 and z0 <= z <= z0 + 3 for x, z in tiles), 'Las baldosas quedan en su lote')
+    draw()
+    return f'{len(tiles)} baldosas'
 
 
-test('Parterres recortados contra el cerco y rellenados por baldosas', plan_clip_fill)
+test('Cantero: octágono transformado y relleno scan-line', build_garden)
 
 
-def plan_kiosk():
-    app._act('plan')
-    x, z, _, _ = architecture.KIOSKS[0]
-    press(r.plan_to_screen((x, z)))
-    check(r.plan_selection == ('kiosk', 0))
+def build_kiosk():
     report = architecture.KIOSK_ROOF.report()
     check((report['V'], report['E'], report['F'], report['chi']) == (6, 9, 5, 2) and report['valid'])
     normals = [brep.face_normal(architecture.KIOSK_ROOF, face) for face in architecture.KIOSK_ROOF.faces]
     check(all(abs(math.hypot(*n) - 1) < 1e-9 for n in normals))
+
+
+test('Techo de caseta como B-rep válido con normales de Newell', build_kiosk)
+
+
+def build_files():
+    app.save_path = Path(tempfile.mkdtemp()) / 'partidas' / 'mi_parque.json'
+    park.layout = example_layout()
+    before = park.layout.to_dict()
+    app._act('build_save')
+    check(app.save_path.is_file())
+    app._act('build_clear')
+    app._act('build_clear')
+    check(len(park.layout.items) == 1)
+    app._act('build_load')
+    check(park.layout.to_dict() == before)
+    app.save_path.write_text('{dañado', encoding='utf-8')
+    app._act('build_load')
+    check(park.layout.to_dict() == before and r.build_message[1], 'Un archivo dañado no cambia el parque')
+    app._act('park')
     draw()
 
 
-test('Techo de caseta como B-rep válido con normales de Newell', plan_kiosk)
+test('Guardar, vaciar, cargar y archivo dañado', build_files)
+
+
+def placed_rides():
+    park.layout = example_layout()
+    app._act('park')
+    wheel = park.ride_item('wheel')
+    app._focus(1)
+    target, _, _, _ = r.ride_view(park, 1)
+    cx, cz = wheel.center()
+    check(abs(target[0] - cx) < 1e-9 and abs(target[2] - cz) < 1e-9)
+    park.layout.remove(park.ride_item('carousel').ident)
+    app._focus(2)
+    app._board(2)
+    check(r.selected_ride == 1 and not app.rider_camera, 'Una atracción ausente no se puede ver ni subir')
+    draw()
+    park.layout = example_layout()
+    app._focus(None)
+
+
+test('Atracciones ubicadas por el usuario y atracciones ausentes', placed_rides)
 
 # ---------------------------------------------------------------- geometría
 

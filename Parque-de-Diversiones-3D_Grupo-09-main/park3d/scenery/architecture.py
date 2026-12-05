@@ -15,19 +15,19 @@ from park3d.geometry.brep import face_normal, gable
 from park3d.geometry.csg import Circle, HalfPlane, gradient, polygonize
 from park3d.geometry.surfaces import bezier_patch_normal, bezier_patch_point
 from park3d.scenery.materials import COPPER, IRON, IVORY, LETTERING, WOOD
-from park3d.scene.plan import GATE_GAP
+from park3d.scene.layout import GATE_GAP
 
-OVERLOOK = (14.6, 8.9)
-KIOSKS = (
-    (-9.8, -2.0, (0.61, 0.33, 0.27), "BOCADOS"),
-    (10.4, 7.7, (0.36, 0.51, 0.45), "RECUERDOS"),
-    (-8.7, -8.4, (0.49, 0.56, 0.60), "CAFÉ DEL PARQUE"),
+# Colores y letreros que se alternan entre las casetas colocadas.
+KIOSK_STYLES = (
+    ((0.61, 0.33, 0.27), "BOCADOS"),
+    ((0.36, 0.51, 0.45), "RECUERDOS"),
+    ((0.49, 0.56, 0.60), "CAFÉ"),
 )
 # Bóveda peatonal: (círculo exterior ∩ semiplano superior) − círculo interior, extruida en z.
 VAULT_BASE, VAULT_OUTER, VAULT_INNER, VAULT_DEPTH = 0.46, 2.08, 1.72, (8.1, 9.75)
 VAULT_PROFILE = (Circle(0.0, VAULT_BASE, VAULT_OUTER) & HalfPlane(VAULT_BASE)) - Circle(0.0, VAULT_BASE, VAULT_INNER)
 VAULT_STEP = 0.03
-KIOSK_ROOF = gable()       # B-rep del techo a dos aguas, compartido por las tres casetas
+KIOSK_ROOF = gable()       # B-rep del techo a dos aguas, compartido por todas las casetas
 
 
 @lru_cache(maxsize=1)
@@ -107,51 +107,7 @@ class ArchitectureMixin:
         glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, (0, 0, 0, 1))
         self._sphere(x, 2.36, z, 0.14, 0.067, 0.14, IRON, 9)
 
-    def _overlook(self, x: float, z: float) -> None:
-        """Mirador de madera con bancos y un tejado de cuatro aguas."""
-        glPushMatrix()
-        glTranslatef(x, 0, z)
-        self.box(0, 0.12, 0, 1.92, 0.12, 1.39, (0.40, 0.29, 0.22))
-        for index in range(16):
-            shade = 0.55 + 0.019 * (index * 3 % 5)
-            self.box(0, 0.248, -1.29 + index * 0.171, 1.90, 0.022, 0.080,
-                     (shade, 0.66 * shade, 0.42 * shade))
-        self.box(0, 0.114, 1.51, 0.82, 0.086, 0.17, WOOD)
-        for dx in (-1.52, 1.52):
-            glPushMatrix()
-            glTranslatef(0, 0.27, 0)
-            self._bench(dx * 0.55, -0.80, 0)
-            glPopMatrix()
-            for dz in (-1.06, 1.06):
-                self.box(dx, 1.27, dz, 0.073, 1.03, 0.076, WOOD)
-                self.box(dx, 0.295, dz, 0.105, 0.095, 0.108, IRON)
-                self.tube((dx, 1.89, dz), (dx * 0.71, 2.22, dz), 0.045, WOOD, 5)
-            for height in (0.66, 0.98):
-                self.box(dx, height, 0, 0.034, 0.034, 1.06, IRON)
-        for height in (0.66, 0.98):
-            self.box(0, height, -1.06, 1.52, 0.034, 0.034, IRON)
-        self.box(0, 2.29, 0, 1.69, 0.095, 1.23, IRON)
-        roof = ((-1.99, 2.38, 1.39), (1.99, 2.38, 1.39),
-                (1.99, 2.38, -1.39), (-1.99, 2.38, -1.39))
-        glBegin(GL_TRIANGLES)
-        for index, point in enumerate(roof):
-            nx, nz = ((0, 0.39), (0.3, 0), (0, -0.39), (-0.3, 0))[index]
-            factor = 0.96 - 0.08 * (index % 2)
-            glColor3f(0.30 * factor, 0.38 * factor, 0.34 * factor)
-            glNormal3f(nx, 0.91, nz)
-            glVertex3f(*point)
-            glVertex3f(*roof[(index + 1) % 4])
-            glVertex3f(0, 2.99, 0)
-        glEnd()
-        for point in roof:
-            self.tube(point, (0, 3.00, 0), 0.026, (0.45, 0.47, 0.37), 5)
-        self._sphere(0, 3.05, 0, 0.059, 0.11, 0.059, COPPER, 8)
-        self.box(0, 2.21, 1.26, 0.91, 0.12, 0.030, IRON)
-        self.world_label("MIRADOR", 0, 2.205, 1.298, 1.26, LETTERING)
-        glPopMatrix()
-
-    def _fountain(self) -> None:
-        x, z = 0.0, -0.63
+    def _fountain(self, x: float = 0.0, z: float = 0.0) -> None:
         self.cylinder(x, 0.02, z, 1.42, 0.18, (0.45, 0.43, 0.39), 36)
         self.cylinder(x, 0.19, z, 1.50, 0.10, IVORY, 36)
         self._disk(x, 0.295, z, 1.46, 1.46, IVORY)

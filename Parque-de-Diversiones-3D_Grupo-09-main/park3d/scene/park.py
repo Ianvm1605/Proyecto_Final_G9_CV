@@ -9,11 +9,7 @@ from math import atan2, ceil, dist, hypot, isfinite, pi, sqrt, tau
 from pathlib import Path
 
 from park3d.geometry.algorithms import sample_bspline
-from park3d.scene.layout import Layout, read_json, write_json
-from park3d.scene.plan import (
-    DEFAULT_FENCE, MIN_FENCE_POSTS, PLAN_LIMIT_X, PLAN_LIMIT_Z, ZONE_SCALE_RANGE, Zone, default_zones,
-    fence_hull,
-)
+from park3d.scene.layout import RIDE_KINDS, Item, Layout, example_layout, read_json, write_json
 from park3d.rides.seats import (
     CANOPY_COLORS, CANOPY_LIMITS, CANOPY_PROFILE, CAROUSEL_HORSE_RANGE, CAROUSEL_HORSES, CAROUSEL_SECTOR_RANGE,
     CAROUSEL_SECTORS, CAROUSEL_SPEED, CAROUSEL_SPEED_RANGE, WHEEL_GONDOLA_RANGE, WHEEL_GONDOLAS, WHEEL_RADIUS, WHEEL_RADIUS_RANGE, WHEEL_SPEED, WHEEL_SPEED_RANGE,
@@ -21,21 +17,25 @@ from park3d.rides.seats import (
 
 Point3 = tuple[float, float, float]
 
-TRACK_EDIT_LIMIT = 18.5
+# La pista vive en coordenadas locales del lote de la montaña rusa (18 × 12 m, centro en el
+# origen). Los puntos de control quedan a 1 m del borde: la B-spline está dentro de la
+# envolvente convexa de sus puntos, así que el riel, los soportes y el andén caben en el lote.
+TRACK_LIMIT_X, TRACK_LIMIT_Z = 8.0, 5.0
 MIN_CONTROL_HEIGHT, MAX_CONTROL_HEIGHT = 1.30, 8.30
 MIN_CONTROL_POINTS, MAX_CONTROL_POINTS = 6, 40
 # Coordenadas X, Z y altura de cada punto de control de la B-spline periódica.
 DEFAULT_TRACK = (
-    (-12.7, -1.5, 1.65), (-13.3, -5.4, 1.84), (-13.8, -10.5, 4.80),
-    (-10.5, -15.2, 8.00), (-5.7, -16.1, 7.60), (-0.3, -14.6, 2.05),
-    (3.6, -12.4, 2.30), (7.1, -13.1, 5.90), (12.0, -15.3, 6.20),
-    (16.1, -13.4, 4.40), (17.6, -9.1, 3.20), (17.0, -4.7, 5.00),
-    (13.5, -1.9, 4.10), (9.4, -0.4, 2.65), (6.2, 2.0, 1.70),
-    (5.85, 4.85, 2.65), (6.5, 7.65, 5.40), (6.3, 10.5, 6.25),
-    (3.15, 11.0, 5.55), (-0.2, 9.0, 4.40), (-4.1, 9.6, 2.25),
-    (-7.0, 9.4, 2.10), (-10.7, 8.7, 4.00), (-11.2, 5.0, 4.70),
-    (-11.5, 1.6, 1.72),
+    (-7.4, 1.6, 1.70), (-7.8, -1.2, 2.70), (-7.1, -3.9, 5.10), (-4.6, -4.8, 7.30),
+    (-1.6, -4.6, 7.00), (0.9, -3.1, 2.30), (2.9, -1.6, 2.00), (4.9, -3.9, 4.60),
+    (7.4, -4.4, 4.30), (7.9, -1.1, 3.00), (7.1, 2.0, 4.00), (5.0, 4.4, 3.20),
+    (2.0, 4.7, 2.00), (-1.0, 2.6, 3.20), (-3.6, 4.5, 2.20), (-6.1, 4.6, 1.75),
 )
+
+
+def clamp_track_point(point: tuple[float, float]) -> tuple[float, float]:
+    x, z = point
+    return max(-TRACK_LIMIT_X, min(TRACK_LIMIT_X, x)), max(-TRACK_LIMIT_Z, min(TRACK_LIMIT_Z, z))
+
 
 # Física del tren (unidades del parque = metros).
 GRAVITY = 9.81            # m/s²
@@ -66,9 +66,7 @@ class ParkModel:
     control_points: list[tuple[float, float]] = field(
         default_factory=lambda: [(x, z) for x, z, _ in DEFAULT_TRACK]
     )
-    fence_posts: list[tuple[float, float]] = field(default_factory=lambda: list(DEFAULT_FENCE))
-    zones: list[Zone] = field(default_factory=default_zones)
-    layout: Layout = field(default_factory=Layout)
+    layout: Layout = field(default_factory=example_layout)
     ride_progress: float = 0.95
     time_scale: float = DEFAULT_TIME_SCALE
     wheel_angle: float = 0.0
@@ -168,7 +166,33 @@ class ParkModel:
 
     @property
     def hull(self) -> list[tuple[float, float]]:
-        return fence_hull(self.fence_posts)
+        """Cerco: envolvente convexa de Graham alrededor de lo construido."""
+        return self.layout.fence_hull()
+
+    # ------------------------------------------------------------------ atracciones colocadas
+    def ride_item(self, ride: int | str) -> Item | None:
+        """Objeto del Constructor de la atracción (índice 0–2 o tipo), o None si no está colocada."""
+        return self.layout.first(RIDE_KINDS[ride] if isinstance(ride, int) else ride)
+
+    def ride_placed(self, ride: int | str) -> bool:
+        return self.ride_item(ride) is not None
+
+    def ride_frame(self, ride: int | str) -> tuple[float, float, float]:
+        """(x, z, giro en grados) del origen local; sin colocar, la atracción queda en el origen."""
+        item = self.ride_item(ride)
+        if item is None:
+            return 0.0, 0.0, 0.0
+        x, z = item.center()
+        return x, z, item.angle
+
+    def ride_to_world(self, ride: int | str, point: Point3) -> Point3:
+        """Aplica M = T(centro) · R(θ) del objeto a un punto local (la altura no cambia)."""
+        item = self.ride_item(ride)
+        if item is None:
+            return point
+        x, y, z = point
+        wx, wz = item.to_world((x, z))
+        return wx, y, wz
 
     # ------------------------------------------------------------------ animación
     def tick(self, seconds: float) -> None:
@@ -243,9 +267,7 @@ class ParkModel:
 
     # ------------------------------------------------------------------ edición
     def move_control_point(self, index: int, point: tuple[float, float]) -> None:
-        x, z = point
-        self.control_points[index] = (max(-TRACK_EDIT_LIMIT, min(TRACK_EDIT_LIMIT, x)),
-                                      max(-TRACK_EDIT_LIMIT, min(TRACK_EDIT_LIMIT, z)))
+        self.control_points[index] = clamp_track_point(point)
         self.rebuild_track()
 
     def move_control_height(self, index: int, height: float) -> None:
@@ -265,9 +287,7 @@ class ParkModel:
         edge, _ = self.nearest_control_edge(point)
         after = (edge + 1) % len(self.control_points)
         height = (self.track_heights[edge] + self.track_heights[after]) / 2
-        x, z = point
-        clamped = (max(-TRACK_EDIT_LIMIT, min(TRACK_EDIT_LIMIT, x)), max(-TRACK_EDIT_LIMIT, min(TRACK_EDIT_LIMIT, z)))
-        self.control_points.insert(edge + 1, clamped)
+        self.control_points.insert(edge + 1, clamp_track_point(point))
         self.track_heights.insert(edge + 1, height)
         self.rebuild_track()
         return edge + 1
@@ -323,44 +343,6 @@ class ParkModel:
         self.canopy_profile = list(CANOPY_PROFILE)
         self.canopy_colors = list(CANOPY_COLORS)
 
-    # ------------------------------------------------------------------ plano
-    @staticmethod
-    def _inside_plan(point: tuple[float, float]) -> tuple[float, float]:
-        x, z = point
-        return (round(max(PLAN_LIMIT_X[0], min(PLAN_LIMIT_X[1], x)), 2),
-                round(max(PLAN_LIMIT_Z[0], min(PLAN_LIMIT_Z[1], z)), 2))
-
-    def move_fence_post(self, index: int, point: tuple[float, float]) -> None:
-        self.fence_posts[index] = self._inside_plan(point)
-
-    def add_fence_post(self, point: tuple[float, float]) -> int:
-        self.fence_posts.append(self._inside_plan(point))
-        return len(self.fence_posts) - 1
-
-    def remove_fence_post(self, index: int) -> bool:
-        if len(self.fence_posts) <= MIN_FENCE_POSTS:
-            return False
-        del self.fence_posts[index]
-        return True
-
-    def move_zone(self, index: int, point: tuple[float, float]) -> None:
-        self.zones[index].x, self.zones[index].z = self._inside_plan(point)
-
-    def rotate_zone(self, index: int, degrees: float) -> None:
-        self.zones[index].angle = (self.zones[index].angle + degrees) % 360
-
-    def scale_zone(self, index: int, factor: float) -> None:
-        zone = self.zones[index]
-        zone.scale = round(max(ZONE_SCALE_RANGE[0], min(ZONE_SCALE_RANGE[1], zone.scale * factor)), 3)
-
-    def reset_plan(self) -> None:
-        self.fence_posts = list(DEFAULT_FENCE)
-        for zone in self.zones:
-            zone.reset()
-
-    def plan_key(self) -> tuple:
-        return (tuple(self.hull), tuple(zone.key() for zone in self.zones))
-
     # ------------------------------------------------------------------ archivo
     def to_dict(self) -> dict:
         return {
@@ -412,8 +394,7 @@ class ParkModel:
 
         # Todo se validó: recién ahora se modifica el modelo.
         self.layout = layout
-        limit = TRACK_EDIT_LIMIT
-        self.control_points = [(max(-limit, min(limit, x)), max(-limit, min(limit, z))) for x, z, _ in track]
+        self.control_points = [clamp_track_point((x, z)) for x, z, _ in track]
         self.track_heights = [max(MIN_CONTROL_HEIGHT, min(MAX_CONTROL_HEIGHT, y)) for _, _, y in track]
         self.rebuild_track()
         self.ride_progress = self.station_progress

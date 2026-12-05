@@ -254,13 +254,16 @@ class InterfaceMixin:
             self.card(x, y, w, CARD_HEIGHT, BLUE_SOFT if active else SURFACE, BLUE if active else BORDER, shadow=not active)
             self.rounded_rect(x + 12, y + 12, 34, 34, 17, (*color[:3], 0.14))
             self._ride_icon(icon, x + 29, y + 29, color)
-            self.text(name, x + 56, y + 10, 15, TEXT)
+            placed = park.ride_placed(ride)
+            self.text(name, x + 56, y + 10, 15, TEXT if placed else TEXT_MUTED)
+            if not placed:
+                detail = "No está en el parque: colócala en el Constructor"
             self.text_wrapped(detail, x + 56, y + 31, w - 66, 12, TEXT_MUTED, max_lines=1)
             self.text(str(ride + 1), x + w - 18, y + 10, 11, TEXT_FAINT)
             on_board = riding == ride
-            self.button(items[f"ride{ride}"], "Ver", size=12)
-            self.button(items[f"board{ride}"], "Bajar" if on_board else "Subir", size=12,
-                        style="primary" if active else "secondary")
+            self.button(items[f"ride{ride}"], "Ver", enabled=placed, size=12)
+            self.button(items[f"board{ride}"], "Bajar" if on_board else "Subir", enabled=placed, size=12,
+                        style="primary" if active and placed else "secondary")
             available = ride in RIDE_EDITORS
             self.button(items[f"edit{ride}"], "Editar" if available else "Pronto", enabled=available, size=12)
         self.section_label("Vista", left, VIEW_TOP)

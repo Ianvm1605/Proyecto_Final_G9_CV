@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import cos, degrees, hypot, sin
+from math import cos, degrees, sin
 from typing import TYPE_CHECKING
 
 from OpenGL.GL import glDeleteLists, glPopMatrix, glPushMatrix, glRotatef, glTranslatef
@@ -20,7 +20,6 @@ class CoasterMixin:
         track = park.track_3d[:-1]
         rails: list[list[Point3]] = [[], []]
         spine = []
-        bridge_sections = []
         for i, (x, y, z) in enumerate(track):
             progress = park.track_distances[i] / park.track_length
             heading, pitch = park.track_direction(progress)
@@ -35,8 +34,6 @@ class CoasterMixin:
             for offset, points in zip((-0.34, 0.34), rails):
                 points.append(tuple(value + offset * axis for value, axis in zip(center, right)))
             spine.append(tuple(value - 0.26 * axis for value, axis in zip(center, up)))
-            if i % 5 == 0 and abs(x) < 2.45 and 8.0 < z < 10.8:
-                bridge_sections.append((x, y, z, heading))
         for rail in rails:
             self._closed_ride_pipe(rail, 0.062, TERRACOTTA)
         self._closed_ride_pipe(spine, 0.103, (0.42, 0.15, 0.105))
@@ -60,8 +57,6 @@ class CoasterMixin:
         for i in range(frames):
             progress = (i + 0.27) / frames
             x, y, z = park.track_position(progress)
-            if abs(x) < 1.8 and 8.0 < z < 10.8:
-                continue
             heading, _ = park.track_direction(progress)
             glPushMatrix()
             glTranslatef(x, 0, z)
@@ -75,23 +70,7 @@ class CoasterMixin:
                 self.tube((side * base, 0.26, 0), (-side * 0.40, top * 0.73, 0), 0.032, STEEL, 5)
             glPopMatrix()
 
-        self._coaster_bridge(bridge_sections)
         self._coaster_platform(park)
-
-    def _coaster_bridge(self, sections) -> None:
-        """Un truss corto cruza sobre la bóveda sin columnas en el sendero."""
-        for (x, y, z, heading), (nx, ny, nz, next_heading) in zip(sections, sections[1:]):
-            if hypot(nx - x, nz - z) > 1:
-                continue
-            for side in (-0.43, 0.43):
-                a = (x + cos(heading) * side, y - 0.29, z - sin(heading) * side)
-                b = (nx + cos(next_heading) * side, ny - 0.29, nz - sin(next_heading) * side)
-                below_a = (a[0], a[1] - 0.38, a[2])
-                below_b = (b[0], b[1] - 0.38, b[2])
-                for start, end in ((a, b), (below_a, below_b), (a, below_b), (a, below_a)):
-                    self.tube(start, end, 0.038, SUPPORT, 6)
-            self.tube((x - cos(heading) * 0.43, y - 0.67, z + sin(heading) * 0.43),
-                      (x + cos(heading) * 0.43, y - 0.67, z - sin(heading) * 0.43), 0.038, SUPPORT, 6)
 
     def _coaster_platform(self, park: ParkModel) -> None:
         """Andén y escalera del tramo bajo junto al acceso del parque."""

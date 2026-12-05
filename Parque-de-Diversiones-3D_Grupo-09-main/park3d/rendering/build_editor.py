@@ -291,12 +291,7 @@ class BuildEditorMixin(EditorPageMixin):
         else:
             target = (0.0, 1.0, -3.0)
 
-        def rides():
-            self.draw_coaster(park)
-            self.draw_wheel(park)
-            self.draw_carousel(park)
-
-        self._preview_scene(park, target, camera, rides, self.build_frames())
+        self._preview_scene(park, target, camera, lambda: self.draw_rides(park), self.build_frames())
         self._overlay_begin()
         caption = f"Seleccionado: {CATALOG[item.kind].name}" if item else "Vista general del parque"
         self._preview_frame(caption, self.build_frames())

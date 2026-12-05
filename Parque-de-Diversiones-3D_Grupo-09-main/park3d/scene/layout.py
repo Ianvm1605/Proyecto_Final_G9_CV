@@ -21,6 +21,8 @@ CELL = 1.0                       # metros por celda
 COLUMNS, ROWS = 40, 30           # zona edificable: X ∈ [−20, 20), Z ∈ [−18, 12)
 ORIGIN_X, ORIGIN_Z = -20.0, -18.0
 FENCE_MARGIN = 0.6               # el cerco pasa a esta distancia de lo construido
+GATE_Z = 13.04                   # línea de la portada; el cerco se abre frente a ella
+GATE_GAP = 2.45                  # medio ancho del hueco del cerco en la portada
 LAYOUT_VERSION = 1
 
 
@@ -34,7 +36,7 @@ class ItemType:
 
 
 CATALOG: dict[str, ItemType] = {
-    "entrance": ItemType("Entrada", 6, 3, unique=True, fixed=True),
+    "entrance": ItemType("Entrada", 6, 4, unique=True, fixed=True),
     "coaster": ItemType("Montaña rusa", 18, 12, unique=True),
     "wheel": ItemType("Rueda panorámica", 8, 4, unique=True),
     "carousel": ItemType("Carrusel", 6, 6, unique=True),
@@ -48,7 +50,7 @@ CATALOG: dict[str, ItemType] = {
 }
 RIDE_KINDS = ("coaster", "wheel", "carousel")
 # La entrada queda centrada en el borde norte, frente a la portada (z ≈ 13).
-ENTRANCE_CELL = (COLUMNS // 2 - 3, ROWS - 3)
+ENTRANCE_CELL = (COLUMNS // 2 - 3, ROWS - 4)
 
 
 def cell_center(cell: Cell) -> Point2:
@@ -241,8 +243,10 @@ class Layout:
         posts = []
         for item in self.items:
             (x0, z0), _, (x1, z1), _ = item.corners()
+            # La entrada lleva el cerco hasta la línea de la portada.
+            top = GATE_Z if item.kind == "entrance" else z1 + FENCE_MARGIN
             posts += [(x0 - FENCE_MARGIN, z0 - FENCE_MARGIN), (x1 + FENCE_MARGIN, z0 - FENCE_MARGIN),
-                      (x1 + FENCE_MARGIN, z1 + FENCE_MARGIN), (x0 - FENCE_MARGIN, z1 + FENCE_MARGIN)]
+                      (x1 + FENCE_MARGIN, top), (x0 - FENCE_MARGIN, top)]
         return posts
 
     def fence_hull(self) -> list[Point2]:
@@ -276,6 +280,34 @@ class Layout:
                     or self.add(kind, cell, rotation) is None:
                 skipped += 1
         return skipped
+
+
+# Parque de ejemplo: (tipo, columna, fila, giro). Todos caben sin superponerse.
+EXAMPLE = (
+    ("coaster", 1, 0, 0), ("wheel", 24, 2, 0), ("carousel", 26, 17, 0),
+    ("fountain", 15, 18, 0), ("kiosk", 11, 17, 0), ("kiosk", 22, 20, 0), ("kiosk", 33, 9, 0),
+    ("garden", 5, 18, 0), ("garden", 34, 19, 0),
+    ("bench", 16, 15, 0), ("bench", 23, 15, 0), ("bench", 30, 11, 0),
+    ("lamp", 18, 24, 0), ("lamp", 21, 24, 0), ("lamp", 18, 16, 0), ("lamp", 21, 18, 0),
+    ("lamp", 26, 12, 0), ("lamp", 12, 12, 0), ("lamp", 29, 7, 0),
+    *(("tree", column, row, 0) for column, row in (
+        (2, 16), (3, 22), (8, 24), (12, 24), (25, 25), (30, 25), (36, 24), (38, 15), (37, 4),
+        (38, 8), (21, 4), (21, 8), (19, 1), (33, 15), (9, 21))),
+    *(("path", column, row, 0) for column in (19, 20) for row in range(13, 26)),
+    *(("path", column, row, 0) for column in range(3, 37) for row in (13, 14) if column not in (19, 20)),
+    *(("path", column, 12, 0) for column in (4, 5, 27, 28)),
+    *(("path", column, row, 0) for column in (27, 28) for row in range(6, 12)),
+    *(("path", column, row, 0) for column in (28, 29) for row in (15, 16)),
+)
+
+
+def example_layout() -> Layout:
+    """Parque de ejemplo con las tres atracciones, decoración y caminos."""
+    layout = Layout()
+    for kind, column, row, rotation in EXAMPLE:
+        if layout.add(kind, (column, row), rotation) is None:
+            raise ValueError(f"El parque de ejemplo no cabe: {kind} en ({column}, {row}).")
+    return layout
 
 
 def write_json(path: Path, data: dict) -> None:

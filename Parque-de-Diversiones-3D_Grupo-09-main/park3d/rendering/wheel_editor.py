@@ -311,16 +311,14 @@ class WheelEditorMixin(EditorPageMixin):
         selected = self.wheel_selected % park.wheel_gondolas
         anchor = wheel_gondola_anchor(park.wheel_angle, selected, park.wheel_radius, park.wheel_gondolas)
 
-        def rides():
-            self.draw_coaster(park)
-            self.draw_wheel(park)
-            self.draw_carousel(park)
+        def marker():
+            x, y, z = park.ride_to_world(1, (anchor[0], anchor[1] + 0.22, anchor[2] + 0.1))
             glDisable(GL_LIGHTING)
-            self._ride_sphere(anchor[0], anchor[1] + 0.22, anchor[2] + 0.1, (0.13, 0.13, 0.13), ORANGE[:3])
+            self._ride_sphere(x, y, z, (0.13, 0.13, 0.13), ORANGE[:3])
             glEnable(GL_LIGHTING)
 
         cx, cy, cz = wheel_center(park.wheel_radius)
-        self._preview_scene(park, (cx, cy * 0.8, cz), self.wheel_preview_camera, rides, self.wheel_frames())
+        self._ride_preview(park, 1, (cx, cy * 0.8, cz), self.wheel_preview_camera, self.wheel_frames(), marker)
         self._overlay_begin()
         self._preview_frame(f"Cabina {selected + 1:02}   ·   ancla = ({anchor[0]:.2f}, {anchor[1]:.2f}, {anchor[2]:.2f}) m",
                             self.wheel_frames())

@@ -11,7 +11,7 @@ from park3d.rendering import Renderer
 from park3d.rendering.build_editor import RIDE_PAGES
 from park3d.rendering.interface import RIDE_EDITORS
 from park3d.rendering.wheel_editor import RESOLUTIONS
-from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET, RIDE_VIEWS
+from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET
 from park3d.scene import ParkModel
 from park3d.scene.layout import CATALOG, inside_grid
 from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE, SAVE_PATH
@@ -64,19 +64,23 @@ class ParkApplication:
 
     # ------------------------------------------------------------------ acciones
     def _focus(self, index: int | None) -> None:
+        if index is not None and not self.park.ride_placed(index):
+            return                          # la atracción no está en el parque
         self.renderer.selected_ride = index
         self.rider_camera = False
         self.renderer.reset_onboard_look()
         if index is None:
             self.camera_goal = {**CAMERA_HOME, "target": OVERVIEW_TARGET}
         else:
-            target, yaw, pitch, distance = RIDE_VIEWS[index]
+            target, yaw, pitch, distance = self.renderer.ride_view(self.park, index)
             self.camera_goal = {"yaw": yaw, "pitch": pitch, "distance": distance, "target": target}
 
     def _board(self, index: int) -> None:
         """Sube a la atracción o baja si ya se está en ella."""
         if self.rider_camera and self.renderer.onboard_ride == index:
             self.rider_camera = False
+        elif not self.park.ride_placed(index):
+            return
         else:
             self._focus(index)
             self.rider_camera = True
@@ -85,6 +89,13 @@ class ParkApplication:
     def _open(self, page: str) -> None:
         self.view = page
         self._release_drags()
+        if page == "park":
+            selected = self.renderer.selected_ride
+            if selected is not None and not self.park.ride_placed(selected):
+                self.rider_camera = False   # se borró en el Constructor la atracción elegida
+                self._focus(None)
+            elif selected is not None and not self.rider_camera:
+                self._focus(selected)        # pudo moverse: la cámara la vuelve a encuadrar
         if page != "park":
             self.renderer.immersive = False
 
@@ -121,6 +132,8 @@ class ParkApplication:
                 self._open(page)
         # Editor de la montaña rusa
         elif action == "test":
+            if not self._test_ride(0):
+                return
             self._open("park")
             self._board(0)
         elif action == "reset_track":
@@ -137,9 +150,20 @@ class ParkApplication:
         elif action.startswith("build_"):
             self._build_act(action[6:])
 
+    def _test_ride(self, index: int) -> bool:
+        """Probar desde un editor: si la atracción no está colocada, lleva al Constructor."""
+        if self.park.ride_placed(index):
+            return True
+        names = ("la montaña rusa", "la rueda", "el carrusel")
+        self._open("build")
+        self._say(f"Coloca {names[index]} en el parque para probarla.", True)
+        return False
+
     def _wheel_act(self, name: str) -> None:
         park, renderer = self.park, self.renderer
         if name == "test":
+            if not self._test_ride(1):
+                return
             renderer.onboard_seats[1] = renderer.wheel_selected % park.wheel_gondolas
             self._open("park")
             self._focus(1)
@@ -169,6 +193,8 @@ class ParkApplication:
         park, renderer = self.park, self.renderer
         sign = 1 if name.endswith("+") else -1
         if name == "test":
+            if not self._test_ride(2):
+                return
             self._open("park")
             self._focus(2)
             self.rider_camera = True

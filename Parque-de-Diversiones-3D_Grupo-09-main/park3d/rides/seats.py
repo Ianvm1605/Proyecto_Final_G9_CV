@@ -1,10 +1,14 @@
-"""Posiciones de asiento compartidas entre la cámara y las mallas móviles."""
+"""Posiciones de asiento compartidas entre la cámara y las mallas móviles.
+
+Todo está en coordenadas locales de cada atracción: su centro es el origen y la matriz del
+objeto colocado en el Constructor la lleva a su lugar en el parque.
+"""
 
 from math import cos, radians, sin, tau
 
 from park3d.geometry.transforms3d import Matrix4, multiply4, rotation_z, transform_point, translation3
 
-WHEEL_BASE = (7.0, -7.0)          # posición X, Z de la rueda en el parque
+WHEEL_BASE = (0.0, 0.0)           # pie de la rueda en coordenadas locales
 WHEEL_RADIUS = 2.62
 WHEEL_GONDOLAS = 12
 WHEEL_SPEED = 10.0                # grados por segundo
@@ -13,7 +17,7 @@ WHEEL_RADIUS_RANGE = (1.8, 3.4)
 WHEEL_GONDOLA_RANGE = (6, 16)
 WHEEL_SPEED_RANGE = (2.0, 24.0)
 WHEEL_GONDOLA_OFFSET = 0.32       # las cabinas cuelgan del extremo delantero del eje de cada rayo
-CAROUSEL_CENTER = (-7.1, 0.0, 5.5)
+CAROUSEL_CENTER = (0.0, 0.0, 0.0)
 CAROUSEL_HORSES = 8
 CAROUSEL_HORSE_RANGE = (4, 12)
 CAROUSEL_SPEED = 24.0             # grados por segundo
