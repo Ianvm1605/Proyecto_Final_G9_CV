@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 from math import exp, pi
+from time import monotonic
 
 import pygame
 
 from park3d.rendering import Renderer
+from park3d.rendering.build_editor import RIDE_PAGES
 from park3d.rendering.interface import RIDE_EDITORS
 from park3d.rendering.wheel_editor import RESOLUTIONS
 from park3d.rendering.renderer import CAMERA_HOME, OVERVIEW_TARGET, RIDE_VIEWS
 from park3d.scene import ParkModel
-from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE
+from park3d.scene.layout import CATALOG, inside_grid
+from park3d.scene.park import MAX_TIME_SCALE, MIN_TIME_SCALE, SAVE_PATH
 
-PAGES = ("park", "coaster", "wheel", "carousel", "plan", "help")
+PAGES = ("park", "coaster", "wheel", "carousel", "build", "help")
 VIEW_SETTINGS = {
     "lighting": "day_mode", "texture": "show_texture", "projection": "perspective",
     "mesh": "wireframe", "aa": "antialias", "depth": "depth_test", "shade": "smooth_shading",
@@ -51,7 +54,10 @@ class ParkApplication:
         self.running = True
         self.rider_camera = False
         self.drag_control: int | None = None      # punto arrastrado en un editor
-        self.plan_drag: tuple | None = None        # (tipo, índice, desfase) en el editor del plano
+        self.build_painting = False                # arrastre con la herramienta Camino
+        self.build_erasing = False                 # arrastre con clic derecho: borra caminos
+        self.clear_requested = 0.0                 # Vaciar pide un segundo clic de confirmación
+        self.save_path = SAVE_PATH
         self.dragging_camera = False               # órbita del parque o de la vista previa
         self.camera = {**CAMERA_HOME, "target": OVERVIEW_TARGET}
         self.camera_goal = self.camera.copy()
@@ -78,8 +84,7 @@ class ParkApplication:
 
     def _open(self, page: str) -> None:
         self.view = page
-        self.drag_control, self.dragging_camera, self.plan_drag = None, False, None
-        self.renderer.coaster_draft = False
+        self._release_drags()
         if page != "park":
             self.renderer.immersive = False
 
@@ -129,8 +134,8 @@ class ParkApplication:
             self._wheel_act(action[6:])
         elif action.startswith("car_"):
             self._carousel_act(action[4:])
-        elif action.startswith("plan_"):
-            self._plan_act(action[5:])
+        elif action.startswith("build_"):
+            self._build_act(action[6:])
 
     def _wheel_act(self, name: str) -> None:
         park, renderer = self.park, self.renderer
@@ -181,44 +186,145 @@ class ParkApplication:
         elif name[:-1] in ("hueA", "hueB"):
             park.shift_canopy_hue(0 if name[3] == "A" else 1, 15 * sign)
 
-    def _plan_act(self, name: str) -> None:
-        park, renderer = self.park, self.renderer
-        kind, index = renderer.plan_selection or (None, None)
-        if name == "reset":
-            park.reset_plan()
-            renderer.plan_selection = None
-        elif kind == "zone" and name in ("rotate-", "rotate+"):
-            park.rotate_zone(index, 15 if name[-1] == "+" else -15)
-        elif kind == "zone" and name in ("scale-", "scale+"):
-            park.scale_zone(index, 1.1 if name[-1] == "+" else 1 / 1.1)
-        elif kind == "zone" and name == "zone_reset":
-            park.zones[index].reset()
-        elif kind == "post" and name == "remove":
-            if park.remove_fence_post(index):
-                renderer.plan_selection = None
+    # ------------------------------------------------------------------ constructor
+    def _say(self, text: str, error: bool = False) -> None:
+        self.renderer.build_message = (text, error)
 
-    def _plan_press(self, position, button: int) -> None:
-        renderer, park = self.renderer, self.park
-        if renderer.in_plan_preview(position):
+    def _build_act(self, name: str) -> None:
+        park, renderer = self.park, self.renderer
+        layout = park.layout
+        item = layout.get(renderer.build_selected) if renderer.build_selected else None
+        if name.startswith("tool:"):
+            tool = name[5:]
+            if tool != "select" and CATALOG[tool].unique and layout.has(tool):
+                self._say(f"Ya existe: {CATALOG[tool].name} (solo se permite uno por parque).", True)
+                return
+            renderer.build_tool, renderer.build_rotation = tool, 0
+            renderer.build_selected = None
+            self._say("")
+        elif name == "rotate":
+            if renderer.build_tool != "select":
+                renderer.build_rotation = (renderer.build_rotation + 1) % 4
+            elif item is not None:
+                if layout.rotate(item.ident):
+                    self._say(f"{CATALOG[item.kind].name}: girado a {item.angle:.0f}°.")
+                elif not CATALOG[item.kind].fixed:
+                    self._say("No se puede girar aquí: chocaría con otro objeto o saldría del terreno.", True)
+        elif name == "remove" and item is not None:
+            if layout.remove(item.ident):
+                renderer.build_selected = None
+                self._say(f"Borrado: {CATALOG[item.kind].name}.")
+        elif name == "edit" and item is not None and item.kind in RIDE_PAGES:
+            self._open(RIDE_PAGES[item.kind])
+        elif name == "save":
+            try:
+                park.save(self.save_path)
+                self._say(f"Parque guardado en {self.save_path.parent.name}/{self.save_path.name}.")
+            except OSError as error:
+                self._say(f"No se pudo guardar: {error.strerror or error}.", True)
+        elif name == "load":
+            if not self.save_path.is_file():
+                self._say("Todavía no hay un parque guardado (usa Guardar primero).", True)
+                return
+            try:
+                skipped = park.load(self.save_path)
+            except (OSError, ValueError) as error:
+                self._say(f"No se pudo cargar: {error}", True)
+                return
+            renderer.build_selected = None
+            self._say("Parque cargado." + (f" Se descartaron {skipped} objetos inválidos." if skipped else ""))
+        elif name == "clear":
+            if monotonic() - self.clear_requested < 4.0:
+                layout.clear()
+                renderer.build_selected = None
+                self.clear_requested = 0.0
+                self._say("Terreno vacío: solo queda la entrada.")
+            else:
+                self.clear_requested = monotonic()
+                self._say("Pulsa Vaciar otra vez para borrar todo el parque.", True)
+        elif name == "escape":
+            if renderer.build_tool != "select":
+                renderer.build_tool = "select"
+            elif renderer.build_selected is not None:
+                renderer.build_selected = None
+            else:
+                self._open("park")
+            self._say("")
+
+    def _build_press(self, position, button: int) -> None:
+        renderer, layout = self.renderer, self.park.layout
+        if renderer.in_build_preview(position):
             self.dragging_camera = button == 1
             return
-        if not renderer.in_plan_board(position):
+        if not renderer.in_build_board(position):
             return
-        picked = renderer.plan_pick(park, position)
+        cell = renderer.build_cell_at(position)
+        item = layout.item_at(cell)
         if button == 3:
-            if picked and picked[0] == "post" and park.remove_fence_post(picked[1]):
-                renderer.plan_selection = None
+            self.build_erasing = True
+            if item is not None and layout.remove(item.ident):
+                if renderer.build_selected == item.ident:
+                    renderer.build_selected = None
+                self._say(f"Borrado: {CATALOG[item.kind].name}.")
             return
-        world = renderer.plan_to_world(position)
-        if picked is None:
-            picked = ("post", park.add_fence_post(world))
-        renderer.plan_selection = picked
-        kind, index = picked
-        if kind == "post":
-            self.plan_drag = ("post", index, (0.0, 0.0))
-        elif kind == "zone":
-            zone = park.zones[index]
-            self.plan_drag = ("zone", index, (world[0] - zone.x, world[1] - zone.z))
+        if button != 1:
+            return
+        tool = renderer.build_tool
+        if tool == "select":
+            renderer.build_selected = item.ident if item else None
+            if item is not None and not CATALOG[item.kind].fixed:
+                renderer.build_drag = (item.ident, (cell[0] - item.column, cell[1] - item.row))
+            self._say("")
+            return
+        anchor = renderer.build_anchor(tool, renderer.build_rotation, cell)
+        reason = layout.check(tool, anchor, renderer.build_rotation)
+        if reason:
+            self._say(reason, True)
+            return
+        placed = layout.add(tool, anchor, renderer.build_rotation)
+        self._say(f"Colocado: {CATALOG[tool].name}.")
+        if tool == "path":
+            self.build_painting = True
+        if CATALOG[tool].unique:
+            renderer.build_tool, renderer.build_selected = "select", placed.ident
+
+    def _build_motion(self, position) -> None:
+        renderer, layout = self.renderer, self.park.layout
+        renderer.build_mouse = position
+        if not renderer.in_build_board(position):
+            return
+        cell = renderer.build_cell_at(position)
+        if self.build_painting and renderer.build_tool == "path" and layout.check("path", cell) is None:
+            layout.add("path", cell)
+        elif self.build_erasing:
+            item = layout.item_at(cell)
+            if item is not None and item.kind == "path":
+                layout.remove(item.ident)
+
+    def _build_release(self, position) -> None:
+        renderer, layout = self.renderer, self.park.layout
+        if renderer.build_drag is None:
+            return
+        ident, (dc, dr) = renderer.build_drag
+        renderer.build_drag = None
+        item = layout.get(ident)
+        if item is None:
+            return
+        cell = renderer.build_cell_at(position)
+        target = (cell[0] - dc, cell[1] - dr)
+        if target == item.cell:
+            return
+        reason = layout.check(item.kind, target, item.rotation, ignore=ident) if inside_grid(cell) else "Se sale del terreno."
+        if reason or not layout.move(ident, target):
+            self._say(f"No se movió: {(reason or 'posición inválida').lower()}", True)
+        else:
+            self._say(f"Movido: {CATALOG[item.kind].name}.")
+
+    def _release_drags(self) -> None:
+        self.drag_control, self.dragging_camera = None, False
+        self.build_painting = self.build_erasing = False
+        self.renderer.build_drag = None
+        self.renderer.coaster_draft = False
 
     def _adjust_coaster_height(self, change: float) -> None:
         selected = self.renderer.coaster_selected
@@ -239,12 +345,19 @@ class ParkApplication:
                         pygame.K_BACKSPACE: "remove_point"},
             "wheel": {pygame.K_c: "wheel_test", pygame.K_r: "wheel_reset", pygame.K_TAB: "wheel_next"},
             "carousel": {pygame.K_c: "car_test", pygame.K_r: "car_reset"},
-            "plan": {pygame.K_r: "plan_reset", pygame.K_LEFTBRACKET: "plan_rotate-",
-                     pygame.K_RIGHTBRACKET: "plan_rotate+", pygame.K_DELETE: "plan_remove",
-                     pygame.K_BACKSPACE: "plan_remove"},
+            "build": {pygame.K_r: "build_rotate", pygame.K_LEFTBRACKET: "build_rotate",
+                      pygame.K_RIGHTBRACKET: "build_rotate", pygame.K_DELETE: "build_remove",
+                      pygame.K_BACKSPACE: "build_remove", pygame.K_e: "build_edit"},
         }
-        action = general.get(key) or page_actions.get(self.view, {}).get(key)
-        if key == pygame.K_ESCAPE:
+        if self.view == "build" and pygame.key.get_mods() & pygame.KMOD_CTRL:
+            if key in (pygame.K_s, pygame.K_o):
+                self._act("build_save" if key == pygame.K_s else "build_load")
+            return
+        action = page_actions.get(self.view, {}).get(key) if self.view == "build" else None
+        action = action or general.get(key) or page_actions.get(self.view, {}).get(key)
+        if key == pygame.K_ESCAPE and self.view == "build":
+            self._act("build_escape")
+        elif key == pygame.K_ESCAPE:
             if self.renderer.immersive:
                 self.renderer.immersive = False
             elif self.view == "park" and self.rider_camera:
@@ -261,8 +374,6 @@ class ParkApplication:
                 self._act("faster" if sign > 0 else "slower")
             elif self.view == "coaster":
                 self._adjust_coaster_height(0.25 * sign)
-            elif self.view == "plan":
-                self._act("plan_scale+" if sign > 0 else "plan_scale-")
             elif self.view == "carousel":
                 self._act("car_t+" if sign > 0 else "car_t-")
 
@@ -294,13 +405,13 @@ class ParkApplication:
                     return
             self._coaster_press(position, event.button)
             return
-        if self.view == "plan":
+        if self.view == "build":
             action = self.renderer.action_at(position, self.view) if event.button == 1 else None
-            action = action or (self.renderer.plan_action_at(self.park, position) if event.button == 1 else None)
+            action = action or (self.renderer.build_action_at(self.park, position) if event.button == 1 else None)
             if action:
                 self._act(action)
             else:
-                self._plan_press(position, event.button)
+                self._build_press(position, event.button)
             return
         if self.view == "carousel":
             if event.button != 1:
@@ -355,16 +466,11 @@ class ParkApplication:
                 self.park.move_canopy_point(self.drag_control, self.renderer.carousel_to_world(position))
             elif self.dragging_camera:
                 self._orbit_preview(self.renderer.carousel_preview_camera, dx, dy)
-        elif self.view == "plan":
-            if self.plan_drag:
-                kind, index, (ox, oz) = self.plan_drag
-                x, z = self.renderer.plan_to_world(position)
-                if kind == "post":
-                    self.park.move_fence_post(index, (x, z))
-                else:
-                    self.park.move_zone(index, (x - ox, z - oz))
-            elif self.dragging_camera:
-                self._orbit_preview(self.renderer.plan_preview_camera, dx, dy)
+        elif self.view == "build":
+            if self.dragging_camera:
+                self._orbit_preview(self.renderer.build_preview_camera, dx, dy)
+            else:
+                self._build_motion(position)
         elif self.view == "park" and self.dragging_camera:
             if self.rider_camera:
                 yaw = self.renderer.onboard_yaw - dx * 0.008
@@ -392,13 +498,11 @@ class ParkApplication:
                 camera["distance"] = max(12.0, min(70.0, camera["distance"] * 0.90**event.y))
             else:
                 self._adjust_coaster_height(0.25 * event.y)
-        elif self.view == "plan":
+        elif self.view == "build":
             position = self.renderer.logical_position(pygame.mouse.get_pos())
-            if self.renderer.in_plan_preview(position):
-                camera = self.renderer.plan_preview_camera
+            if self.renderer.in_build_preview(position):
+                camera = self.renderer.build_preview_camera
                 camera["distance"] = max(10.0, min(70.0, camera["distance"] * 0.90**event.y))
-            else:
-                self._act("plan_scale+" if event.y > 0 else "plan_scale-")
         elif self.view == "carousel":
             position = self.renderer.logical_position(pygame.mouse.get_pos())
             if self.renderer.in_carousel_preview(position):
@@ -421,9 +525,10 @@ class ParkApplication:
             self._handle_key(event.key)
         elif event.type == pygame.MOUSEBUTTONDOWN:
             self._handle_press(event)
-        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-            self.drag_control, self.dragging_camera, self.plan_drag = None, False, None
-            self.renderer.coaster_draft = False
+        elif event.type == pygame.MOUSEBUTTONUP and event.button in (1, 3):
+            if self.view == "build" and event.button == 1:
+                self._build_release(self.renderer.logical_position(event.pos))
+            self._release_drags()
         elif event.type == pygame.MOUSEMOTION:
             self._handle_motion(event)
         elif event.type == pygame.MOUSEWHEEL:
@@ -447,8 +552,8 @@ class ParkApplication:
             self.renderer.render_wheel_editor(self.park)
         elif self.view == "carousel":
             self.renderer.render_carousel_editor(self.park)
-        elif self.view == "plan":
-            self.renderer.render_plan_editor(self.park)
+        elif self.view == "build":
+            self.renderer.render_build_editor(self.park)
         else:
             self.renderer.render_help()
         pygame.display.flip()

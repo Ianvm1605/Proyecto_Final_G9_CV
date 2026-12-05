@@ -295,7 +295,7 @@ def resize():
     for size in ((1360, 820), (980, 650), (800, 500), (1800, 1000)):
         event(pygame.VIDEORESIZE, w=size[0], h=size[1])
         check(r.physical_size == size and r.width >= 980 and r.height >= 650)
-        for page in ('park', 'coaster', 'wheel', 'carousel', 'plan', 'help'):
+        for page in ('park', 'coaster', 'wheel', 'carousel', 'build', 'help'):
             app._act(page)
             draw()
     r.resize((1360, 820))
@@ -790,7 +790,7 @@ def exit_path():
     app._board(0)
     key(pygame.K_ESCAPE)
     check(not app.rider_camera and app.running)
-    app._act('plan')
+    app._act('build')
     key(pygame.K_ESCAPE)
     check(app.view == 'park' and app.running)
     key(pygame.K_ESCAPE)

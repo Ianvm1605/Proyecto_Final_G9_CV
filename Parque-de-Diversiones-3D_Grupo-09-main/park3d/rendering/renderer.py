@@ -10,10 +10,10 @@ from OpenGL.GL import *  # noqa: F403
 from OpenGL.GLU import gluCylinder, gluDisk, gluLookAt, gluNewQuadric, gluPerspective
 
 from park3d.rendering.carousel_editor import CarouselEditorMixin
+from park3d.rendering.build_editor import BuildEditorMixin
 from park3d.rendering.coaster_editor import CoasterEditorMixin
 from park3d.rendering.interface import InterfaceMixin
 from park3d.rendering.theme import BG, BODY_FONT, DISPLAY_FONT, STRONG_FONT, TEXT
-from park3d.rendering.plan_editor import PlanEditorMixin
 from park3d.rendering.wheel_editor import WheelEditorMixin
 from park3d.rides.attractions import AttractionsMixin
 from park3d.rides.seats import carousel_horse_frame, wheel_gondola_anchor
@@ -31,7 +31,7 @@ DAY_HAZE = (0.76, 0.84, 0.84)
 NIGHT_HAZE = (0.16, 0.22, 0.35)
 
 
-class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEditorMixin, PlanEditorMixin, AttractionsMixin, LandscapeMixin):
+class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEditorMixin, BuildEditorMixin, AttractionsMixin, LandscapeMixin):
     def __init__(self, size: tuple[int, int]) -> None:
         self.width, self.height = size
         self.fonts = {}
@@ -48,7 +48,7 @@ class Renderer(InterfaceMixin, CoasterEditorMixin, WheelEditorMixin, CarouselEdi
         self.coaster_preview_camera = {"yaw": 0.65, "pitch": 0.52, "distance": 44.0}
         self.wheel_preview_camera = {"yaw": 0.15, "pitch": 0.30, "distance": 13.5}
         self.carousel_preview_camera = {"yaw": 2.4, "pitch": 0.30, "distance": 8.5}
-        self.plan_preview_camera = {"yaw": 0.62, "pitch": 0.62, "distance": 50.0}
+        self.build_preview_camera = {"yaw": 0.62, "pitch": 0.62, "distance": 50.0}
         self.gl_version = (glGetString(GL_VERSION) or b"").decode(errors="replace").split(" ")[0]
         self.gl_device = (glGetString(GL_RENDERER) or b"").decode(errors="replace")[:44]
         self.quadric = gluNewQuadric()

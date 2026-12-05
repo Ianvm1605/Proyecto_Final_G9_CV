@@ -23,7 +23,7 @@ NAVIGATION = (
     ("coaster", "Montaña rusa", ""),
     ("wheel", "Rueda", ""),
     ("carousel", "Carrusel", ""),
-    ("plan", "Plano", ""),
+    ("build", "Constructor", ""),
     ("help", "Ayuda", "H"),
 )
 
@@ -295,7 +295,7 @@ class InterfaceMixin:
     def render_help(self):
         self._begin_panel("help")
         self.text("Cómo usar el parque", 32, 86, 28, TEXT)
-        self.text("Recorre el parque, súbete a las atracciones y modifícalas en su editor.", 33, 122, 14, TEXT_MUTED)
+        self.text("Construye tu parque, recórrelo, súbete a las atracciones y modifícalas en su editor.", 33, 122, 14, TEXT_MUTED)
         groups = (
             ("Parque", (
                 ("Arrastrar", "Orbitar la cámara"),
@@ -325,7 +325,7 @@ class InterfaceMixin:
                 ("Montaña rusa", "Arrastra puntos; clic en el riel agrega, clic derecho quita"),
                 ("Rueda", "Radio, cabinas y algoritmos; clic en una cabina ve su matriz"),
                 ("Carrusel", "Arrastra P0–P3 del techo; rueda del mouse mueve t"),
-                ("Plano", "Arrastra postes y parterres; [ ] gira y − + escala"),
+                ("Constructor", "Elige del catálogo y haz clic; R gira, Supr borra, Ctrl+S guarda"),
                 ("C  R  Esc", "Probar · restaurar · volver al parque"),
             )),
         )
