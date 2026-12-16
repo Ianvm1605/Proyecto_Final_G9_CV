@@ -369,7 +369,10 @@ class ParkModel:
         def numbers(values, size):
             if not isinstance(values, (list, tuple)) or len(values) != size:
                 raise ValueError("Dato numérico con forma incorrecta.")
-            result = [float(value) for value in values]
+            try:
+                result = [float(value) for value in values]
+            except OverflowError as error:
+                raise ValueError("Dato numérico fuera de rango.") from error
             if not all(isfinite(value) for value in result):
                 raise ValueError("Dato numérico no finito.")
             return result

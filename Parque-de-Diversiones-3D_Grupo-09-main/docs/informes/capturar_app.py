@@ -85,9 +85,9 @@ try:
     app._act('coaster')
     r.coaster_selected = 3
     save('06_editor_montana')
-    for index in (16, 17, 18):
-        park.move_control_height(index, 7.6)
-    r.coaster_selected = 17
+    for index in (11, 12, 13):
+        park.move_control_height(index, 7.0)
+    r.coaster_selected = 12
     save('07_montana_sin_energia')
     park.reset_track()
     r.coaster_selected = None
@@ -119,21 +119,17 @@ try:
     app._act('car_reset')
     r.carousel_t = 0.5
 
-    # Editor del plano
-    app._act('plan')
-    park.add_fence_post((0.0, -6.0))
-    park.move_fence_post(5, (21.0, -8.0))
-    r.plan_selection = ('zone', 1)
-    park.rotate_zone(1, 30)
-    park.scale_zone(1, 1.3)
+    # Constructor y visitantes
+    app._act('build')
+    r.build_selected = park.layout.visitors[(19, 22)].ident
     save('13_editor_plano')
-    r.plan_selection = ('kiosk', 0)
+    r.build_selected = park.layout.first('kiosk').ident
     save('14_plano_caseta')
-    r.plan_selection = None
+    r.build_selected = None
     app._act('park')
-    look((18.0, 0.5, -6.0), 1.4, 0.45, 14.0)
+    x, z = park.layout.visitor_pose((19, 22), park.elapsed)[0]
+    look((x, 0.9, z), 1.4, 0.45, 6.0)
     save('15_parterre_3d')
-    park.reset_plan()
 
     # Ayuda y detalles del escenario
     app._act('help')
@@ -141,7 +137,8 @@ try:
     app._act('park')
     look((0.0, 1.2, 8.9), 2.8, 0.2, 6.2)
     save('18_boveda')
-    look((10.4, 1.7, 8.6), 0.5, 0.16, 3.7)
+    x, z = park.layout.first('kiosk').center()
+    look((x, 1.7, z), 0.5, 0.16, 4.6)
     save('19_toldo')
 
     manifest = {
@@ -150,7 +147,7 @@ try:
         'size': list(size), 'captures': records,
         'track_length': park.track_length, 'controls': len(park.control_points),
         'samples': len(park.track_3d), 'stencil': bool(r.stencil_available),
-        'revision': 'Rediseño: página Parque, editores por atracción y tema visual',
+        'revision': 'Constructor en cuadrícula con visitantes animados',
     }
     (out / 'capturas.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({'captures': len(records), 'size': list(size), 'opengl_errors': 0}))

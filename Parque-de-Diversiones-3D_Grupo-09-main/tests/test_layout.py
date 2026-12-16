@@ -116,6 +116,8 @@ class LayoutTests(unittest.TestCase):
             if item_type.fixed:
                 continue
             layout = Layout()
+            if kind == "visitor":
+                layout.add("path", (0, 0))
             self.assertIsNotNone(layout.add(kind, (0, 0)), kind)
 
 
@@ -142,6 +144,7 @@ class SaveTests(unittest.TestCase):
         for bad in ({}, {"version": 99}, {"version": 1, "layout": {"items": []}},
                     {**park.to_dict(), "coaster": [[0, 0, 2]] * 3},
                     {**park.to_dict(), "wheel": {"radius": "nan", "gondolas": 8, "speed": 5}},
+                    {**park.to_dict(), "wheel": {"radius": 10**400, "gondolas": 8, "speed": 5}},
                     {**park.to_dict(), "layout": None}):
             with self.assertRaises(ValueError):
                 park.load_dict(bad)
@@ -149,6 +152,7 @@ class SaveTests(unittest.TestCase):
 
     def test_invalid_items_are_skipped_and_values_clamped(self):
         data = ParkModel().to_dict()
+        data["layout"].pop("visitors")  # partidas anteriores sin la lista opcional de visitantes
         data["layout"]["items"] = [
             {"kind": "kiosk", "column": 0, "row": 0},
             {"kind": "kiosk", "column": 1, "row": 1},            # se superpone
@@ -156,10 +160,11 @@ class SaveTests(unittest.TestCase):
             {"kind": "entrance", "column": 9, "row": 9},         # fija
             {"kind": "tree", "column": "x", "row": 1},           # dato inválido
             {"kind": "tree", "column": 500, "row": 1},           # fuera del terreno
+            {"kind": "tree", "column": float("inf"), "row": 1}, # no se puede convertir a una celda
         ]
         data["wheel"]["radius"] = 99
         park = ParkModel()
-        self.assertEqual(park.load_dict(data), 5)
+        self.assertEqual(park.load_dict(data), 6)
         self.assertEqual(park.layout.count("kiosk"), 1)
         self.assertEqual(park.wheel_radius, 3.4)
         json.dumps(park.to_dict())

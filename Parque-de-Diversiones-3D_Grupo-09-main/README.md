@@ -5,7 +5,7 @@ Simulador 3D de un parque de diversiones en Python, Pygame y OpenGL. El usuario 
 ## Páginas de la aplicación
 
 - **Parque:** recorrido 3D del parque construido. Cámara orbital, vista de cada atracción, subirse a la montaña rusa, a una cabina de la rueda o a un caballo del carrusel, y panel *Vista* (día/noche, perspectiva/ortográfica, texturas, malla, Z-buffer, sombreado).
-- **Constructor:** plano con cuadrícula de 1 m. Se colocan atracciones (una de cada tipo), casetas, fuentes, canteros, árboles, bancos, faroles y caminos. Los objetos no pueden superponerse ni salir del terreno, el cerco se calcula solo y el diseño se guarda en `partidas/mi_parque.json`.
+- **Constructor:** plano con cuadrícula de 1 m. Se colocan atracciones (una de cada tipo), casetas, fuentes, canteros, árboles, bancos, faroles y caminos. Puedes colocar personas sobre los caminos para que recorran los tramos conectados. El cerco se calcula solo y el diseño se guarda en `partidas/mi_parque.json`.
 - **Montaña rusa:** puntos de control de una B-spline cúbica dentro de su lote de 18 × 12 m, perfil de altura y velocidad por conservación de la energía.
 - **Rueda:** radio, cabinas y velocidad; alzado rasterizado (DDA, Bresenham, punto medio) y matrices de cada cabina.
 - **Carrusel:** perfil Bézier del techo (De Casteljau) girado como superficie de revolución, caballos, gajos y colores HSV.
@@ -71,6 +71,7 @@ En macOS o Linux, crea el entorno virtual con `python3 -m venv .venv`, actívalo
 |---|---|
 | Elegir en el *Catálogo* y clic en el plano | Colocar el objeto (silueta verde si cabe, roja si no). |
 | Arrastrar con *Camino* | Pintar camino; clic derecho y arrastrar lo borra. |
+| Elegir *Persona* y hacer clic sobre un camino | Agregar un visitante que va y vuelve por las celdas conectadas. Con *Seleccionar* puedes mover su inicio a otra celda de camino o borrarlo con `Supr`. |
 | Arrastrar un objeto | Moverlo; se aplica al soltar solo si cabe. |
 | `R` | Girar 90° el objeto elegido o el que se va a colocar. |
 | `Supr` o clic derecho | Borrar el objeto (la entrada es fija). |

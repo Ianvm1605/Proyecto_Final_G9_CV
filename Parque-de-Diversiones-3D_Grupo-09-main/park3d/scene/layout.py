@@ -8,7 +8,10 @@ La posición en el mundo se obtiene con la matriz homogénea M = T(centro) · R(
 from __future__ import annotations
 
 import json
+from collections import deque
 from dataclasses import dataclass
+from itertools import chain
+from math import atan2, ceil, degrees, floor
 from pathlib import Path
 
 from park3d.geometry.hull import graham_scan
@@ -24,6 +27,7 @@ FENCE_MARGIN = 0.6               # el cerco pasa a esta distancia de lo construi
 GATE_Z = 13.04                   # línea de la portada; el cerco se abre frente a ella
 GATE_GAP = 2.45                  # medio ancho del hueco del cerco en la portada
 LAYOUT_VERSION = 1
+WALK_SPEED = 1.05                 # metros por segundo de simulación
 
 
 @dataclass(frozen=True)
@@ -47,6 +51,7 @@ CATALOG: dict[str, ItemType] = {
     "bench": ItemType("Banco", 2, 1),
     "lamp": ItemType("Farol", 1, 1),
     "path": ItemType("Camino", 1, 1),
+    "visitor": ItemType("Persona", 1, 1),
 }
 RIDE_KINDS = ("coaster", "wheel", "carousel")
 # La entrada queda centrada en el borde norte, frente a la portada (z ≈ 13).
@@ -129,22 +134,28 @@ class Layout:
     def __init__(self) -> None:
         self.items: list[Item] = []
         self.occupancy: dict[Cell, int] = {}
+        self.visitors: dict[Cell, Item] = {}
+        self._visitor_routes: dict[Cell, list[Cell]] = {}
         self._next_ident = 1
         self.revision = 0            # cambia con cada edición (sirve de clave de caché)
         self.clear()
 
     # ------------------------------------------------------------------ consultas
     def get(self, ident: int) -> Item | None:
-        return next((item for item in self.items if item.ident == ident), None)
+        return next((item for item in chain(self.items, self.visitors.values()) if item.ident == ident), None)
 
     def item_at(self, cell: Cell) -> Item | None:
         ident = self.occupancy.get(cell)
         return None if ident is None else self.get(ident)
 
     def first(self, kind: str) -> Item | None:
+        if kind == "visitor":
+            return next(iter(self.visitors.values()), None)
         return next((item for item in self.items if item.kind == kind), None)
 
     def count(self, kind: str) -> int:
+        if kind == "visitor":
+            return len(self.visitors)
         return sum(item.kind == kind for item in self.items)
 
     def has(self, kind: str) -> bool:
@@ -154,6 +165,12 @@ class Layout:
         """Motivo por el que no se puede colocar, o None si cabe."""
         if kind not in CATALOG:
             return "Tipo de objeto desconocido."
+        if kind == "visitor":
+            visitor = self.visitors.get(cell)
+            if visitor is not None and visitor.ident != ignore:
+                return "Ya hay una persona asignada a esta celda."
+            path = self.item_at(cell)
+            return None if path is not None and path.kind == "path" else "Coloca a la persona sobre un camino."
         if CATALOG[kind].unique and any(item.kind == kind and item.ident != ignore for item in self.items):
             return f"Ya existe: {CATALOG[kind].name} (solo se permite uno por parque)."
         for target in footprint_cells(kind, cell, rotation):
@@ -176,6 +193,7 @@ class Layout:
 
     def _changed(self) -> None:
         self.revision += 1
+        self._visitor_routes.clear()
 
     def add(self, kind: str, cell: Cell, rotation: int = 0) -> Item | None:
         rotation %= 4
@@ -183,8 +201,11 @@ class Layout:
             return None
         item = Item(self._next_ident, kind, cell[0], cell[1], rotation)
         self._next_ident += 1
-        self.items.append(item)
-        self._occupy(item)
+        if kind == "visitor":
+            self.visitors[cell] = item
+        else:
+            self.items.append(item)
+            self._occupy(item)
         self._changed()
         return item
 
@@ -194,9 +215,15 @@ class Layout:
             return False
         if self.check(item.kind, cell, item.rotation, ignore=ident) is not None:
             return False
-        self._release(item)
+        visitor = self.visitors.pop(item.cell, None) if item.kind in ("path", "visitor") else None
+        if item.kind != "visitor":
+            self._release(item)
         item.column, item.row = cell
-        self._occupy(item)
+        if item.kind != "visitor":
+            self._occupy(item)
+        if visitor is not None:
+            visitor.column, visitor.row = cell
+            self.visitors[cell] = visitor
         self._changed()
         return True
 
@@ -208,7 +235,7 @@ class Layout:
 
     def rotate(self, ident: int, turns: int = 1) -> bool:
         item = self.get(ident)
-        if item is None or CATALOG[item.kind].fixed:
+        if item is None or CATALOG[item.kind].fixed or item.kind == "visitor":
             return False
         rotation = (item.rotation + turns) % 4
         cell = self.rotated_anchor(item, rotation)
@@ -224,8 +251,11 @@ class Layout:
         item = self.get(ident)
         if item is None or CATALOG[item.kind].fixed:
             return False
-        self._release(item)
-        self.items.remove(item)
+        if item.kind in ("path", "visitor"):
+            self.visitors.pop(item.cell, None)
+        if item.kind != "visitor":
+            self._release(item)
+            self.items.remove(item)
         self._changed()
         return True
 
@@ -233,9 +263,44 @@ class Layout:
         """Terreno vacío: solo queda la entrada."""
         self.items.clear()
         self.occupancy.clear()
+        self.visitors.clear()
         self._next_ident = 1
         self.add("entrance", ENTRANCE_CELL)
         self._changed()
+
+    # ------------------------------------------------------------------ visitantes
+    def visitor_pose(self, start: Cell, seconds: float) -> tuple[Point2, float, bool]:
+        """Ida y vuelta entre centros de celdas contiguas; un camino aislado deja a la persona quieta."""
+        if start not in self._visitor_routes:
+            paths = {item.cell for item in self.items if item.kind == "path"}
+            queue = deque([start])
+            previous: dict[Cell, Cell | None] = {start: None}
+            farthest = start
+            while queue:
+                farthest = queue.popleft()
+                x, z = farthest
+                for cell in ((x + 1, z), (x, z + 1), (x - 1, z), (x, z - 1)):
+                    if cell in paths and cell not in previous:
+                        previous[cell] = farthest
+                        queue.append(cell)
+            reversed_route = [farthest]
+            while (parent := previous[reversed_route[-1]]) is not None:
+                reversed_route.append(parent)
+            self._visitor_routes[start] = reversed_route[::-1]
+        route = self._visitor_routes[start]
+        length = len(route) - 1
+        if not length:
+            return cell_center(start), 0.0, False
+        phase = (seconds * WALK_SPEED / CELL) % (2 * length)
+        outward = phase < length
+        distance = phase if outward else 2 * length - phase
+        segment = floor(distance) if outward else ceil(distance) - 1
+        fraction = distance - segment
+        x, z = cell_center(route[segment])
+        dx, dz = cell_center(route[segment + 1])
+        direction = 1 if outward else -1
+        heading = degrees(atan2(direction * (dx - x), direction * (dz - z)))
+        return (x + fraction * (dx - x), z + fraction * (dz - z)), heading, True
 
     # ------------------------------------------------------------------ cerco
     def fence_posts(self) -> list[Point2]:
@@ -260,7 +325,8 @@ class Layout:
     def to_dict(self) -> dict:
         return {"version": LAYOUT_VERSION,
                 "items": [{"kind": item.kind, "column": item.column, "row": item.row, "rotation": item.rotation}
-                          for item in self.items if not CATALOG[item.kind].fixed]}
+                          for item in self.items if not CATALOG[item.kind].fixed],
+                "visitors": [{"column": column, "row": row} for column, row in self.visitors]}
 
     def load_dict(self, data: dict) -> int:
         """Reemplaza la distribución; ignora entradas inválidas y devuelve cuántas descartó."""
@@ -273,11 +339,22 @@ class Layout:
                 kind = entry["kind"]
                 cell = (int(entry["column"]), int(entry["row"]))
                 rotation = int(entry.get("rotation", 0))
-            except (KeyError, TypeError, ValueError):
+            except (KeyError, TypeError, ValueError, OverflowError):
                 skipped += 1
                 continue
-            if not isinstance(kind, str) or kind not in CATALOG or CATALOG[kind].fixed \
+            if not isinstance(kind, str) or kind not in CATALOG or kind == "visitor" or CATALOG[kind].fixed \
                     or self.add(kind, cell, rotation) is None:
+                skipped += 1
+        visitors = data.get("visitors", [])
+        if not isinstance(visitors, list):
+            return skipped + 1
+        for entry in visitors:
+            try:
+                cell = (entry["column"], entry["row"])
+            except (KeyError, TypeError):
+                skipped += 1
+                continue
+            if any(type(value) is not int for value in cell) or self.add("visitor", cell) is None:
                 skipped += 1
         return skipped
 
@@ -307,6 +384,8 @@ def example_layout() -> Layout:
     for kind, column, row, rotation in EXAMPLE:
         if layout.add(kind, (column, row), rotation) is None:
             raise ValueError(f"El parque de ejemplo no cabe: {kind} en ({column}, {row}).")
+    for cell in ((8, 13), (19, 22), (26, 14), (28, 8)):
+        layout.add("visitor", cell)
     return layout
 
 

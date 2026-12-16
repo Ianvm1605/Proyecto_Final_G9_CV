@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-30",
-  "project": "D:\\USER\\Escritorio\\CV - Parque 3D\\Proyecto_Final_G9_CV\\Parque-de-Diversiones-3D_Grupo-09-main",
+  "date": "2026-12-16",
+  "project": "constructor-parque",
   "tests": [
     {
       "name": "Inicio y renderizado del parque",
@@ -38,7 +38,7 @@
       "detail": ""
     },
     {
-      "name": "Navegación con la barra superior: plan",
+      "name": "Navegación con la barra superior: build",
       "status": "pass",
       "detail": ""
     },
@@ -210,17 +210,17 @@
     {
       "name": "Velocidad por conservación de la energía con rozamiento",
       "status": "pass",
-      "detail": "{'vmax': 10.35, 'vuelta_s': 20.3}"
+      "detail": "{'vmax': 9.9, 'vuelta_s': 10.9}"
     },
     {
       "name": "Detección de subida sin energía y ruedas impulsoras",
       "status": "pass",
-      "detail": "[306]"
+      "detail": "[219]"
     },
     {
       "name": "Circuito periódico, distancias crecientes y validación de alturas",
       "status": "pass",
-      "detail": "{'muestras': 501, 'longitud': 104.532783}"
+      "detail": "{'muestras': 321, 'longitud': 48.412329}"
     },
     {
       "name": "Matrices de la rueda: ancla igual a la fórmula y cabina sin giro",
@@ -263,22 +263,52 @@
       "detail": ""
     },
     {
-      "name": "Cerco: poste interior sin efecto, mover, quitar y restaurar",
+      "name": "Constructor: colocar, choques, límites y atracción única",
+      "status": "pass",
+      "detail": "3 objetos, 69 celdas ocupadas"
+    },
+    {
+      "name": "Constructor: mover, girar con su matriz, borrar y cerco automático",
       "status": "pass",
       "detail": ""
     },
     {
-      "name": "Parterre: trasladar, girar, escalar y restaurar",
+      "name": "Personas: colocar, caminar con giro y retorno, mover y borrar con el camino",
       "status": "pass",
       "detail": ""
     },
     {
-      "name": "Parterres recortados contra el cerco y rellenados por baldosas",
+      "name": "Caminos continuos al arrastrar rápido o en diagonal; el borrado sigue el mismo trazado",
       "status": "pass",
-      "detail": "[(16.8, 12.2, 52), (13.6, 9.9, 43), (15.4, 10.2, 39)]"
+      "detail": ""
+    },
+    {
+      "name": "Esc y la pérdida de foco cancelan la confirmación o el arrastre pendiente",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "Cantero: octágono transformado y relleno scan-line",
+      "status": "pass",
+      "detail": "21 baldosas"
     },
     {
       "name": "Techo de caseta como B-rep válido con normales de Newell",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "Guardar, vaciar, cargar y archivo dañado",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "Cargar una pista más corta limpia la selección anterior del editor",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "name": "Atracciones ubicadas por el usuario y atracciones ausentes",
       "status": "pass",
       "detail": ""
     },
@@ -338,6 +368,6 @@
       "detail": ""
     }
   ],
-  "passed": 67,
+  "passed": 73,
   "failed": 0
 }

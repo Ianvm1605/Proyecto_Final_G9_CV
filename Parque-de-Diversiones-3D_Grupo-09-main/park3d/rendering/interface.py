@@ -329,6 +329,7 @@ class InterfaceMixin:
                 ("Rueda", "Radio, cabinas y algoritmos; clic en una cabina ve su matriz"),
                 ("Carrusel", "Arrastra P0–P3 del techo; rueda del mouse mueve t"),
                 ("Constructor", "Elige del catálogo y haz clic; R gira, Supr borra, Ctrl+S guarda"),
+                ("Personas", "Elige Persona y haz clic en un camino para añadir un visitante"),
                 ("C  R  Esc", "Probar · restaurar · volver al parque"),
             )),
         )

@@ -1,30 +1,29 @@
 # Cobertura del sílabo en Parque Visual 3D
 
-Esta tabla sirve como guía de demostración e informe: cada concepto no sólo se menciona, sino que tiene una evidencia observable en la aplicación.
+Guía para demostrar la versión del Constructor con visitantes. La tabla indica qué temas se pueden mostrar en la interfaz y cuáles se revisan en código o pruebas.
 
 | Semana | Tema | Evidencia en el proyecto |
 |---:|---|---|
-| 1 | Evolución, impacto y hardware gráfico | `H` muestra GPU, versión de OpenGL y aplicaciones de las técnicas. |
-| 2 | Objetos 2D, cápsula convexa, Graham | Plano interactivo y perímetro turquesa que se recalcula al hacer clic. |
-| 3 | Rasterización, DDA/Bresenham, punto medio | `B` cambia a Rasterización, donde se comparan tres métodos de línea y dos de circunferencia. |
-| 4 | Color, relleno, grosor, aliasing | Relleno propio por líneas de barrido (regla par-impar) en la capa Zonas, grosores de las capas y comparación con `F` del suavizado por cobertura. |
-| 5 | Transformaciones 2D, homogéneas | `X` muestra y aplica matrices de traslación, rotación, escala, reflexión y cizalla. |
-| 6 | Transformaciones 3D, cámara, volumen | En el editor, `B` cambia a Matrices 3D y `X` recorre traslación, rotación, escala y composición sobre un cubo; el parque permite comparar cámaras orbitales y a bordo. |
+| 1 | Evolución, impacto y hardware gráfico | **Ayuda** muestra el dispositivo gráfico y la versión de OpenGL. |
+| 2 | Objetos 2D y envolvente convexa de Graham | **Constructor** recalcula el cerco al mover o colocar objetos. |
+| 3 | Rasterización, DDA, Bresenham y punto medio | **Rueda** compara DDA y Bresenham para rectas, y Bresenham y punto medio para circunferencias. **Constructor** usa Bresenham al trazar caminos. |
+| 4 | Atributos de primitivas, relleno y aliasing | **Rueda** permite cambiar resolución y suavizado por cobertura, y usa relleno por barrido en el alzado. El barrido también coloca las baldosas de los canteros. |
+| 5 | Transformaciones 2D y coordenadas homogéneas | Seleccionar un objeto en **Constructor** muestra su matriz de traslación y rotación cuando hay espacio en el panel. |
+| 6 | Transformaciones 3D y cámara | **Rueda** muestra las matrices del rayo y de la cabina. **Parque** permite alternar entre cámara orbital y a bordo. |
 | 7 | Proyecciones | Tecla `O`: perspectiva u ortográfica. |
-| 8 | Integración Unidad I | Modo Editor 2D, recorte de segmentos (Cohen–Sutherland) y de polígonos (Sutherland–Hodgman) contra la envolvente del parque. |
-| 9 | Curvas, superficies, continuidad | B-spline cúbica tridimensional cerrada, perfiles de altura editables, desplazamiento por longitud de arco y parches bicúbicos de Bézier (toldos y capa del editor). |
-| 10 | Mallas, Bézier y otras curvas | Senderos Bézier, terreno mallado y fractal de Koch en la capa Curvas. |
-| 11 | B-Rep | `geometry/brep.py` con semiaristas: la caseta, un bloque con túnel y una caja abierta se validan con V − E + F = 2 − 2g en la capa B-rep. |
-| 12 | CSG | Árbol CSG con distancias con signo (`geometry/csg.py`): capa del editor con unión, intersección y diferencia, y bóveda de ladrillo obtenida de (círculo ∩ semiplano) − círculo, poligonizada y extruida. |
+| Unidad I | Recorte 2D | Cohen–Sutherland y Sutherland–Hodgman se conservan en `geometry/clipping.py`. La prueba funcional comprueba el recorte de polígonos. La interfaz actual carece de una demostración de recorte. |
+| 9 | Curvas, superficies y continuidad | B-spline cúbica cerrada en **Montaña rusa**, perfil Bézier de revolución en **Carrusel** y parches bicúbicos en los toldos. |
+| 10 | Otras representaciones de curvas y superficies | `M` muestra la malla del parque. La curva fractal de Koch se conserva en `geometry/curves.py`, sin vista interactiva. Los visitantes actuales siguen celdas contiguas de camino. |
+| 11 | B-rep | El techo de la caseta se dibuja por caras con normales de Newell. La prueba comprueba su topología y la fórmula de Euler. |
+| 12 | CSG | La bóveda de acceso se obtiene con operaciones booleanas sobre un perfil poligonizado y luego extruido. |
 | 13 | Ocultamiento | Comparación del Z-buffer con `Z`, descarte de caras posteriores y modo de malla con `M`. |
 | 14 | Mapeado y texturas | Coordenadas UV, mapas procedurales y un bitmap cargado desde `assets/textures/brick_sample.png`; tecla `T` compara textura y color plano. |
-| 15 | Iluminación, sombreado y color | Luz ambiental, difusa y especular, color RGB/HSV, faroles, sombras planares y controles `G` y `L`; en el editor, `B` cambia a Color RGB / HSV. |
-| 16 | Cierre | Temario de la aplicación y guion para la demostración integrada. |
+| 15 | Iluminación, sombreado y color | `L` alterna día y noche y `G` compara Gouraud y sombreado plano. El carrusel usa HSV para ajustar el color de la lona. La escena usa iluminación local y sombras planares. |
 
 ## Guion recomendado para la demostración
 
-1. Abrir el mapa de aprendizaje con `A` y explicar la cobertura.
-2. Entrar con `E`; añadir puntos, mostrar Graham, Bresenham, punto medio y activar `V`.
-3. Arrastrar un punto ámbar y usar `[` o `]` para cambiar su altura. Observar el perfil antes y después.
-4. Volver con `P`; elegir las tres atracciones con `1`, `2` o `3` y usar `C` para recorrerlas en primera persona. Comparar la escena con `O`, `M`, `T` y `L`.
-5. Mostrar cómo el túnel (CSG), las casetas (B-Rep) y la textura/iluminación representan las unidades II y III.
+1. Abrir **Rueda** y comparar los algoritmos de rasterización y las matrices de una cabina.
+2. Mostrar cómo cambia el perfil de **Montaña rusa** al arrastrar un punto o ajustar su altura. Mostrar en **Carrusel** el perfil de revolución del techo.
+3. En **Constructor**, mover un objeto para actualizar el cerco. Pintar un camino, colocar una persona y pulsar `Ctrl+S` para guardar.
+4. Volver a **Parque** para ver a las personas caminar. Mostrar las tres cámaras a bordo con `1`, `2`, `3` y `C`, y comparar vista y render con `O`, `M`, `Z`, `T`, `L` y `G`.
+5. Señalar la bóveda CSG y los techos B-rep. Presentar el recorte y la curva de Koch como técnicas conservadas en el código.

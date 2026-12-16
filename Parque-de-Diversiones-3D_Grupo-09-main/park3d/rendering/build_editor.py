@@ -21,13 +21,13 @@ if TYPE_CHECKING:
 # Orden del catálogo: (tipo, nombre corto del botón).
 TOOLS = (("select", "Seleccionar"), ("coaster", "Montaña rusa"), ("wheel", "Rueda"), ("carousel", "Carrusel"),
          ("kiosk", "Caseta"), ("fountain", "Fuente"), ("garden", "Jardín"), ("tree", "Árbol"),
-         ("bench", "Banco"), ("lamp", "Farol"), ("path", "Camino"))
+         ("bench", "Banco"), ("lamp", "Farol"), ("path", "Camino"), ("visitor", "Persona"))
 KIND_COLORS = {
     "entrance": (0.24, 0.36, 0.55, 1), "coaster": (*RIDE_COLORS[0][:3], 0.88),
     "wheel": (*RIDE_COLORS[1][:3], 0.88), "carousel": (*RIDE_COLORS[2][:3], 0.92),
     "kiosk": (0.93, 0.66, 0.50, 1), "fountain": (0.56, 0.78, 0.92, 1), "garden": (0.60, 0.79, 0.50, 1),
     "tree": (0.27, 0.52, 0.26, 1), "bench": (0.60, 0.44, 0.30, 1), "lamp": (0.22, 0.25, 0.31, 1),
-    "path": (0.94, 0.90, 0.81, 1),
+    "path": (0.94, 0.90, 0.81, 1), "visitor": (0.33, 0.19, 0.59, 1),
 }
 GRASS_2D = (0.87, 0.92, 0.84, 1)
 VALID, INVALID = (0.20, 0.68, 0.36, 0.45), (*RED[:3], 0.45)
@@ -133,7 +133,9 @@ class BuildEditorMixin(EditorPageMixin):
         if item is None or CATALOG[item.kind].fixed:
             return
         _, _, _, (x, y, w, h) = self.build_frames()
-        buttons = [("build_rotate", "Girar", "R"), ("build_remove", "Borrar", "Supr")]
+        buttons = [("build_remove", "Borrar", "Supr")]
+        if item.kind != "visitor":
+            buttons.insert(0, ("build_rotate", "Girar", "R"))
         if item.kind in RIDE_PAGES:
             buttons.append(("build_edit", "Editar", "E"))
         bx = x + 16
@@ -161,8 +163,8 @@ class BuildEditorMixin(EditorPageMixin):
         _, _, px = self.build_grid()
         if item.kind == "path":
             self.rect(x, y, w, h, color)
-        elif item.kind in ("tree", "lamp"):
-            radius = px * (0.42 if item.kind == "tree" else 0.22)
+        elif item.kind in ("tree", "lamp", "visitor"):
+            radius = px * {"tree": 0.42, "lamp": 0.22, "visitor": 0.35}[item.kind]
             self._disc((x + w / 2, y + h / 2), radius, color, 14)
         else:
             inset = max(1.0, px * 0.08)
@@ -196,6 +198,8 @@ class BuildEditorMixin(EditorPageMixin):
                 if (kind_pass is None) == (item.kind == "path"):
                     continue
                 self._build_item(item, item.ident == self.build_selected)
+        for visitor in layout.visitors.values():
+            self._build_item(visitor, visitor.ident == self.build_selected)
         hull = layout.fence_hull()
         if len(hull) >= 3:
             self.line2([self.build_to_screen(point) for point in hull], BLUE_DARK, 2.0, closed=True)
@@ -218,6 +222,8 @@ class BuildEditorMixin(EditorPageMixin):
                     "moverlo   ·   clic derecho lo borra")
         if self.build_tool == "path":
             return "Haz clic y arrastra para pintar el camino   ·   clic derecho y arrastra lo borra   ·   Esc termina"
+        if self.build_tool == "visitor":
+            return "Haz clic en un camino para colocar a una persona. Caminará por las celdas conectadas."
         return f"Clic para colocar {CATALOG[self.build_tool].name.lower()}   ·   R lo gira   ·   Esc termina"
 
     # ------------------------------------------------------------------ paneles
@@ -239,7 +245,7 @@ class BuildEditorMixin(EditorPageMixin):
             paths = layout.count("path")
             rides = [CATALOG[kind].name for kind in ("coaster", "wheel", "carousel") if layout.has(kind)]
             lines = (
-                (f"{built} objetos · {paths} m de camino · {len(layout.occupancy)} m² ocupados", TEXT),
+                (f"{built} objetos · {paths} m de camino · {len(layout.visitors)} visitantes", TEXT),
                 ("Atracciones: " + (", ".join(rides) if rides else "ninguna todavía"), TEXT),
                 ("El cerco azul rodea automáticamente todo lo construido (envolvente convexa de Graham).",
                  TEXT_MUTED),
@@ -251,6 +257,12 @@ class BuildEditorMixin(EditorPageMixin):
         width, depth = item.size
         cx, cz = item.center()
         self._panel(rect, CATALOG[item.kind].name)
+        if item.kind == "visitor":
+            self.text_wrapped("Arrastra la persona a otra celda de camino para cambiar su punto de partida.",
+                              x + 18, y + 36, w - 36, 12, TEXT, 16, 3)
+            for _, bounds, label, key in self._build_item_buttons(park):
+                self.button(bounds, label, key)
+            return
         self.text(f"Centro ({cx:.1f}, {cz:.1f}) m · giro {item.angle:.0f}° · {width} × {depth} m",
                   x + 18, y + 36, 12, TEXT_MUTED)
         if not CATALOG[item.kind].fixed:
@@ -278,7 +290,7 @@ class BuildEditorMixin(EditorPageMixin):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         self._overlay_begin()
         self._page_header("build", "Constructor del parque",
-                          "Diseña tu parque: coloca atracciones, decoración y caminos sobre el terreno.")
+                          "Coloca atracciones y decoración. Pinta caminos para tus visitantes.")
         self._build_board(park)
         self._build_catalog(park)
         self._build_details(park)

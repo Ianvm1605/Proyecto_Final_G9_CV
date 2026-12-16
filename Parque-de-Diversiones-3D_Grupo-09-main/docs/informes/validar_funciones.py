@@ -650,6 +650,96 @@ def build_edit():
 test('Constructor: mover, girar con su matriz, borrar y cerco automático', build_edit)
 
 
+def build_visitors():
+    app._act('build')
+    layout = park.layout
+    layout.clear()
+    start, turn, end = (9, 9), (10, 9), (10, 10)
+    build_tool('visitor')
+    press(build_cell(start))
+    release(build_cell(start))
+    check(not layout.visitors and r.build_message[1], 'La persona debe partir de un camino')
+    for cell in (start, turn, end):
+        layout.add('path', cell)
+    press(build_cell(start))
+    release(build_cell(start))
+    visitor = layout.visitors[start]
+    check(layout.item_at(start).kind == 'path', 'La persona comparte la celda con el camino')
+    origin, _, walking = layout.visitor_pose(start, 0)
+    corner, heading, _ = layout.visitor_pose(start, 1.5 / 1.05)
+    returned, _, _ = layout.visitor_pose(start, 4 / 1.05)
+    check(walking and math.isclose(corner[0] - origin[0], 1)
+          and math.isclose(corner[1] - origin[1], 0.5) and heading == 0 and returned == origin)
+    draw()
+    app._act('park')
+    draw()
+    app._act('build')
+    build_tool('select')
+    drag(build_cell(start), build_cell(end))
+    check(layout.visitors.get(end) is visitor and start not in layout.visitors)
+    layout.remove(layout.item_at(turn).ident)
+    check(not layout.visitor_pose(end, 2)[2], 'Un tramo aislado deja a la persona quieta')
+    build_tool('path')
+    press(build_cell(end), 3)
+    release(build_cell(end), 3)
+    check(not layout.visitors and layout.item_at(end) is None)
+    build_tool('select')
+
+
+test('Personas: colocar, caminar con giro y retorno, mover y borrar con el camino', build_visitors)
+
+
+def build_fast_paths():
+    park.layout.clear()
+    app._act('build')
+    build_tool('path')
+    layout = park.layout
+    start, corner, end = (3, 4), (10, 4), (15, 9)
+    # Una sola notificación de arrastre y un cambio de posición al soltar.
+    press(build_cell(start))
+    event(pygame.MOUSEMOTION, pos=to_physical(build_cell(corner)), rel=(70, 0), buttons=(1, 0, 0))
+    release(build_cell(end))
+    paths = {item.cell for item in layout.items if item.kind == 'path'}
+    check(all((column, 4) in paths for column in range(3, 11)))
+    path_length = abs(start[0] - end[0]) + abs(start[1] - end[1])
+    _, _, walking = layout.visitor_pose(start, 0)
+    point, _, _ = layout.visitor_pose(start, path_length / 1.05)
+    check(walking and point == layout.item_at(end).center(), 'La diagonal conecta los extremos por lados')
+    press(build_cell(end), 3)
+    event(pygame.MOUSEMOTION, pos=to_physical(build_cell(corner)), rel=(-50, 50), buttons=(0, 0, 1))
+    release(build_cell(start), 3)
+    check(not layout.has('path'))
+
+
+test('Caminos continuos al arrastrar rápido o en diagonal; el borrado sigue el mismo trazado', build_fast_paths)
+
+
+def cancel_build_action():
+    park.layout = example_layout()
+    app._act('build')
+    build_tool('select')
+    app._act('build_clear')
+    key(pygame.K_ESCAPE)
+    app._act('build')
+    app._act('build_clear')
+    check(park.layout.has('coaster'), 'Esc cancela la confirmación anterior')
+    kiosk = park.layout.first('kiosk')
+    original = kiosk.cell
+    press(build_cell(kiosk.cell))
+    event(pygame.WINDOWFOCUSLOST)
+    release(build_cell((4, 22)))
+    check(kiosk.cell == original and r.build_drag is None)
+    build_tool('path')
+    press(build_cell((1, 22)))
+    check(park.layout.item_at((1, 22)).kind == 'path')
+    key(pygame.K_ESCAPE)
+    release(build_cell((6, 22)))
+    check(park.layout.item_at((6, 22)) is None, 'Soltar el ratón tras Esc no prolonga el camino')
+
+
+test('Esc y la pérdida de foco cancelan la confirmación o el arrastre pendiente', cancel_build_action)
+
+
 def build_garden():
     layout = park.layout
     layout.clear()
@@ -697,6 +787,26 @@ def build_files():
 
 
 test('Guardar, vaciar, cargar y archivo dañado', build_files)
+
+
+def load_editor_selection():
+    app._act('build')
+    current = park.to_dict()
+    r.coaster_selected = len(park.control_points) - 1
+    check(r.coaster_selected >= 6)
+    smaller = {**current, 'coaster': current['coaster'][:6]}
+    app.save_path.write_text(json.dumps(smaller), encoding='utf-8')
+    app._act('build_load')
+    check(len(park.control_points) == 6 and r.coaster_selected is None)
+    app._act('coaster')
+    key(pygame.K_RIGHTBRACKET)
+    draw()
+    app._act('build')
+    app.save_path.write_text(json.dumps(current), encoding='utf-8')
+    app._act('build_load')
+
+
+test('Cargar una pista más corta limpia la selección anterior del editor', load_editor_selection)
 
 
 def placed_rides():

@@ -121,7 +121,37 @@ class LandscapeMixin(MaterialsMixin, TerrainMixin, ArchitectureMixin):
                          lambda: self._path_tiles(paths))
         self._keyed_list("objects", (tuple(item.key() for item in objects), self.day_mode, self.show_texture),
                          lambda: self._draw_objects(objects))
+        self._draw_visitors(park)
         glPopAttrib()
+
+    def _draw_visitors(self, park) -> None:
+        """Anima el mismo modelo de peatón del plano anterior sobre los caminos de la cuadrícula."""
+        looks = (
+            ((0.22, 0.41, 0.69), (0.82, 0.55, 0.38)),
+            ((0.72, 0.29, 0.21), (0.64, 0.42, 0.30)),
+            ((0.24, 0.55, 0.32), (0.92, 0.71, 0.55)),
+            ((0.56, 0.32, 0.66), (0.49, 0.31, 0.23)),
+        )
+        pants = (0.24, 0.28, 0.29)
+        for index, cell in enumerate(park.layout.visitors):
+            (x, z), heading, walking = park.layout.visitor_pose(cell, park.elapsed)
+            coat, skin = looks[index % len(looks)]
+            glPushMatrix()
+            glTranslatef(x, 0.03, z)
+            glRotatef(heading, 0, 1, 0)
+            self._sphere(0, 0.92, 0, 0.158, 0.27, 0.103, coat, 8)
+            self._sphere(0, 1.23, 0.014, 0.102, 0.12, 0.095, skin, 9)
+            self._sphere(0, 1.30, -0.023, 0.104, 0.063, 0.102, (0.20, 0.15, 0.12), 8)
+            stride = 0.145 * sin(park.elapsed * 9.0 + index * 2.1) if walking else 0.0
+            for side in (-1, 1):
+                foot = side * stride
+                lift = max(0.0, foot) * 0.33
+                self.tube((side * 0.071, 0.76, 0), (side * 0.080, 0.39, foot * 0.66), 0.056, pants, 6)
+                self.tube((side * 0.080, 0.41, foot * 0.66), (side * 0.081, 0.09 + lift, foot), 0.046, pants, 6)
+                self.box(side * 0.081, 0.064 + lift, foot + 0.028, 0.046, 0.036, 0.088, pants)
+                self.tube((side * 0.125, 1.06, 0), (side * 0.201, 0.75, -foot), 0.036, coat, 6)
+                self._sphere(side * 0.201, 0.725, -foot, 0.033, 0.047, 0.032, skin, 6)
+            glPopMatrix()
 
     # ------------------------------------------------------------------ objetos del Constructor
     def _draw_objects(self, objects) -> None:

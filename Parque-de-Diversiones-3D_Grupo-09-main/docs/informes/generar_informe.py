@@ -319,6 +319,7 @@ def build(project: Path, target: Path) -> None:
         for col, width in zip(grid.columns, widths):
             col.width = Cm(width)
         last = len(grid.rows) - 1
+        spacing = Pt(2.5 if last > 50 else 3)
         for ri, row in enumerate(grid.rows):
             row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
             for ci, cell in enumerate(row.cells):
@@ -327,7 +328,7 @@ def build(project: Path, target: Path) -> None:
                 border(cell, (['top', 'bottom'] if ri == 0 else []) + (['bottom'] if ri == last else []))
                 for par in cell.paragraphs:
                     fmt = par.paragraph_format
-                    fmt.line_spacing, fmt.space_before, fmt.space_after = 1.0, Pt(3), Pt(3)
+                    fmt.line_spacing, fmt.space_before, fmt.space_after = 1.0, spacing, spacing
                     # Las tablas cortas no se parten y su nota queda en la misma página.
                     fmt.keep_with_next = ((ri < last or bool(footnote)) and len(grid.rows) <= 14) or (
                         bool(footnote) and ri >= last - 2)

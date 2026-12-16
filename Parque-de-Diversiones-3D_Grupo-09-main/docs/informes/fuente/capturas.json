@@ -1,8 +1,8 @@
 {
-  "python": "3.12.0 (tags/v3.12.0:0fb18b0, Oct  2 2023, 13:03:39) [MSC v.1935 64 bit (AMD64)]",
+  "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]",
   "pygame": "2.6.1",
   "opengl": "4.6.0",
-  "gpu": "Intel(R) UHD Graphics 620",
+  "gpu": "Intel(R) Iris(R) Xe Graphics",
   "size": [
     1360,
     820
@@ -28,9 +28,9 @@
     "18_boveda",
     "19_toldo"
   ],
-  "track_length": 104.53278339605664,
-  "controls": 25,
-  "samples": 501,
+  "track_length": 48.41232877849859,
+  "controls": 16,
+  "samples": 321,
   "stencil": true,
-  "revision": "Rediseño: página Parque, editores por atracción y tema visual"
+  "revision": "Constructor en cuadrícula con visitantes animados"
 }

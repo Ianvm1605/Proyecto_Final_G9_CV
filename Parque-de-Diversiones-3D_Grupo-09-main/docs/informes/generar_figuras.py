@@ -111,7 +111,7 @@ def crops():
         return Image.open(FIGURES / f'{name}.png').convert('RGB')
 
     coaster, wheel = frames(0.29, 0.44), frames(0.28, 0.38)
-    carousel, plan = frames(0.28, 0.40), frames(0.30, 0.40)
+    carousel, plan = frames(0.28, 0.40), frames(0.30, 0.38)
     for name in ('02_parque_noche', '03_ortografica', '04_camara_vagon', '10_cabina', '15_parterre_3d',
                  '16_malla', '18_boveda', '19_toldo'):
         open_(name).crop(SCENE).save(FIGURES / f'r_{name}.png')
@@ -128,8 +128,8 @@ def crops():
     image.crop(carousel[1]).save(FIGURES / 'r_12_vista.png')
     image = open_('13_editor_plano')
     image.crop(plan[0]).save(FIGURES / 'r_13_plano.png')
-    image.crop(plan[2]).save(FIGURES / 'r_13_panel.png')
-    open_('14_plano_caseta').crop(plan[2]).save(FIGURES / 'r_14_caseta.png')
+    image.crop(plan[3]).save(FIGURES / 'r_13_panel.png')
+    open_('14_plano_caseta').crop(plan[3]).save(FIGURES / 'r_14_caseta.png')
 
 
 if __name__ == '__main__':
